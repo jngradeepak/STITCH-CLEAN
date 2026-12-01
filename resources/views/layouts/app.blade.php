@@ -13,8 +13,8 @@
     $user = auth()->user();
     $currentCompany = $user?->currentCompany;
 @endphp
-<div class="flex min-h-screen flex-col md:flex-row">
-    <aside class="w-full border-b border-slate-800 bg-slate-900/90 p-5 md:w-64 md:border-r md:border-b-0">
+<div class="flex min-h-screen flex-col md:h-screen md:flex-row md:overflow-hidden">
+    <aside class="flex w-full flex-col border-b border-slate-800 bg-slate-900/90 p-5 md:h-full md:w-64 md:shrink-0 md:overflow-y-auto md:border-r md:border-b-0">
         <a href="{{ route('dashboard') }}" class="flex items-center gap-2.5 text-lg font-bold text-white">
             <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-500/20 text-xs font-bold text-emerald-400 ring-1 ring-emerald-500/30">S&amp;C</span>
             <span>Stitch &amp; Clean</span>
@@ -112,19 +112,21 @@
             @endif
         </nav>
 
-        <div class="mt-8 border-t border-slate-800 pt-4 text-xs text-slate-400">
-            <div class="font-medium text-slate-200">{{ $user?->name }}</div>
-            <div class="truncate">{{ $user?->email }}</div>
-            <form method="POST" action="{{ route('logout') }}" class="mt-3">
-                @csrf
-                <button type="submit" class="w-full rounded-lg border border-slate-700 px-3 py-1.5 text-left text-xs font-medium text-slate-300 hover:bg-slate-800">
-                    Sign Out
-                </button>
-            </form>
+        <div class="mt-auto pt-8">
+            <div class="border-t border-slate-800 pt-4 text-xs text-slate-400">
+                <div class="font-medium text-slate-200">{{ $user?->name }}</div>
+                <div class="truncate">{{ $user?->email }}</div>
+                <form method="POST" action="{{ route('logout') }}" class="mt-3">
+                    @csrf
+                    <button type="submit" class="w-full rounded-lg border border-slate-700 px-3 py-1.5 text-left text-xs font-medium text-slate-300 hover:bg-slate-800">
+                        Sign Out
+                    </button>
+                </form>
+            </div>
         </div>
     </aside>
 
-    <main class="flex-1 p-6 md:p-8">
+    <main class="min-w-0 flex-1 p-6 md:h-full md:overflow-y-auto md:p-8">
         @if (session('status'))
             <div class="mb-6 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-300">
                 {{ session('status') }}
