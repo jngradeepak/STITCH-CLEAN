@@ -1,0 +1,70 @@
+@extends('layouts.app')
+
+@section('title', 'Branches')
+
+@section('content')
+    <div class="grid gap-8 lg:grid-cols-3">
+        <div class="lg:col-span-2">
+            <h1 class="text-2xl font-bold text-white">Branches</h1>
+            <p class="mt-1 text-sm text-slate-400">
+                Plan limit: {{ $company->activeSubscription?->plan?->max_branches ?? 1 }} branch(es)
+            </p>
+
+            <div class="mt-6 space-y-3">
+                @foreach ($branches as $branch)
+                    <div class="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span class="font-semibold text-white">{{ $branch->name }}</span>
+                                @if ($branch->is_default)
+                                    <span class="rounded-full bg-slate-800 px-2.5 py-0.5 text-xs text-slate-300">Default</span>
+                                @endif
+                                @if ($activeBranchId === $branch->id)
+                                    <span class="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-xs font-medium text-emerald-300">Active</span>
+                                @endif
+                            </div>
+                            <div class="mt-1 text-xs text-slate-400">
+                                {{ $branch->phone ?? 'No phone' }} • {{ $branch->address ?? 'No address' }}
+                            </div>
+                        </div>
+
+                        @if ($activeBranchId !== $branch->id)
+                            <form method="POST" action="{{ route('tenant.branches.switch', $branch) }}">
+                                @csrf
+                                @method('PATCH')
+                                <button type="submit" class="rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-800">
+                                    Switch Here
+                                </button>
+                            </form>
+                        @endif
+                    </div>
+                @endforeach
+            </div>
+        </div>
+
+        <div class="rounded-2xl border border-slate-800 bg-slate-900/70 p-6">
+            <h2 class="text-base font-semibold text-white">Add Branch</h2>
+            <form method="POST" action="{{ route('tenant.branches.store') }}" class="mt-4 space-y-4">
+                @csrf
+                <div>
+                    <label for="name" class="block text-sm font-medium text-slate-300">Branch Name</label>
+                    <input id="name" name="name" type="text" required
+                           class="mt-1.5 w-full rounded-lg border border-slate-700 bg-slate-950 px-3.5 py-2 text-sm text-white">
+                </div>
+                <div>
+                    <label for="phone" class="block text-sm font-medium text-slate-300">Phone</label>
+                    <input id="phone" name="phone" type="text"
+                           class="mt-1.5 w-full rounded-lg border border-slate-700 bg-slate-950 px-3.5 py-2 text-sm text-white">
+                </div>
+                <div>
+                    <label for="address" class="block text-sm font-medium text-slate-300">Address</label>
+                    <textarea id="address" name="address" rows="2"
+                              class="mt-1.5 w-full rounded-lg border border-slate-700 bg-slate-950 px-3.5 py-2 text-sm text-white"></textarea>
+                </div>
+                <button type="submit" class="w-full rounded-lg bg-emerald-500 px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-emerald-400">
+                    Create Branch
+                </button>
+            </form>
+        </div>
+    </div>
+@endsection

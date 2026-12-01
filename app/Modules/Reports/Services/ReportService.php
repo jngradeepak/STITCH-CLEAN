@@ -1,0 +1,108 @@
+<?php
+
+namespace App\Modules\Reports\Services;
+
+use App\Modules\OrdersPOS\Enums\OrderStatus;
+use App\Modules\OrdersPOS\Models\Order;
+use App\Modules\OrdersPOS\Models\OrderItem;
+use App\Modules\PaymentsBilling\Models\Payment;
+use Carbon\Carbon;
+
+/**
+ * Aggregates shop collection, delivery schedules, and service revenue reports.
+ */
+class ReportService
+{
+    /**
+     * @return array<string, mixed>
+     */
+    public function dailyCollection(string $fromDate, string $toDate): array
+    {
+        $start = Carbon::parse($fromDate)->startOfDay();
+        $end = Carbon::parse($toDate)->endOfDay();
+
+        $payments = Payment::query()
+            ->with(['order.customer'])
+            ->whereBetween('paid_at', [$start, $end])
+            ->latest('paid_at')
+            ->get();
+
+        $byMode = [
+            'cash' => round((float) $payments->where('payment_mode', 'cash')->sum('amount'), 2),
+            'upi' => round((float) $payments->where('payment_mode', 'upi')->sum('amount'), 2),
+            'card' => round((float) $payments->where('payment_mode', 'card')->sum('amount'), 2),
+            'bank' => round((float) $payments->where('payment_mode', 'bank')->sum('amount'), 2),
+        ];
+
+        $byType = [
+            'advance' => round((float) $payments->where('payment_type', 'advance')->sum('amount'), 2),
+            'balance' => round((float) $payments->where('payment_type', 'balance')->sum('amount'), 2),
+        ];
+
+        return [
+            'total_collected' => round((float) $payments->sum('amount'), 2),
+            'by_mode' => $byMode,
+            'by_type' => $byType,
+            'payments' => $payments,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function deliverySchedule(?string $referenceDate = null): array
+    {
+        $today = Carbon::parse($referenceDate ?? now()->toDateString())->toDateString();
+        $tomorrow = Carbon::parse($today)->addDay()->toDateString();
+
+        $openStatuses = array_values(array_filter(
+            array_map(static fn (OrderStatus $s): string => $s->value, OrderStatus::cases()),
+            static fn (string $s): bool => ! in_array($s, [OrderStatus::DELIVERED->value, OrderStatus::CANCELLED->value], true)
+        ));
+
+        return [
+            'due_today' => Order::query()
+                ->with('customer')
+                ->whereIn('status', $openStatuses)
+                ->whereDate('delivery_date', $today)
+                ->orderBy('order_number')
+                ->get(),
+            'due_tomorrow' => Order::query()
+                ->with('customer')
+                ->whereIn('status', $openStatuses)
+                ->whereDate('delivery_date', $tomorrow)
+                ->orderBy('order_number')
+                ->get(),
+            'overdue' => Order::query()
+                ->with('customer')
+                ->whereIn('status', $openStatuses)
+                ->whereDate('delivery_date', '<', $today)
+                ->orderBy('delivery_date')
+                ->get(),
+        ];
+    }
+
+    /**
+     * @return array<string, array{items: int, revenue: float}>
+     */
+    public function serviceWiseRevenue(string $fromDate, string $toDate): array
+    {
+        $items = OrderItem::query()
+            ->whereHas('order', function ($q) use ($fromDate, $toDate): void {
+                $q->whereNot('status', OrderStatus::CANCELLED->value)
+                    ->whereBetween('order_date', [$fromDate, $toDate]);
+            })
+            ->get();
+
+        $result = [];
+        foreach (['tailoring', 'dry_clean', 'alteration'] as $type) {
+            $subset = $items->where('service_type', $type);
+            $result[$type] = [
+                'items' => (int) $subset->sum('quantity'),
+                'revenue' => round((float) $subset->sum('total_price'), 2),
+            ];
+        }
+
+        return $result;
+    }
+}

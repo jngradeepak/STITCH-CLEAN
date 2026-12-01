@@ -1,0 +1,118 @@
+<?php
+
+namespace App\Modules\WorkshopKarigar\Http\Controllers\Web;
+
+use App\Http\Controllers\Controller;
+use App\Modules\AuthTenant\Enums\UserRole;
+use App\Modules\AuthTenant\Models\CompanyUser;
+use App\Modules\OrdersPOS\Enums\OrderStatus;
+use App\Modules\OrdersPOS\Models\OrderItem;
+use App\Modules\WorkshopKarigar\Http\Requests\AssignKarigarRequest;
+use App\Modules\WorkshopKarigar\Http\Requests\RecordKarigarPayoutRequest;
+use App\Modules\WorkshopKarigar\Http\Requests\ScanStageUpdateRequest;
+use App\Modules\WorkshopKarigar\Models\KarigarAssignment;
+use App\Modules\WorkshopKarigar\Models\KarigarPayout;
+use App\Modules\WorkshopKarigar\Services\WorkshopService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
+
+class WorkshopController extends Controller
+{
+    public function index(Request $request): View
+    {
+        abort_unless($request->user()?->can('workshop.view'), 403);
+
+        $user = $request->user();
+        $isKarigarOnly = $user->role_type === UserRole::MASTER_KARIGAR->value && ! $user->can('wages.manage');
+
+        $pendingItems = OrderItem::query()
+            ->with(['order.customer', 'service', 'assignments.karigar'])
+            ->whereNotIn('status', [OrderStatus::DELIVERED->value, OrderStatus::CANCELLED->value])
+            ->when(
+                $isKarigarOnly,
+                fn ($q) => $q->whereHas('assignments', fn ($aq) => $aq->where('karigar_id', $user->id))
+            )
+            ->latest('id')
+            ->limit(50)
+            ->get();
+
+        $assignments = KarigarAssignment::query()
+            ->with(['orderItem.order', 'karigar'])
+            ->when($isKarigarOnly, fn ($q) => $q->where('karigar_id', $user->id))
+            ->latest('id')
+            ->limit(40)
+            ->get();
+
+        $workers = CompanyUser::query()
+            ->with('user')
+            ->where('status', 'active')
+            ->get();
+
+        return view('workshop.index', [
+            'pendingItems' => $pendingItems,
+            'assignments' => $assignments,
+            'workers' => $workers,
+            'statuses' => OrderStatus::cases(),
+        ]);
+    }
+
+    public function assign(AssignKarigarRequest $request, OrderItem $orderItem, WorkshopService $workshopService): RedirectResponse
+    {
+        $workshopService->assignItem(
+            $orderItem,
+            $request->integer('karigar_id'),
+            $request->string('stage')->toString(),
+            $request->filled('wage_amount') ? (float) $request->input('wage_amount') : null,
+            $request->user()?->id
+        );
+
+        return back()->with('status', "Assigned {$orderItem->item_tag_code} to worker.");
+    }
+
+    public function complete(Request $request, KarigarAssignment $assignment, WorkshopService $workshopService): RedirectResponse
+    {
+        $user = $request->user();
+        $canComplete = $user?->can('wages.manage')
+            || ($user?->can('workshop.update') && (int) $assignment->karigar_id === (int) $user->id);
+
+        abort_unless($canComplete, 403);
+
+        $workshopService->completeAssignment($assignment, $user?->id);
+
+        return back()->with('status', 'Work marked completed and wage credited.');
+    }
+
+    public function scanStage(ScanStageUpdateRequest $request, WorkshopService $workshopService): RedirectResponse
+    {
+        $item = $workshopService->scanAndAdvanceItem(
+            $request->string('code')->toString(),
+            OrderStatus::from($request->string('status')->toString()),
+            $request->user()?->id
+        );
+
+        return back()->with('status', "Tag {$item->item_tag_code} moved to {$item->status}.");
+    }
+
+    public function wages(Request $request, WorkshopService $workshopService): View
+    {
+        abort_unless($request->user()?->can('wages.manage'), 403);
+
+        return view('workshop.wages', [
+            'ledger' => $workshopService->karigarLedgerSummary(),
+            'recentPayouts' => KarigarPayout::query()->with('karigar')->latest('id')->limit(20)->get(),
+        ]);
+    }
+
+    public function storePayout(RecordKarigarPayoutRequest $request, WorkshopService $workshopService): RedirectResponse
+    {
+        $workshopService->recordPayout(
+            $request->integer('karigar_id'),
+            $request->validated(),
+            $request->user()?->id
+        );
+
+        return redirect()->route('workshop.wages')
+            ->with('status', 'Karigar payout recorded.');
+    }
+}

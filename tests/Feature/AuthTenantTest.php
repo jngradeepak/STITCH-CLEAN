@@ -1,0 +1,179 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\User;
+use App\Modules\AuthTenant\Enums\UserRole;
+use App\Modules\AuthTenant\Models\Company;
+use App\Modules\AuthTenant\Models\CompanyUser;
+use App\Modules\AuthTenant\Services\ShopOnboardingService;
+use Database\Seeders\StitchCleanSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravel\Sanctum\Sanctum;
+use Tests\TestCase;
+
+class AuthTenantTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->seed(StitchCleanSeeder::class);
+    }
+
+    public function test_shop_owner_can_register_via_web_and_access_dashboard(): void
+    {
+        $response = $this->post('/register', [
+            'owner_name' => 'Deepak Jangra',
+            'shop_name' => 'Sirsa Heritage Tailors',
+            'email' => 'deepak@sirsatailors.in',
+            'phone' => '9876543210',
+            'address' => 'Rori Bazaar, Sirsa',
+            'tax_mode' => 'non_gst',
+            'password' => 'SecretPass123',
+            'password_confirmation' => 'SecretPass123',
+        ]);
+
+        $response->assertRedirect('/dashboard');
+        $this->assertAuthenticated();
+
+        $company = Company::query()->where('name', 'Sirsa Heritage Tailors')->firstOrFail();
+        $this->assertDatabaseHas('branches', [
+            'company_id' => $company->id,
+            'name' => 'Main Branch',
+            'is_default' => true,
+        ]);
+        $this->assertDatabaseHas('subscriptions', [
+            'company_id' => $company->id,
+            'status' => 'trial',
+        ]);
+
+        $this->get('/dashboard')
+            ->assertOk()
+            ->assertSee('Sirsa Heritage Tailors');
+    }
+
+    public function test_user_can_login_with_phone_or_email(): void
+    {
+        app(ShopOnboardingService::class)->registerShop([
+            'owner_name' => 'Amit Verma',
+            'shop_name' => 'Verma Dry Clean',
+            'email' => 'amit@vermadryclean.in',
+            'phone' => '9998887776',
+            'password' => 'Password123',
+        ]);
+
+        $this->post('/login', [
+            'login' => '9998887776',
+            'password' => 'Password123',
+        ])->assertRedirect('/dashboard');
+
+        $this->post('/logout')->assertRedirect('/login');
+
+        $this->post('/login', [
+            'login' => 'amit@vermadryclean.in',
+            'password' => 'Password123',
+        ])->assertRedirect('/dashboard');
+    }
+
+    public function test_shop_owner_can_manage_settings_and_staff_while_karigar_is_restricted(): void
+    {
+        $setup = app(ShopOnboardingService::class)->registerShop([
+            'owner_name' => 'Owner One',
+            'shop_name' => 'Royal Boutique',
+            'email' => 'owner@royalboutique.in',
+            'phone' => '9812345678',
+            'password' => 'Password123',
+        ]);
+
+        $this->actingAs($setup['user']);
+
+        $this->put('/settings/shop', [
+            'name' => 'Royal Boutique & Dryclean',
+            'phone' => '9812345678',
+            'address' => 'Hisar Road, Sirsa',
+            'gstin' => '06ABCDE1234F1Z5',
+            'tax_mode' => 'gst',
+            'currency' => 'INR',
+            'timezone' => 'Asia/Kolkata',
+            'invoice_prefix' => 'RBD',
+        ])->assertRedirect('/settings/shop');
+
+        $this->assertDatabaseHas('companies', [
+            'id' => $setup['company']->id,
+            'name' => 'Royal Boutique & Dryclean',
+            'tax_mode' => 'gst',
+            'invoice_prefix' => 'RBD',
+        ]);
+
+        $this->post('/staff', [
+            'name' => 'Ramesh Karigar',
+            'email' => 'ramesh@royalboutique.in',
+            'phone' => '9811122233',
+            'password' => 'Karigar123',
+            'role_name' => UserRole::MASTER_KARIGAR->value,
+            'branch_id' => $setup['branch']->id,
+            'wage_type' => 'piece_rate',
+        ])->assertRedirect('/staff');
+
+        $karigar = User::query()->where('email', 'ramesh@royalboutique.in')->firstOrFail();
+
+        $this->actingAs($karigar);
+        $this->get('/dashboard')->assertOk();
+        $this->get('/settings/shop')->assertForbidden();
+        $this->get('/staff')->assertForbidden();
+
+        // Owner deactivates the karigar and verifies access is blocked.
+        $this->actingAs($setup['user']);
+        $membership = CompanyUser::withoutGlobalScopes()
+            ->where('user_id', $karigar->id)
+            ->firstOrFail();
+
+        $this->patch("/staff/{$membership->id}/status")->assertRedirect();
+
+        $this->actingAs($karigar->fresh());
+        $this->get('/dashboard')->assertRedirect('/login');
+    }
+
+    public function test_api_auth_and_tenant_endpoints_work_with_sanctum(): void
+    {
+        $registerResponse = $this->postJson('/api/v1/auth/register-shop', [
+            'owner_name' => 'API Owner',
+            'shop_name' => 'API Stitch Studio',
+            'email' => 'api@stitch.in',
+            'phone' => '9000011111',
+            'password' => 'Password123',
+            'password_confirmation' => 'Password123',
+        ]);
+
+        $registerResponse->assertCreated()
+            ->assertJsonStructure(['token', 'user', 'company', 'branch']);
+
+        $token = $registerResponse->json('token');
+
+        $this->withToken($token)
+            ->getJson('/api/v1/auth/me')
+            ->assertOk()
+            ->assertJsonPath('company.name', 'API Stitch Studio')
+            ->assertJsonPath('roles.0', UserRole::SHOP_OWNER->value);
+
+        $this->withToken($token)
+            ->postJson('/api/v1/tenant/staff', [
+                'name' => 'Counter Staff',
+                'email' => 'counter@stitch.in',
+                'phone' => '9000022222',
+                'password' => 'Password123',
+                'role_name' => UserRole::COUNTER_STAFF->value,
+                'wage_type' => 'fixed',
+            ])
+            ->assertCreated()
+            ->assertJsonPath('staff.role_name', UserRole::COUNTER_STAFF->value);
+
+        $counter = User::query()->where('email', 'counter@stitch.in')->firstOrFail();
+        Sanctum::actingAs($counter);
+
+        $this->getJson('/api/v1/tenant/staff')->assertForbidden();
+    }
+}

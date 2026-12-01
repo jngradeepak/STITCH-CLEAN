@@ -1,0 +1,174 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Modules\AuthTenant\Services\ShopOnboardingService;
+use App\Modules\Customers\Models\Customer;
+use App\Modules\Measurements\Models\CustomerMeasurement;
+use App\Modules\Measurements\Models\MeasurementTemplate;
+use Database\Seeders\StitchCleanSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Laravel\Sanctum\Sanctum;
+use Tests\TestCase;
+
+class CustomersMeasurementsTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->seed(StitchCleanSeeder::class);
+    }
+
+    public function test_onboarding_seeds_default_templates_and_customer_isolation_works(): void
+    {
+        $onboarding = app(ShopOnboardingService::class);
+
+        $shopA = $onboarding->registerShop([
+            'owner_name' => 'Owner A',
+            'shop_name' => 'Shop A Tailors',
+            'email' => 'ownera@shop.in',
+            'phone' => '9876500001',
+            'password' => 'Password123',
+        ]);
+
+        $shopB = $onboarding->registerShop([
+            'owner_name' => 'Owner B',
+            'shop_name' => 'Shop B Boutique',
+            'email' => 'ownerb@shop.in',
+            'phone' => '9876500002',
+            'password' => 'Password123',
+        ]);
+
+        $this->actingAs($shopA['user']);
+        $this->get('/measurements/templates')
+            ->assertOk()
+            ->assertSee('Shirt')
+            ->assertSee('Ladies Suit / Kurti');
+
+        // Same phone number allowed across different tenants.
+        $this->post('/customers', [
+            'name' => 'Rajesh Kumar',
+            'phone' => '9812312345',
+            'address' => 'Sirsa',
+        ])->assertRedirect();
+
+        $customerA = Customer::withoutGlobalScopes()
+            ->where('company_id', $shopA['company']->id)
+            ->firstOrFail();
+
+        $this->actingAs($shopB['user']);
+        $this->post('/customers', [
+            'name' => 'Rajesh B',
+            'phone' => '9812312345',
+        ])->assertRedirect();
+
+        // Shop B cannot access Shop A's customer profile.
+        $this->get("/customers/{$customerA->id}")->assertNotFound();
+
+        $this->actingAs($shopA['user']);
+        $this->get('/customers?q=9812312345')
+            ->assertOk()
+            ->assertSee('Rajesh Kumar')
+            ->assertDontSee('Rajesh B');
+    }
+
+    public function test_customer_can_store_multiple_measurement_profiles_with_reference_photo(): void
+    {
+        Storage::fake('public');
+
+        $shop = app(ShopOnboardingService::class)->registerShop([
+            'owner_name' => 'Boutique Owner',
+            'shop_name' => 'Design Studio',
+            'email' => 'studio@design.in',
+            'phone' => '9876540000',
+            'password' => 'Password123',
+        ]);
+
+        $this->actingAs($shop['user']);
+
+        $customer = Customer::query()->create([
+            'company_id' => $shop['company']->id,
+            'name' => 'Sunita Devi',
+            'phone' => '9811199999',
+        ]);
+
+        $template = MeasurementTemplate::withoutGlobalScopes()
+            ->where('company_id', $shop['company']->id)
+            ->where('garment_name', 'Blouse')
+            ->firstOrFail();
+
+        $photo = UploadedFile::fake()->image('neck-pattern.png', 1600, 1200);
+
+        $this->post("/customers/{$customer->id}/measurements", [
+            'template_id' => $template->id,
+            'profile_label' => 'Self - Festive',
+            'unit' => 'in',
+            'measurements' => [
+                'Length' => '14.5',
+                'Chest' => '36',
+                'Waist' => '30',
+            ],
+            'notes' => 'Deep back boat neck',
+            'photos' => [$photo],
+        ])->assertRedirect("/customers/{$customer->id}");
+
+        $measurement = CustomerMeasurement::withoutGlobalScopes()
+            ->where('customer_id', $customer->id)
+            ->firstOrFail();
+
+        $this->assertSame('Self - Festive', $measurement->profile_label);
+        $this->assertSame('36', $measurement->measurements_json['Chest']);
+        $this->assertCount(1, $measurement->reference_photos_json);
+        Storage::disk('public')->assertExists($measurement->reference_photos_json[0]);
+
+        $snapshot = $measurement->toOrderSnapshot();
+        $this->assertSame('Blouse', $snapshot['garment_name']);
+        $this->assertSame('36', $snapshot['values']['Chest']);
+    }
+
+    public function test_customers_and_measurements_api_endpoints_work(): void
+    {
+        $shop = app(ShopOnboardingService::class)->registerShop([
+            'owner_name' => 'API Tailor',
+            'shop_name' => 'Fast Stitch',
+            'email' => 'fast@stitch.in',
+            'phone' => '9777711111',
+            'password' => 'Password123',
+        ]);
+
+        Sanctum::actingAs($shop['user']);
+
+        $customerRes = $this->postJson('/api/v1/customers', [
+            'name' => 'Vikram Singh',
+            'phone' => '9666655555',
+        ])->assertCreated();
+
+        $customerId = $customerRes->json('customer.id');
+
+        $this->getJson('/api/v1/customers?q=9666655555')
+            ->assertOk()
+            ->assertJsonPath('data.0.name', 'Vikram Singh');
+
+        $this->postJson('/api/v1/measurement-templates', [
+            'garment_name' => 'Sherwani',
+            'category' => 'ethnic',
+            'unit' => 'in',
+            'fields' => 'Length, Chest, Waist, Shoulder',
+        ])->assertCreated();
+
+        $this->postJson("/api/v1/customers/{$customerId}/measurements", [
+            'profile_label' => 'Groom',
+            'unit' => 'in',
+            'measurements' => [
+                'Length' => '41',
+                'Chest' => '40',
+            ],
+        ])->assertCreated()
+            ->assertJsonPath('measurement.profile_label', 'Groom');
+    }
+}

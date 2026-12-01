@@ -1,0 +1,68 @@
+<?php
+
+namespace App\Modules\AuthTenant\Http\Middleware;
+
+use App\Modules\AuthTenant\Models\CompanyUser;
+use App\Support\Tenancy\TenantContext;
+use Closure;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Symfony\Component\HttpFoundation\Response;
+
+/**
+ * Resolves the authenticated user's active company and branch into TenantContext.
+ */
+class ResolveTenantContext
+{
+    public function __construct(
+        private readonly TenantContext $tenantContext,
+    ) {}
+
+    public function handle(Request $request, Closure $next): Response
+    {
+        $user = $request->user();
+
+        if ($user === null) {
+            return $next($request);
+        }
+
+        if ($user->status !== 'active') {
+            return $this->denyAccess($request, 'Your account is currently inactive.');
+        }
+
+        $membership = CompanyUser::withoutGlobalScopes()
+            ->where('user_id', $user->id)
+            ->where('status', 'active')
+            ->when(
+                $user->current_company_id !== null,
+                fn ($query) => $query->where('company_id', $user->current_company_id)
+            )
+            ->first();
+
+        if ($membership === null) {
+            return $this->denyAccess($request, 'No active shop membership found for this account.');
+        }
+
+        if ((int) $user->current_company_id !== (int) $membership->company_id) {
+            $user->forceFill(['current_company_id' => $membership->company_id])->save();
+        }
+
+        $this->tenantContext->setCompanyId((int) $membership->company_id);
+        $this->tenantContext->setBranchId($membership->branch_id !== null ? (int) $membership->branch_id : null);
+
+        return $next($request);
+    }
+
+    private function denyAccess(Request $request, string $message): Response
+    {
+        if ($request->expectsJson() || $request->is('api/*')) {
+            return response()->json(['message' => $message], 403);
+        }
+
+        Auth::guard('web')->logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect()->route('login')->withErrors(['login' => $message]);
+    }
+}
