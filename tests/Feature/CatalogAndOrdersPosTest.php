@@ -191,4 +191,83 @@ class CatalogAndOrdersPosTest extends TestCase
         Sanctum::actingAs($shopB['user']);
         $this->getJson("/api/v1/orders/{$orderId}")->assertNotFound();
     }
+
+    public function test_pos_view_renders_and_handles_non_contiguous_item_photos_and_extra_fields(): void
+    {
+        Storage::fake('public');
+
+        $shop = app(ShopOnboardingService::class)->registerShop([
+            'owner_name' => 'Owner POS',
+            'shop_name' => 'Royal Stitch',
+            'email' => 'owner@royalstitch.in',
+            'phone' => '9876500001',
+            'password' => 'Password123',
+            'tax_mode' => 'gst',
+            'invoice_prefix' => 'RS',
+        ]);
+
+        $this->actingAs($shop['user']);
+
+        $this->get('/pos')
+            ->assertOk()
+            ->assertSee('Customer &amp; Schedule', false)
+            ->assertSee('Garments &amp; Services', false)
+            ->assertSee('Billing &amp; Payment', false)
+            ->assertSee('Book Order &amp; Generate Tags', false);
+
+        $shirtService = Service::withoutGlobalScopes()
+            ->where('company_id', $shop['company']->id)
+            ->where('name', 'Shirt Stitching')
+            ->firstOrFail();
+
+        $photo = UploadedFile::fake()->image('sleeve-stain.jpg', 600, 600);
+
+        $response = $this->post('/pos', [
+            'customer_name' => 'Walk-in Client',
+            'customer_phone' => '9888877777',
+            'branch_id' => $shop['branch']->id,
+            'delivery_date' => now()->addDays(2)->toDateString(),
+            'is_urgent' => '1',
+            'tax_rate' => 5,
+            'advance_amount' => 300,
+            'payment_mode' => 'upi',
+            'transaction_ref' => 'UTR123456789',
+            'rack_location' => 'R-19',
+            'items' => [
+                0 => [
+                    'service_id' => $shirtService->id,
+                    'garment_name' => 'White Shirt',
+                    'service_type' => 'tailoring',
+                    'quantity' => 1,
+                    'unit_price' => 500,
+                    'addon_price' => 50,
+                    'color_brand' => 'White / Linen',
+                ],
+                2 => [
+                    'service_id' => '',
+                    'garment_name' => 'Custom Silk Saree',
+                    'service_type' => 'dry_clean',
+                    'quantity' => 1,
+                    'unit_price' => 450,
+                    'addon_price' => 0,
+                    'color_brand' => 'Red / Kanjivaram',
+                    'photo_type' => 'stain_before',
+                    'photos' => [$photo],
+                ],
+            ],
+        ]);
+
+        $order = Order::withoutGlobalScopes()->where('company_id', $shop['company']->id)->firstOrFail();
+        $response->assertRedirect("/orders/{$order->id}");
+
+        $this->assertSame('R-19', $order->rack_location);
+        $this->assertSame('UTR123456789', $order->payments()->firstOrFail()->transaction_ref);
+
+        $items = $order->items()->orderBy('id')->get();
+        $this->assertCount(2, $items);
+        $this->assertSame('White / Linen', $items[0]->color_brand);
+        $this->assertSame('dry_clean', $items[1]->service_type);
+        $this->assertSame('Red / Kanjivaram', $items[1]->color_brand);
+        $this->assertCount(1, $items[1]->photos);
+    }
 }

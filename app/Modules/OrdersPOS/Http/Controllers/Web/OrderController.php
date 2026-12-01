@@ -3,6 +3,7 @@
 namespace App\Modules\OrdersPOS\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
+use App\Modules\AuthTenant\Models\Branch;
 use App\Modules\AuthTenant\Models\Company;
 use App\Modules\Catalog\Models\Service;
 use App\Modules\Customers\Models\Customer;
@@ -53,9 +54,31 @@ class OrderController extends Controller
             ? Customer::query()->with('measurements.template')->find($request->integer('customer_id'))
             : null;
 
+        $customers = Customer::query()
+            ->with('measurements.template')
+            ->orderBy('name')
+            ->limit(250)
+            ->get();
+
+        if ($selectedCustomer && ! $customers->contains('id', $selectedCustomer->id)) {
+            $customers->prepend($selectedCustomer);
+        }
+
+        $branches = Branch::query()
+            ->where('status', 'active')
+            ->orderByDesc('is_default')
+            ->orderBy('name')
+            ->get();
+
+        $activeBranchId = $tenantContext->branchId()
+            ?? $branches->firstWhere('is_default', true)?->id
+            ?? $branches->first()?->id;
+
         return view('orders.pos', [
             'company' => Company::query()->findOrFail($tenantContext->companyId()),
-            'customers' => Customer::query()->with('measurements.template')->orderBy('name')->limit(100)->get(),
+            'branches' => $branches,
+            'activeBranchId' => $activeBranchId,
+            'customers' => $customers,
             'selectedCustomer' => $selectedCustomer,
             'services' => Service::query()->with('category')->where('status', 'active')->orderBy('name')->get(),
         ]);
@@ -64,11 +87,14 @@ class OrderController extends Controller
     public function storePos(StoreOrderRequest $request, OrderBookingService $bookingService): RedirectResponse
     {
         $photosByIndex = [];
+        $sequentialIndex = 0;
+
         foreach (array_keys($request->input('items', [])) as $index) {
             $files = $request->file("items.{$index}.photos", []);
             if ($files !== []) {
-                $photosByIndex[(int) $index] = $files;
+                $photosByIndex[$sequentialIndex] = $files;
             }
+            $sequentialIndex++;
         }
 
         $order = $bookingService->book(

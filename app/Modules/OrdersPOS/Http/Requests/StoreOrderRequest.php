@@ -67,4 +67,33 @@ class StoreOrderRequest extends FormRequest
             'items.*.photos.*' => ['image', 'max:5120'],
         ];
     }
+
+    /**
+     * @return array<string, string>
+     */
+    public function attributes(): array
+    {
+        return [
+            'customer_id' => 'customer',
+            'customer_name' => 'walk-in customer name',
+            'customer_phone' => 'walk-in mobile number',
+            'branch_id' => 'branch',
+            'trial_date' => 'trial date',
+            'delivery_date' => 'delivery date',
+            'discount' => 'discount',
+            'tax_rate' => 'GST rate',
+            'advance_amount' => 'advance payment',
+            'payment_mode' => 'payment mode',
+            'transaction_ref' => 'transaction reference',
+            'rack_location' => 'rack / bin location',
+            'items' => 'order items',
+            'items.*.service_id' => 'service',
+            'items.*.garment_name' => 'garment name',
+            'items.*.quantity' => 'quantity',
+            'items.*.unit_price' => 'unit rate',
+            'items.*.addon_price' => 'add-on charge',
+            'items.*.photos' => 'item photos',
+            'items.*.photos.*' => 'item photo',
+        ];
+    }
 }
