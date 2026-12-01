@@ -1,29 +1,29 @@
-@extends('layouts.app')
+﻿@extends('layouts.app')
 
 @section('title', 'Branches')
 
 @section('content')
     <div class="grid gap-8 lg:grid-cols-3">
         <div class="lg:col-span-2">
-            <h1 class="text-2xl font-bold text-white">Branches</h1>
-            <p class="mt-1 text-sm text-slate-400">
+            <h1 class="text-2xl font-bold text-slate-900">Branches</h1>
+            <p class="mt-1 text-sm text-slate-500">
                 Plan limit: {{ $company->activeSubscription?->plan?->max_branches ?? 1 }} branch(es)
             </p>
 
             <div class="mt-6 space-y-3">
                 @foreach ($branches as $branch)
-                    <div class="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
+                    <div class="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white shadow-xs p-4">
                         <div>
                             <div class="flex items-center gap-2">
-                                <span class="font-semibold text-white">{{ $branch->name }}</span>
+                                <span class="font-semibold text-slate-900">{{ $branch->name }}</span>
                                 @if ($branch->is_default)
-                                    <span class="rounded-full bg-slate-800 px-2.5 py-0.5 text-xs text-slate-300">Default</span>
+                                    <span class="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs text-slate-600">Default</span>
                                 @endif
                                 @if ($activeBranchId === $branch->id)
-                                    <span class="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-xs font-medium text-emerald-300">Active</span>
+                                    <span class="rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-medium text-blue-700">Active</span>
                                 @endif
                             </div>
-                            <div class="mt-1 text-xs text-slate-400">
+                            <div class="mt-1 text-xs text-slate-500">
                                 {{ $branch->phone ?? 'No phone' }} • {{ $branch->address ?? 'No address' }}
                             </div>
                         </div>
@@ -32,7 +32,7 @@
                             <form method="POST" action="{{ route('tenant.branches.switch', $branch) }}">
                                 @csrf
                                 @method('PATCH')
-                                <button type="submit" class="rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-800">
+                                <button type="submit" class="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100">
                                     Switch Here
                                 </button>
                             </form>
@@ -42,26 +42,26 @@
             </div>
         </div>
 
-        <div class="rounded-2xl border border-slate-800 bg-slate-900/70 p-6">
-            <h2 class="text-base font-semibold text-white">Add Branch</h2>
+        <div class="rounded-2xl border border-slate-200 bg-white shadow-xs p-6">
+            <h2 class="text-base font-semibold text-slate-900">Add Branch</h2>
             <form method="POST" action="{{ route('tenant.branches.store') }}" class="mt-4 space-y-4">
                 @csrf
                 <div>
-                    <label for="name" class="block text-sm font-medium text-slate-300">Branch Name</label>
+                    <label for="name" class="block text-sm font-medium text-slate-600">Branch Name</label>
                     <input id="name" name="name" type="text" required
-                           class="mt-1.5 w-full rounded-lg border border-slate-700 bg-slate-950 px-3.5 py-2 text-sm text-white">
+                           class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900">
                 </div>
                 <div>
-                    <label for="phone" class="block text-sm font-medium text-slate-300">Phone</label>
+                    <label for="phone" class="block text-sm font-medium text-slate-600">Phone</label>
                     <input id="phone" name="phone" type="text"
-                           class="mt-1.5 w-full rounded-lg border border-slate-700 bg-slate-950 px-3.5 py-2 text-sm text-white">
+                           class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900">
                 </div>
                 <div>
-                    <label for="address" class="block text-sm font-medium text-slate-300">Address</label>
+                    <label for="address" class="block text-sm font-medium text-slate-600">Address</label>
                     <textarea id="address" name="address" rows="2"
-                              class="mt-1.5 w-full rounded-lg border border-slate-700 bg-slate-950 px-3.5 py-2 text-sm text-white"></textarea>
+                              class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900"></textarea>
                 </div>
-                <button type="submit" class="w-full rounded-lg bg-emerald-500 px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-emerald-400">
+                <button type="submit" class="w-full rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-slate-900 shadow-xs hover:bg-blue-700">
                     Create Branch
                 </button>
             </form>

@@ -35,13 +35,13 @@ enum OrderStatus: string
     public function badgeClasses(): string
     {
         return match ($this) {
-            self::BOOKED => 'bg-sky-500/15 text-sky-300',
-            self::IN_CUTTING_SORTING, self::IN_PROCESS => 'bg-amber-500/15 text-amber-300',
-            self::TRIAL_READY, self::FINISHING_IRONING => 'bg-violet-500/15 text-violet-300',
-            self::READY_FOR_DELIVERY => 'bg-emerald-500/20 text-emerald-300',
-            self::DELIVERED => 'bg-slate-800 text-slate-300',
-            self::REWORK => 'bg-orange-500/15 text-orange-300',
-            self::CANCELLED => 'bg-rose-500/15 text-rose-300',
+            self::BOOKED => 'bg-blue-50 text-blue-700 ring-1 ring-blue-600/20',
+            self::IN_CUTTING_SORTING, self::IN_PROCESS => 'bg-amber-50 text-amber-700 ring-1 ring-amber-600/20',
+            self::TRIAL_READY, self::FINISHING_IRONING => 'bg-indigo-50 text-indigo-700 ring-1 ring-indigo-600/20',
+            self::READY_FOR_DELIVERY => 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/20',
+            self::DELIVERED => 'bg-slate-100 text-slate-700 ring-1 ring-slate-300',
+            self::REWORK => 'bg-orange-50 text-orange-700 ring-1 ring-orange-600/20',
+            self::CANCELLED => 'bg-rose-50 text-rose-700 ring-1 ring-rose-600/20',
         };
     }
 }

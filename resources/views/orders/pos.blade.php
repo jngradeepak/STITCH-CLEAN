@@ -53,39 +53,39 @@
     @endphp
 
     {{-- Page Header --}}
-    <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-5">
+    <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-5">
         <div>
             <div class="flex flex-wrap items-center gap-2.5">
-                <h1 class="text-2xl font-bold tracking-tight text-white">Counter POS</h1>
-                <span class="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-xs font-medium text-emerald-300">
+                <h1 class="text-2xl font-bold tracking-tight text-slate-900">Counter POS</h1>
+                <span class="rounded-full border border-blue-200 bg-blue-50 px-2.5 py-0.5 text-xs font-semibold text-blue-700">
                     New Order
                 </span>
                 <span id="header-urgent-badge"
-                      class="{{ $oldIsUrgent ? 'inline-flex' : 'hidden' }} items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/15 px-2.5 py-0.5 text-xs font-semibold text-amber-300">
+                      class="{{ $oldIsUrgent ? 'inline-flex' : 'hidden' }} items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-700">
                     Express Rates Active
                 </span>
                 @if ($branches->count() === 1 && $branches->first())
-                    <span class="rounded-full border border-slate-700 bg-slate-900 px-2.5 py-0.5 text-xs text-slate-300">
+                    <span class="rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-xs text-slate-600">
                         Branch: {{ $branches->first()->name }}
                     </span>
                 @endif
             </div>
-            <p class="mt-1 text-sm text-slate-400">
+            <p class="mt-1 text-sm text-slate-600">
                 Fast mixed booking for Tailoring, Alteration &amp; Dry Cleaning with instant tag generation.
             </p>
         </div>
 
         <div class="flex flex-wrap items-center gap-2.5">
-            <div class="rounded-lg border border-slate-800 bg-slate-900/80 px-3 py-1.5 text-xs text-slate-300">
-                <span id="header-item-count" class="font-mono font-semibold text-white">1</span> item(s) •
-                <span id="header-piece-count" class="font-mono font-semibold text-emerald-400">1</span> pc(s)
+            <div class="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-600 shadow-xs">
+                <span id="header-item-count" class="font-mono font-semibold text-slate-900">1</span> item(s) •
+                <span id="header-piece-count" class="font-mono font-semibold text-blue-700">1</span> pc(s)
             </div>
             <button type="button" id="reset-pos-btn"
-                    class="rounded-lg border border-slate-700 px-3.5 py-2 text-xs font-medium text-slate-300 transition hover:bg-slate-800 hover:text-white">
+                    class="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-100">
                 Reset Form
             </button>
             <a href="{{ route('orders.index') }}"
-               class="rounded-lg border border-slate-700 bg-slate-900 px-4 py-2 text-xs font-medium text-slate-200 transition hover:bg-slate-800">
+               class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-100">
                 All Orders
             </a>
         </div>
@@ -103,23 +103,23 @@
         <div class="space-y-6 lg:col-span-8">
 
             {{-- Step 1: Customer & Order Schedule --}}
-            <section class="rounded-2xl border border-slate-800 bg-slate-900/70 p-5 sm:p-6">
-                <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800/80 pb-4">
+            <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6">
+                <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
                     <div class="flex items-center gap-2.5">
-                        <span class="inline-flex h-6 w-6 items-center justify-center rounded-full bg-emerald-500/15 font-mono text-xs font-bold text-emerald-400 ring-1 ring-emerald-500/30">
+                        <span class="inline-flex h-6 w-6 items-center justify-center rounded-full bg-blue-50 font-mono text-xs font-bold text-blue-700 ring-1 ring-blue-200">
                             1
                         </span>
-                        <h2 class="text-base font-semibold text-white">Customer &amp; Schedule</h2>
+                        <h2 class="text-base font-semibold text-slate-900">Customer &amp; Schedule</h2>
                     </div>
 
                     {{-- Mode Switcher: Existing vs Walk-in --}}
-                    <div class="inline-flex rounded-lg border border-slate-700/80 bg-slate-950 p-0.5 text-xs">
+                    <div class="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-xs">
                         <button type="button" id="mode-existing-btn"
-                                class="rounded-md px-3 py-1.5 font-medium transition {{ ! $startWalkIn ? 'bg-emerald-500 text-slate-950' : 'text-slate-300 hover:text-white' }}">
+                                class="rounded-md px-3 py-1.5 font-medium transition {{ ! $startWalkIn ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900' }}">
                             Existing Customer
                         </button>
                         <button type="button" id="mode-walkin-btn"
-                                class="rounded-md px-3 py-1.5 font-medium transition {{ $startWalkIn ? 'bg-emerald-500 text-slate-950' : 'text-slate-300 hover:text-white' }}">
+                                class="rounded-md px-3 py-1.5 font-medium transition {{ $startWalkIn ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900' }}">
                             + New Walk-in
                         </button>
                     </div>
@@ -129,26 +129,26 @@
                 <div id="existing-customer-panel" class="mt-4 space-y-3 {{ $startWalkIn ? 'hidden' : '' }}">
                     <div class="grid gap-3 sm:grid-cols-12">
                         <div class="sm:col-span-5">
-                            <label for="customer_search" class="block text-xs font-medium text-slate-400">
+                            <label for="customer_search" class="block text-xs font-medium text-slate-600">
                                 Quick Search Customer
                             </label>
                             <div class="relative mt-1.5">
                                 <input id="customer_search" type="text" autocomplete="off"
                                        placeholder="Type name or mobile..."
-                                       class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3.5 py-2 text-sm text-white placeholder-slate-500 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 focus:outline-none">
+                                       class="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 placeholder-slate-400 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 focus:outline-none">
                                 <button type="button" id="clear-customer-search"
-                                        class="hidden absolute inset-y-0 right-2.5 items-center text-xs text-slate-400 hover:text-white">
+                                        class="hidden absolute inset-y-0 right-2.5 items-center text-xs text-slate-500 hover:text-slate-900">
                                     Clear
                                 </button>
                             </div>
                         </div>
 
                         <div class="sm:col-span-7">
-                            <label for="customer_id" class="block text-xs font-medium text-slate-400">
-                                Select Customer <span class="text-rose-400">*</span>
+                            <label for="customer_id" class="block text-xs font-medium text-slate-600">
+                                Select Customer <span class="text-rose-600">*</span>
                             </label>
                             <select id="customer_id" name="customer_id"
-                                    class="mt-1.5 w-full rounded-lg border @error('customer_id') border-rose-500 @else border-slate-700 @enderror bg-slate-950 px-3.5 py-2 text-sm text-white focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 focus:outline-none">
+                                    class="mt-1.5 w-full rounded-lg border @error('customer_id') border-rose-500 @else border-slate-300 @enderror bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 focus:outline-none">
                                 <option value="">-- Choose Customer or Switch to Walk-in --</option>
                                 @foreach ($customers as $c)
                                     <option value="{{ $c->id }}" @selected((string) $defaultCustomerId === (string) $c->id)>
@@ -157,67 +157,67 @@
                                 @endforeach
                             </select>
                             @error('customer_id')
-                                <p class="mt-1 text-xs text-rose-400">{{ $message }}</p>
+                                <p class="mt-1 text-xs text-rose-600">{{ $message }}</p>
                             @enderror
                         </div>
                     </div>
 
                     {{-- Selected Customer Context Card --}}
                     <div id="selected-customer-card"
-                         class="hidden rounded-xl border border-emerald-500/25 bg-slate-950/80 px-4 py-3 text-xs">
+                         class="hidden rounded-xl border border-blue-200 bg-blue-50/70 px-4 py-3 text-xs">
                         <div class="flex flex-wrap items-center justify-between gap-2">
                             <div class="flex flex-wrap items-center gap-2.5">
-                                <span id="sc-name" class="text-sm font-semibold text-white"></span>
-                                <span id="sc-phone" class="rounded bg-slate-800 px-2 py-0.5 font-mono text-slate-200"></span>
-                                <span id="sc-orders" class="rounded-full bg-emerald-500/15 px-2.5 py-0.5 font-medium text-emerald-300"></span>
-                                <span id="sc-measurements" class="rounded-full bg-slate-800 px-2.5 py-0.5 text-slate-300"></span>
+                                <span id="sc-name" class="text-sm font-semibold text-slate-900"></span>
+                                <span id="sc-phone" class="rounded bg-white px-2 py-0.5 font-mono text-slate-700 ring-1 ring-slate-200"></span>
+                                <span id="sc-orders" class="rounded-full bg-blue-600/10 px-2.5 py-0.5 font-medium text-blue-700"></span>
+                                <span id="sc-measurements" class="rounded-full bg-white px-2.5 py-0.5 text-slate-700 ring-1 ring-slate-200"></span>
                             </div>
                             <a id="sc-profile-link" href="#" target="_blank"
-                               class="font-medium text-emerald-400 hover:underline">
+                               class="font-semibold text-blue-600 hover:underline">
                                 View Measurement Book &rarr;
                             </a>
                         </div>
-                        <p id="sc-notes" class="mt-1.5 hidden text-amber-300"></p>
+                        <p id="sc-notes" class="mt-1.5 hidden text-amber-700"></p>
                     </div>
                 </div>
 
                 {{-- Walk-in Customer Panel --}}
                 <div id="walkin-customer-panel" class="mt-4 grid gap-4 sm:grid-cols-2 {{ $startWalkIn ? '' : 'hidden' }}">
                     <div>
-                        <label for="customer_name" class="block text-xs font-medium text-slate-400">
-                            Customer Name <span class="text-rose-400">*</span>
+                        <label for="customer_name" class="block text-xs font-medium text-slate-600">
+                            Customer Name <span class="text-rose-600">*</span>
                         </label>
                         <input id="customer_name" name="customer_name" type="text"
                                value="{{ old('customer_name') }}"
                                placeholder="e.g., Harish Sharma"
                                {{ $startWalkIn ? 'required' : 'disabled' }}
-                               class="mt-1.5 w-full rounded-lg border @error('customer_name') border-rose-500 @else border-slate-700 @enderror bg-slate-950 px-3.5 py-2 text-sm text-white placeholder-slate-500 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 focus:outline-none">
+                               class="mt-1.5 w-full rounded-lg border @error('customer_name') border-rose-500 @else border-slate-300 @enderror bg-white px-3.5 py-2 text-sm text-slate-900 placeholder-slate-400 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 focus:outline-none">
                         @error('customer_name')
-                            <p class="mt-1 text-xs text-rose-400">{{ $message }}</p>
+                            <p class="mt-1 text-xs text-rose-600">{{ $message }}</p>
                         @enderror
                     </div>
                     <div>
-                        <label for="customer_phone" class="block text-xs font-medium text-slate-400">
-                            Mobile Number <span class="text-rose-400">*</span>
+                        <label for="customer_phone" class="block text-xs font-medium text-slate-600">
+                            Mobile Number <span class="text-rose-600">*</span>
                         </label>
                         <input id="customer_phone" name="customer_phone" type="tel"
                                value="{{ old('customer_phone') }}"
                                placeholder="e.g., 9876543210"
                                {{ $startWalkIn ? 'required' : 'disabled' }}
-                               class="mt-1.5 w-full rounded-lg border @error('customer_phone') border-rose-500 @else border-slate-700 @enderror bg-slate-950 px-3.5 py-2 font-mono text-sm text-white placeholder-slate-500 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 focus:outline-none">
+                               class="mt-1.5 w-full rounded-lg border @error('customer_phone') border-rose-500 @else border-slate-300 @enderror bg-white px-3.5 py-2 font-mono text-sm text-slate-900 placeholder-slate-400 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 focus:outline-none">
                         @error('customer_phone')
-                            <p class="mt-1 text-xs text-rose-400">{{ $message }}</p>
+                            <p class="mt-1 text-xs text-rose-600">{{ $message }}</p>
                         @enderror
                     </div>
                 </div>
 
                 {{-- Order Dates, Branch & Express Toggle --}}
-                <div class="mt-5 grid gap-4 border-t border-slate-800/80 pt-4 sm:grid-cols-2 lg:grid-cols-4">
+                <div class="mt-5 grid gap-4 border-t border-slate-100 pt-4 sm:grid-cols-2 lg:grid-cols-4">
                     @if ($branches->count() > 1)
                         <div>
-                            <label for="branch_id" class="block text-xs font-medium text-slate-400">Branch</label>
+                            <label for="branch_id" class="block text-xs font-medium text-slate-600">Branch</label>
                             <select id="branch_id" name="branch_id"
-                                    class="mt-1.5 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 focus:outline-none">
+                                    class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 focus:outline-none">
                                 @foreach ($branches as $branch)
                                     <option value="{{ $branch->id }}" @selected((string) old('branch_id', $activeBranchId) === (string) $branch->id)>
                                         {{ $branch->name }}
@@ -228,28 +228,28 @@
                     @endif
 
                     <div>
-                        <label for="order_date" class="block text-xs font-medium text-slate-400">Order Date</label>
+                        <label for="order_date" class="block text-xs font-medium text-slate-600">Order Date</label>
                         <input id="order_date" name="order_date" type="date"
                                value="{{ old('order_date', now()->toDateString()) }}"
-                               class="mt-1.5 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 focus:outline-none">
+                               class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 focus:outline-none">
                     </div>
 
                     <div>
-                        <label for="trial_date" class="block text-xs font-medium text-slate-400">
-                            Trial Date <span class="text-slate-500">(Optional)</span>
+                        <label for="trial_date" class="block text-xs font-medium text-slate-600">
+                            Trial Date <span class="text-slate-400">(Optional)</span>
                         </label>
                         <input id="trial_date" name="trial_date" type="date"
                                value="{{ old('trial_date') }}"
-                               class="mt-1.5 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 focus:outline-none">
+                               class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 focus:outline-none">
                     </div>
 
                     <div class="{{ $branches->count() <= 1 ? 'sm:col-span-2 lg:col-span-2' : '' }}">
                         <div class="flex items-center justify-between">
-                            <label for="delivery_date" class="block text-xs font-medium text-slate-400">Delivery Date</label>
+                            <label for="delivery_date" class="block text-xs font-medium text-slate-600">Delivery Date</label>
                             <div class="flex gap-1">
                                 @foreach ([0 => 'Today', 2 => '+2d', 4 => '+4d', 7 => '+7d'] as $days => $label)
                                     <button type="button" data-delivery-days="{{ $days }}"
-                                            class="delivery-preset rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-medium text-slate-300 hover:bg-slate-700 hover:text-white">
+                                            class="delivery-preset rounded bg-blue-50 px-1.5 py-0.5 text-[10px] font-medium text-blue-700 hover:bg-blue-100">
                                         {{ $label }}
                                     </button>
                                 @endforeach
@@ -257,9 +257,9 @@
                         </div>
                         <input id="delivery_date" name="delivery_date" type="date"
                                value="{{ old('delivery_date', now()->addDays(4)->toDateString()) }}"
-                               class="mt-1.5 w-full rounded-lg border @error('delivery_date') border-rose-500 @else border-slate-700 @enderror bg-slate-950 px-3 py-2 text-sm text-white focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 focus:outline-none">
+                               class="mt-1.5 w-full rounded-lg border @error('delivery_date') border-rose-500 @else border-slate-300 @enderror bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 focus:outline-none">
                         @error('delivery_date')
-                            <p class="mt-1 text-xs text-rose-400">{{ $message }}</p>
+                            <p class="mt-1 text-xs text-rose-600">{{ $message }}</p>
                         @enderror
                     </div>
                 </div>
@@ -267,17 +267,17 @@
                 {{-- Express / Urgent Toggle Strip --}}
                 <div class="mt-4">
                     <label for="is_urgent"
-                           class="flex cursor-pointer items-center justify-between gap-4 rounded-xl border border-slate-800 bg-slate-950/70 px-4 py-3 transition hover:border-amber-500/40">
+                           class="flex cursor-pointer items-center justify-between gap-4 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 transition hover:border-blue-300">
                         <div class="flex items-center gap-3">
                             <input id="is_urgent" type="checkbox" name="is_urgent" value="1" @checked($oldIsUrgent)
-                                   class="h-4 w-4 rounded border-slate-600 bg-slate-900 text-amber-500 focus:ring-amber-500">
+                                   class="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-600">
                             <div>
-                                <div class="text-sm font-medium text-amber-300">Urgent / Express Priority Order</div>
-                                <div class="text-xs text-slate-400">Automatically switches catalog items to express pricing</div>
+                                <div class="text-sm font-semibold text-slate-900">Urgent / Express Priority Order</div>
+                                <div class="text-xs text-slate-500">Automatically switches catalog items to express pricing</div>
                             </div>
                         </div>
                         <span id="urgent-status-pill"
-                              class="rounded-full px-2.5 py-0.5 text-xs font-semibold {{ $oldIsUrgent ? 'bg-amber-500/20 text-amber-300' : 'bg-slate-800 text-slate-400' }}">
+                              class="rounded-full px-2.5 py-0.5 text-xs font-semibold {{ $oldIsUrgent ? 'bg-amber-100 text-amber-800' : 'bg-slate-200 text-slate-600' }}">
                             {{ $oldIsUrgent ? 'EXPRESS ON' : 'STANDARD' }}
                         </span>
                     </label>
@@ -285,49 +285,49 @@
             </section>
 
             {{-- Step 2: Garments & Services --}}
-            <section class="rounded-2xl border border-slate-800 bg-slate-900/70 p-5 sm:p-6">
-                <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800/80 pb-4">
+            <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6">
+                <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
                     <div class="flex items-center gap-2.5">
-                        <span class="inline-flex h-6 w-6 items-center justify-center rounded-full bg-emerald-500/15 font-mono text-xs font-bold text-emerald-400 ring-1 ring-emerald-500/30">
+                        <span class="inline-flex h-6 w-6 items-center justify-center rounded-full bg-blue-50 font-mono text-xs font-bold text-blue-700 ring-1 ring-blue-200">
                             2
                         </span>
                         <div>
-                            <h2 class="text-base font-semibold text-white">Garments &amp; Services</h2>
-                            <p class="text-xs text-slate-400">Pick from catalog below or add a custom garment item.</p>
+                            <h2 class="text-base font-semibold text-slate-900">Garments &amp; Services</h2>
+                            <p class="text-xs text-slate-500">Pick from catalog below or add a custom garment row.</p>
                         </div>
                     </div>
 
                     <button type="button" id="add-item-btn"
-                            class="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-3.5 py-2 text-xs font-semibold text-emerald-300 transition hover:bg-emerald-500/25">
+                            class="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3.5 py-2 text-xs font-semibold text-blue-700 transition hover:bg-blue-100">
                         + Custom / Blank Item
                     </button>
                 </div>
 
                 {{-- Quick Catalog Picker --}}
                 @if ($services->isNotEmpty())
-                    <div class="mt-4 rounded-xl border border-slate-800 bg-slate-950/70 p-3.5">
+                    <div class="mt-4 rounded-xl border border-blue-100 bg-blue-50/40 p-3.5">
                         <div class="flex flex-wrap items-center justify-between gap-2">
                             <div class="flex flex-wrap gap-1.5" id="catalog-filter-tabs">
                                 <button type="button" data-type-filter="all"
-                                        class="catalog-tab rounded-lg bg-emerald-500 px-2.5 py-1 text-xs font-semibold text-slate-950">
+                                        class="catalog-tab rounded-lg bg-blue-600 px-2.5 py-1 text-xs font-semibold text-white">
                                     All
                                 </button>
                                 <button type="button" data-type-filter="tailoring"
-                                        class="catalog-tab rounded-lg bg-slate-800 px-2.5 py-1 text-xs font-medium text-slate-300 hover:bg-slate-700">
+                                        class="catalog-tab rounded-lg bg-white px-2.5 py-1 text-xs font-medium text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50">
                                     Tailoring
                                 </button>
                                 <button type="button" data-type-filter="dry_clean"
-                                        class="catalog-tab rounded-lg bg-slate-800 px-2.5 py-1 text-xs font-medium text-slate-300 hover:bg-slate-700">
+                                        class="catalog-tab rounded-lg bg-white px-2.5 py-1 text-xs font-medium text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50">
                                     Dry Clean
                                 </button>
                                 <button type="button" data-type-filter="alteration"
-                                        class="catalog-tab rounded-lg bg-slate-800 px-2.5 py-1 text-xs font-medium text-slate-300 hover:bg-slate-700">
+                                        class="catalog-tab rounded-lg bg-white px-2.5 py-1 text-xs font-medium text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50">
                                     Alteration
                                 </button>
                             </div>
 
                             <input id="catalog-search-input" type="text" placeholder="Filter services..."
-                                   class="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none sm:w-52">
+                                   class="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-900 placeholder-slate-400 focus:border-blue-600 focus:outline-none sm:w-52">
                         </div>
 
                         <div id="quick-service-grid" class="mt-3 grid max-h-44 gap-2 overflow-y-auto pr-1 sm:grid-cols-2 lg:grid-cols-3">
@@ -337,15 +337,15 @@
                 @endif
 
                 @error('items')
-                    <div class="mt-4 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">
+                    <div class="mt-4 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
                         {{ $message }}
                     </div>
                 @enderror
 
                 {{-- Items Table --}}
-                <div class="mt-4 overflow-x-auto rounded-xl border border-slate-800 bg-slate-950/75">
+                <div class="mt-4 overflow-x-auto rounded-xl border border-slate-200 bg-white">
                     <table id="items-table" class="w-full min-w-[700px] text-left text-xs">
-                        <thead class="border-b border-slate-800 bg-slate-900/95 text-[11px] uppercase tracking-wider text-slate-400">
+                        <thead class="border-b border-slate-200 bg-blue-50/70 text-[11px] uppercase tracking-wider text-blue-900">
                             <tr>
                                 <th class="w-10 px-3 py-2.5 text-center">#</th>
                                 <th class="px-3 py-2.5">Service, Garment &amp; Measurement</th>
@@ -357,19 +357,19 @@
                             </tr>
                         </thead>
                         {{-- Dynamic <tbody data-item-row> rows injected here by JS --}}
-                        <tfoot class="border-t border-slate-800 bg-slate-900/70 text-xs">
+                        <tfoot class="border-t border-slate-200 bg-slate-50 text-xs">
                             <tr>
                                 <td colspan="2" class="px-3 py-2.5">
                                     <button type="button" id="add-table-row-btn"
-                                            class="inline-flex items-center gap-1 rounded-md border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-emerald-300 transition hover:bg-emerald-500/20">
+                                            class="inline-flex items-center gap-1 rounded-md border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700 transition hover:bg-blue-100">
                                         + Add Row
                                     </button>
                                 </td>
-                                <td class="px-2 py-2.5 text-center font-mono font-semibold text-slate-200">
+                                <td class="px-2 py-2.5 text-center font-mono font-semibold text-slate-700">
                                     <span id="table-total-pieces">1</span> pcs
                                 </td>
-                                <td colspan="2" class="px-2 py-2.5 text-right text-slate-400">Table Subtotal</td>
-                                <td class="px-3 py-2.5 text-right font-mono font-bold text-emerald-400">
+                                <td colspan="2" class="px-2 py-2.5 text-right text-slate-500">Table Subtotal</td>
+                                <td class="px-3 py-2.5 text-right font-mono font-bold text-blue-700">
                                     {{ $currency }} <span id="table-subtotal">0.00</span>
                                 </td>
                                 <td class="px-3 py-2.5"></td>
@@ -382,48 +382,48 @@
 
         {{-- Right Column: Sticky Billing & Payment Terminal --}}
         <aside class="space-y-4 lg:sticky lg:top-6 lg:col-span-4">
-            <div class="rounded-2xl border border-slate-800 bg-slate-900/90 p-5 sm:p-6 shadow-xl shadow-black/20">
-                <div class="flex items-center justify-between border-b border-slate-800 pb-4">
+            <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-4">
                     <div class="flex items-center gap-2.5">
-                        <span class="inline-flex h-6 w-6 items-center justify-center rounded-full bg-emerald-500/15 font-mono text-xs font-bold text-emerald-400 ring-1 ring-emerald-500/30">
+                        <span class="inline-flex h-6 w-6 items-center justify-center rounded-full bg-blue-50 font-mono text-xs font-bold text-blue-700 ring-1 ring-blue-200">
                             3
                         </span>
-                        <h2 class="text-base font-semibold text-white">Billing &amp; Payment</h2>
+                        <h2 class="text-base font-semibold text-slate-900">Billing &amp; Payment</h2>
                     </div>
-                    <span class="rounded bg-slate-800 px-2 py-0.5 font-mono text-[11px] font-medium text-slate-300">
+                    <span class="rounded bg-blue-50 px-2 py-0.5 font-mono text-[11px] font-semibold text-blue-700">
                         {{ $currency }}
                     </span>
                 </div>
 
                 {{-- Financial Breakdown --}}
                 <div class="mt-4 space-y-3.5 text-sm">
-                    <div class="flex items-center justify-between text-slate-300">
+                    <div class="flex items-center justify-between text-slate-600">
                         <span>Subtotal (<span id="summary-pieces-inline" class="font-mono">1</span> pcs)</span>
-                        <span class="font-mono font-semibold text-white">
+                        <span class="font-mono font-semibold text-slate-900">
                             {{ $currency }} <span id="summary-subtotal">0.00</span>
                         </span>
                     </div>
 
                     <div>
-                        <label for="discount" class="block text-xs font-medium text-slate-400">
+                        <label for="discount" class="block text-xs font-medium text-slate-600">
                             Discount ({{ $currency }})
                         </label>
                         <input id="discount" name="discount" type="number" step="0.01" min="0"
                                value="{{ old('discount', 0) }}"
-                               class="mt-1.5 w-full rounded-lg border @error('discount') border-rose-500 @else border-slate-700 @enderror bg-slate-950 px-3.5 py-2 font-mono text-sm text-white focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 focus:outline-none">
+                               class="mt-1.5 w-full rounded-lg border @error('discount') border-rose-500 @else border-slate-300 @enderror bg-white px-3.5 py-2 font-mono text-sm text-slate-900 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 focus:outline-none">
                         @error('discount')
-                            <p class="mt-1 text-xs text-rose-400">{{ $message }}</p>
+                            <p class="mt-1 text-xs text-rose-600">{{ $message }}</p>
                         @enderror
                     </div>
 
                     @if ($isGst)
-                        <div class="rounded-xl border border-slate-800 bg-slate-950/60 p-3 space-y-2.5">
+                        <div class="space-y-2.5 rounded-xl border border-blue-100 bg-blue-50/40 p-3">
                             <div class="flex items-center justify-between gap-2">
-                                <label for="tax_rate" class="text-xs font-medium text-slate-400">GST %</label>
+                                <label for="tax_rate" class="text-xs font-medium text-slate-600">GST %</label>
                                 <div class="flex gap-1">
                                     @foreach ([0, 5, 12, 18] as $rate)
                                         <button type="button" data-gst-preset="{{ $rate }}"
-                                                class="gst-preset rounded bg-slate-800 px-2 py-0.5 font-mono text-[11px] text-slate-300 hover:bg-slate-700 hover:text-white">
+                                                class="gst-preset rounded bg-white px-2 py-0.5 font-mono text-[11px] text-blue-700 ring-1 ring-blue-200 hover:bg-blue-100">
                                             {{ $rate }}%
                                         </button>
                                     @endforeach
@@ -431,30 +431,30 @@
                             </div>
                             <input id="tax_rate" name="tax_rate" type="number" step="0.01" min="0" max="28"
                                    value="{{ old('tax_rate', 5) }}"
-                                   class="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 font-mono text-sm text-white focus:border-emerald-500 focus:outline-none">
-                            <div class="flex justify-between text-xs text-slate-400">
-                                <span>Taxable: <span id="summary-taxable" class="font-mono text-slate-200">0.00</span></span>
-                                <span>GST: <span id="summary-tax" class="font-mono text-slate-200">+0.00</span></span>
+                                   class="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-mono text-sm text-slate-900 focus:border-blue-600 focus:outline-none">
+                            <div class="flex justify-between text-xs text-slate-500">
+                                <span>Taxable: <span id="summary-taxable" class="font-mono text-slate-800">0.00</span></span>
+                                <span>GST: <span id="summary-tax" class="font-mono text-slate-800">+0.00</span></span>
                             </div>
                         </div>
                     @endif
 
-                    <div class="flex items-center justify-between border-t border-slate-800 pt-3.5">
-                        <span class="text-base font-bold text-white">Grand Total</span>
-                        <span class="font-mono text-xl font-bold text-emerald-400">
+                    <div class="flex items-center justify-between border-t border-slate-200 pt-3.5">
+                        <span class="text-base font-bold text-slate-900">Grand Total</span>
+                        <span class="font-mono text-xl font-bold text-blue-700">
                             {{ $currency }} <span id="summary-total">0.00</span>
                         </span>
                     </div>
 
                     {{-- Payment Mode Pills --}}
-                    <div class="border-t border-slate-800 pt-3.5">
-                        <span class="block text-xs font-medium text-slate-400">Payment Mode</span>
+                    <div class="border-t border-slate-200 pt-3.5">
+                        <span class="block text-xs font-medium text-slate-600">Payment Mode</span>
                         <div class="mt-2 grid grid-cols-2 gap-2">
                             @foreach (['cash' => 'Cash', 'upi' => 'UPI / QR', 'card' => 'Card', 'bank' => 'Bank'] as $modeVal => $modeLabel)
                                 <label class="cursor-pointer">
                                     <input type="radio" name="payment_mode" value="{{ $modeVal }}"
                                            class="peer sr-only" @checked($oldPaymentMode === $modeVal)>
-                                    <span class="block rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-center text-xs font-semibold text-slate-300 transition peer-checked:border-emerald-500 peer-checked:bg-emerald-500/15 peer-checked:text-emerald-300 hover:border-slate-600">
+                                    <span class="block rounded-lg border border-slate-300 bg-white px-3 py-2 text-center text-xs font-semibold text-slate-700 transition peer-checked:border-blue-600 peer-checked:bg-blue-50 peer-checked:text-blue-700 hover:bg-slate-50">
                                         {{ $modeLabel }}
                                     </span>
                                 </label>
@@ -465,70 +465,70 @@
                     {{-- Advance Paid with Quick Fill --}}
                     <div>
                         <div class="flex items-center justify-between">
-                            <label for="advance_amount" class="text-xs font-medium text-slate-400">
+                            <label for="advance_amount" class="text-xs font-medium text-slate-600">
                                 Advance Paid ({{ $currency }})
                             </label>
                             <div class="flex gap-1">
                                 <button type="button" data-pay-ratio="0"
-                                        class="pay-preset rounded bg-slate-800 px-2 py-0.5 text-[10px] font-medium text-slate-300 hover:bg-slate-700 hover:text-white">
+                                        class="pay-preset rounded bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-700 hover:bg-slate-200">
                                     0%
                                 </button>
                                 <button type="button" data-pay-ratio="0.5"
-                                        class="pay-preset rounded bg-slate-800 px-2 py-0.5 text-[10px] font-medium text-slate-300 hover:bg-slate-700 hover:text-white">
+                                        class="pay-preset rounded bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-700 hover:bg-slate-200">
                                     50%
                                 </button>
                                 <button type="button" data-pay-ratio="1"
-                                        class="pay-preset rounded bg-emerald-500/20 px-2 py-0.5 text-[10px] font-semibold text-emerald-300 hover:bg-emerald-500/30">
+                                        class="pay-preset rounded bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-700 hover:bg-blue-100">
                                     Full
                                 </button>
                             </div>
                         </div>
                         <input id="advance_amount" name="advance_amount" type="number" step="0.01" min="0"
                                value="{{ old('advance_amount', 0) }}"
-                               class="mt-1.5 w-full rounded-lg border @error('advance_amount') border-rose-500 @else border-slate-700 @enderror bg-slate-950 px-3.5 py-2 font-mono text-sm text-white focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 focus:outline-none">
+                               class="mt-1.5 w-full rounded-lg border @error('advance_amount') border-rose-500 @else border-slate-300 @enderror bg-white px-3.5 py-2 font-mono text-sm text-slate-900 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 focus:outline-none">
                         @error('advance_amount')
-                            <p class="mt-1 text-xs text-rose-400">{{ $message }}</p>
+                            <p class="mt-1 text-xs text-rose-600">{{ $message }}</p>
                         @enderror
                     </div>
 
                     {{-- Transaction Reference & Rack --}}
                     <div class="grid gap-3 sm:grid-cols-2">
                         <div>
-                            <label for="transaction_ref" class="block text-xs font-medium text-slate-400">
+                            <label for="transaction_ref" class="block text-xs font-medium text-slate-600">
                                 Txn / UTR Ref
                             </label>
                             <input id="transaction_ref" name="transaction_ref" type="text"
                                    value="{{ old('transaction_ref') }}"
                                    placeholder="Optional ref #"
-                                   class="mt-1.5 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-xs text-white placeholder-slate-500 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 focus:outline-none">
+                                   class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-xs text-slate-900 placeholder-slate-400 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 focus:outline-none">
                         </div>
                         <div>
-                            <label for="rack_location" class="block text-xs font-medium text-slate-400">
+                            <label for="rack_location" class="block text-xs font-medium text-slate-600">
                                 Rack / Bin
                             </label>
                             <input id="rack_location" name="rack_location" type="text"
                                    value="{{ old('rack_location') }}"
                                    placeholder="e.g., R-12"
-                                   class="mt-1.5 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-xs text-white placeholder-slate-500 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 focus:outline-none">
+                                   class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-xs text-slate-900 placeholder-slate-400 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 focus:outline-none">
                         </div>
                     </div>
 
                     {{-- Balance Due Banner --}}
                     <div id="balance-card"
-                         class="flex items-center justify-between rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm">
-                        <span id="balance-label" class="font-medium text-amber-200">Balance Due</span>
-                        <span class="font-mono text-base font-bold text-amber-300">
+                         class="flex items-center justify-between rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm">
+                        <span id="balance-label" class="font-medium text-amber-800">Balance Due</span>
+                        <span class="font-mono text-base font-bold text-amber-700">
                             {{ $currency }} <span id="summary-balance">0.00</span>
                         </span>
                     </div>
                 </div>
 
                 <button type="submit" id="submit-pos-btn"
-                        class="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 py-3.5 text-sm font-bold text-slate-950 shadow-lg shadow-emerald-500/10 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-60">
+                        class="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-3.5 text-sm font-bold text-white shadow-sm transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60">
                     <span id="submit-btn-text">Book Order &amp; Generate Tags</span>
                 </button>
 
-                <p class="mt-3 text-center text-[11px] text-slate-400">
+                <p class="mt-3 text-center text-[11px] text-slate-500">
                     Generates order invoice, garment QR/barcode tags &amp; WhatsApp receipt.
                 </p>
             </div>
@@ -581,9 +581,9 @@
             };
 
             const serviceTypeBadges = {
-                tailoring: 'bg-sky-500/15 text-sky-300 border-sky-500/30',
-                dry_clean: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
-                alteration: 'bg-purple-500/15 text-purple-300 border-purple-500/30',
+                tailoring: 'bg-blue-50 text-blue-700 border-blue-200',
+                dry_clean: 'bg-sky-50 text-sky-700 border-sky-200',
+                alteration: 'bg-indigo-50 text-indigo-700 border-indigo-200',
             };
 
             function escapeHtml(value) {
@@ -595,7 +595,6 @@
                     .replace(/'/g, '&#39;');
             }
 
-            // Group services by category for clean optgroups
             const servicesByCategory = services.reduce((acc, s) => {
                 const cat = s.category_name || 'General';
                 if (!acc[cat]) {
@@ -639,20 +638,20 @@
 
                 quickServiceGrid.innerHTML = filtered.map((s) => {
                     const price = urgentCheckbox.checked ? s.urgent_price : s.base_price;
-                    const badgeClass = serviceTypeBadges[s.service_type] || 'bg-slate-800 text-slate-300 border-slate-700';
+                    const badgeClass = serviceTypeBadges[s.service_type] || 'bg-slate-100 text-slate-700 border-slate-200';
                     const typeLabel = serviceTypeLabels[s.service_type] || s.service_type;
 
                     return `
                         <button type="button" data-quick-service="${s.id}"
-                                class="group flex items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-900/90 px-3 py-2 text-left transition hover:border-emerald-500/50 hover:bg-slate-900">
+                                class="group flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-left transition hover:border-blue-500 hover:bg-blue-50/40">
                             <div class="min-w-0">
-                                <div class="truncate text-xs font-medium text-white group-hover:text-emerald-300">${escapeHtml(s.name)}</div>
+                                <div class="truncate text-xs font-medium text-slate-900 group-hover:text-blue-700">${escapeHtml(s.name)}</div>
                                 <div class="mt-0.5 flex items-center gap-1.5">
                                     <span class="rounded border px-1.5 py-0 text-[10px] ${badgeClass}">${escapeHtml(typeLabel)}</span>
-                                    <span class="text-[10px] text-slate-500">${s.turnaround_days}d</span>
+                                    <span class="text-[10px] text-slate-400">${s.turnaround_days}d</span>
                                 </div>
                             </div>
-                            <span class="shrink-0 font-mono text-xs font-semibold ${urgentCheckbox.checked ? 'text-amber-300' : 'text-emerald-400'}">
+                            <span class="shrink-0 font-mono text-xs font-semibold ${urgentCheckbox.checked ? 'text-amber-700' : 'text-blue-700'}">
                                 ${Number(price).toFixed(0)}
                             </span>
                         </button>
@@ -660,7 +659,6 @@
                 }).join('');
             }
 
-            // Customer mode & selection
             function setCustomerMode(walkIn) {
                 isWalkInMode = walkIn;
                 if (walkIn) {
@@ -672,10 +670,10 @@
                     walkinNameInput.required = true;
                     walkinPhoneInput.required = true;
                     customerSelect.required = false;
-                    modeWalkinBtn.classList.add('bg-emerald-500', 'text-slate-950');
-                    modeWalkinBtn.classList.remove('text-slate-300');
-                    modeExistingBtn.classList.remove('bg-emerald-500', 'text-slate-950');
-                    modeExistingBtn.classList.add('text-slate-300');
+                    modeWalkinBtn.classList.add('bg-blue-600', 'text-white', 'shadow-xs');
+                    modeWalkinBtn.classList.remove('text-slate-600');
+                    modeExistingBtn.classList.remove('bg-blue-600', 'text-white', 'shadow-xs');
+                    modeExistingBtn.classList.add('text-slate-600');
                     refreshAllMeasurementSelects();
                 } else {
                     walkinPanel.classList.add('hidden');
@@ -685,10 +683,10 @@
                     walkinNameInput.required = false;
                     walkinPhoneInput.required = false;
                     customerSelect.required = true;
-                    modeExistingBtn.classList.add('bg-emerald-500', 'text-slate-950');
-                    modeExistingBtn.classList.remove('text-slate-300');
-                    modeWalkinBtn.classList.remove('bg-emerald-500', 'text-slate-950');
-                    modeWalkinBtn.classList.add('text-slate-300');
+                    modeExistingBtn.classList.add('bg-blue-600', 'text-white', 'shadow-xs');
+                    modeExistingBtn.classList.remove('text-slate-600');
+                    modeWalkinBtn.classList.remove('bg-blue-600', 'text-white', 'shadow-xs');
+                    modeWalkinBtn.classList.add('text-slate-600');
                     updateSelectedCustomerCard();
                 }
             }
@@ -741,7 +739,6 @@
                 }
             }
 
-            // Measurement helpers
             function measurementOptionsHtml(selectedMeasurementId) {
                 const cid = customerSelect.value;
                 const list = customerMeasurements[cid] || [];
@@ -771,9 +768,9 @@
                 }
                 const unit = profile.unit || 'in';
                 const chips = Object.entries(profile.values).map(([field, val]) =>
-                    `<span class="rounded border border-slate-800 bg-slate-900 px-2 py-0.5 text-[11px] text-slate-300">${escapeHtml(field)}: <strong class="font-mono text-white">${escapeHtml(val)} ${escapeHtml(unit)}</strong></span>`
+                    `<span class="rounded border border-blue-200 bg-white px-2 py-0.5 text-[11px] text-slate-700">${escapeHtml(field)}: <strong class="font-mono text-blue-800">${escapeHtml(val)} ${escapeHtml(unit)}</strong></span>`
                 ).join('');
-                previewEl.innerHTML = chips + (profile.notes ? `<span class="text-[11px] text-amber-300">Note: ${escapeHtml(profile.notes)}</span>` : '');
+                previewEl.innerHTML = chips + (profile.notes ? `<span class="text-[11px] text-amber-700">Note: ${escapeHtml(profile.notes)}</span>` : '');
                 previewEl.classList.remove('hidden');
             }
 
@@ -805,7 +802,6 @@
                 }
             }
 
-            // Recalculate all line totals & invoice summary
             function recalculate() {
                 let subtotal = 0;
                 let totalPieces = 0;
@@ -857,15 +853,15 @@
                 const balanceLabel = document.getElementById('balance-label');
                 const balanceAmountText = balanceCard.querySelector('span:last-child');
                 if (total > 0 && balance <= 0.009) {
-                    balanceCard.className = 'flex items-center justify-between rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm';
-                    balanceLabel.className = 'font-medium text-emerald-300';
+                    balanceCard.className = 'flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm';
+                    balanceLabel.className = 'font-medium text-emerald-700';
                     balanceLabel.textContent = 'Paid in Full';
-                    balanceAmountText.className = 'font-mono text-base font-bold text-emerald-300';
+                    balanceAmountText.className = 'font-mono text-base font-bold text-emerald-700';
                 } else {
-                    balanceCard.className = 'flex items-center justify-between rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm';
-                    balanceLabel.className = 'font-medium text-amber-200';
+                    balanceCard.className = 'flex items-center justify-between rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm';
+                    balanceLabel.className = 'font-medium text-amber-800';
                     balanceLabel.textContent = 'Balance Due';
-                    balanceAmountText.className = 'font-mono text-base font-bold text-amber-300';
+                    balanceAmountText.className = 'font-mono text-base font-bold text-amber-700';
                 }
             }
 
@@ -890,13 +886,13 @@
 
                 const tbody = document.createElement('tbody');
                 tbody.dataset.itemRow = '1';
-                tbody.className = 'divide-y divide-slate-800/60 border-b border-slate-800 transition hover:bg-slate-900/35';
+                tbody.className = 'divide-y divide-slate-100 border-b border-slate-200 transition hover:bg-blue-50/20';
                 tbody.innerHTML = `
                     <tr>
                         <td class="px-3 py-3 align-top text-center">
                             <div class="flex flex-col items-center gap-1 pt-1">
-                                <span data-item-number class="inline-flex h-5 w-5 items-center justify-center rounded bg-slate-800 font-mono text-[11px] font-bold text-white">1</span>
-                                <span data-type-pill class="rounded border px-1 py-0 text-[9px] font-medium ${serviceTypeBadges[initialType] || 'bg-slate-800 text-slate-300 border-slate-700'}">
+                                <span data-item-number class="inline-flex h-5 w-5 items-center justify-center rounded bg-blue-50 font-mono text-[11px] font-bold text-blue-800">1</span>
+                                <span data-type-pill class="rounded border px-1 py-0 text-[9px] font-medium ${serviceTypeBadges[initialType] || 'bg-slate-100 text-slate-700 border-slate-200'}">
                                     ${escapeHtml(serviceTypeLabels[initialType] || initialType)}
                                 </span>
                             </div>
@@ -904,49 +900,49 @@
                         <td class="px-3 py-2.5 align-top">
                             <div class="grid gap-1.5 sm:grid-cols-2">
                                 <select name="items[${idx}][service_id]" data-service aria-label="Service"
-                                        class="w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-white focus:border-emerald-500 focus:outline-none">
+                                        class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-blue-600 focus:outline-none">
                                     ${buildServiceOptionsHtml(defaultServiceId)}
                                 </select>
                                 <input name="items[${idx}][garment_name]" data-garment type="text"
                                        value="${escapeHtml(initialGarment)}"
                                        placeholder="Garment name *"
-                                       class="w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none">
+                                       class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 placeholder-slate-400 focus:border-blue-600 focus:outline-none">
                             </div>
                             <div class="mt-1.5 grid gap-1.5 sm:grid-cols-2">
                                 <select name="items[${idx}][service_type]" data-service-type aria-label="Work Type"
-                                        class="w-full rounded-md border border-slate-800 bg-slate-900/80 px-2 py-1 text-[11px] text-slate-300 focus:border-emerald-500 focus:outline-none">
+                                        class="w-full rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] text-slate-700 focus:border-blue-600 focus:outline-none">
                                     <option value="tailoring" ${initialType === 'tailoring' ? 'selected' : ''}>Work: Tailoring</option>
                                     <option value="dry_clean" ${initialType === 'dry_clean' ? 'selected' : ''}>Work: Dry Cleaning</option>
                                     <option value="alteration" ${initialType === 'alteration' ? 'selected' : ''}>Work: Alteration</option>
                                 </select>
                                 <select name="items[${idx}][customer_measurement_id]" data-measurement aria-label="Saved Measurement"
-                                        class="w-full rounded-md border border-slate-800 bg-slate-900/80 px-2 py-1 text-[11px] text-slate-300 focus:border-emerald-500 focus:outline-none">
+                                        class="w-full rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] text-slate-700 focus:border-blue-600 focus:outline-none">
                                     ${measurementOptionsHtml(data.customer_measurement_id)}
                                 </select>
                             </div>
                         </td>
                         <td class="px-2 py-2.5 align-top">
-                            <div class="flex items-center overflow-hidden rounded-lg border border-slate-700 bg-slate-900">
+                            <div class="flex items-center overflow-hidden rounded-lg border border-slate-300 bg-white">
                                 <button type="button" data-qty-dec title="Decrease quantity"
-                                        class="px-2 py-1.5 text-xs font-bold text-slate-300 hover:bg-slate-800 hover:text-white">-</button>
+                                        class="px-2 py-1.5 text-xs font-bold text-slate-600 hover:bg-blue-50 hover:text-blue-700">-</button>
                                 <input name="items[${idx}][quantity]" data-qty type="number" min="1" max="500" value="${escapeHtml(initialQty)}" required
-                                       class="w-full bg-transparent py-1.5 text-center font-mono text-xs text-white focus:outline-none">
+                                       class="w-full bg-transparent py-1.5 text-center font-mono text-xs text-slate-900 focus:outline-none">
                                 <button type="button" data-qty-inc title="Increase quantity"
-                                        class="px-2 py-1.5 text-xs font-bold text-slate-300 hover:bg-slate-800 hover:text-white">+</button>
+                                        class="px-2 py-1.5 text-xs font-bold text-slate-600 hover:bg-blue-50 hover:text-blue-700">+</button>
                             </div>
                         </td>
                         <td class="px-2 py-2.5 align-top">
                             <input name="items[${idx}][unit_price]" data-unit type="number" step="0.01" min="0"
                                    value="${escapeHtml(initialUnit)}"
-                                   class="w-full rounded-lg border border-slate-700 bg-slate-900 px-2 py-1.5 font-mono text-xs text-white focus:border-emerald-500 focus:outline-none">
+                                   class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 font-mono text-xs text-slate-900 focus:border-blue-600 focus:outline-none">
                         </td>
                         <td class="px-2 py-2.5 align-top">
                             <input name="items[${idx}][addon_price]" data-addon type="number" step="0.01" min="0"
                                    value="${escapeHtml(initialAddon)}"
-                                   class="w-full rounded-lg border border-slate-700 bg-slate-900 px-2 py-1.5 font-mono text-xs text-white focus:border-emerald-500 focus:outline-none">
+                                   class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 font-mono text-xs text-slate-900 focus:border-blue-600 focus:outline-none">
                         </td>
                         <td class="px-3 py-3 align-top text-right">
-                            <div class="font-mono text-xs font-bold text-emerald-400 pt-1">
+                            <div class="pt-1 font-mono text-xs font-bold text-blue-700">
                                 <span data-line-total>0.00</span>
                             </div>
                         </td>
@@ -954,63 +950,63 @@
                             <div class="flex flex-col items-end gap-1">
                                 <div class="flex items-center gap-1">
                                     <button type="button" data-duplicate-row title="Duplicate row"
-                                            class="rounded border border-slate-700 px-1.5 py-1 text-[10px] font-medium text-slate-300 hover:bg-slate-800 hover:text-white">
+                                            class="rounded border border-slate-300 bg-white px-1.5 py-1 text-[10px] font-medium text-slate-700 hover:bg-slate-100">
                                         Copy
                                     </button>
                                     <button type="button" data-remove-row title="Remove row"
-                                            class="rounded border border-rose-500/30 bg-rose-500/10 px-1.5 py-1 text-[10px] font-medium text-rose-300 hover:bg-rose-500/20">
+                                            class="rounded border border-rose-200 bg-rose-50 px-1.5 py-1 text-[10px] font-medium text-rose-700 hover:bg-rose-100">
                                         Del
                                     </button>
                                 </div>
                                 <button type="button" data-toggle-details
-                                        class="inline-flex items-center gap-1 rounded border border-slate-800 bg-slate-900 px-1.5 py-0.5 text-[10px] text-slate-400 hover:border-slate-700 hover:text-slate-200">
+                                        class="inline-flex items-center gap-1 rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px] text-slate-600 hover:border-blue-200 hover:text-blue-700">
                                     <span>Notes / Photo</span>
-                                    <span data-details-badge class="hidden rounded-full bg-emerald-500/20 px-1 font-mono text-[9px] font-bold text-emerald-300"></span>
+                                    <span data-details-badge class="hidden rounded-full bg-blue-100 px-1 font-mono text-[9px] font-bold text-blue-700"></span>
                                 </button>
                             </div>
                         </td>
                     </tr>
-                    <tr data-details-row class="${startExpanded ? '' : 'hidden'} bg-slate-900/50">
-                        <td colspan="7" class="px-4 py-3 space-y-2.5">
-                            <div data-measurement-preview class="hidden flex flex-wrap items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-950/70 px-3 py-1.5"></div>
+                    <tr data-details-row class="${startExpanded ? '' : 'hidden'} bg-blue-50/30">
+                        <td colspan="7" class="space-y-2.5 px-4 py-3">
+                            <div data-measurement-preview class="hidden flex flex-wrap items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50/60 px-3 py-1.5"></div>
                             <div class="grid gap-2.5 sm:grid-cols-3">
                                 <div>
-                                    <label class="block text-[11px] font-medium text-slate-400">Color / Brand / Fabric</label>
+                                    <label class="block text-[11px] font-medium text-slate-600">Color / Brand / Fabric</label>
                                     <input name="items[${idx}][color_brand]" data-color-brand type="text"
                                            value="${escapeHtml(data.color_brand ?? '')}"
                                            placeholder="e.g., Navy / Raymond"
-                                           class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none">
+                                           class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 placeholder-slate-400 focus:border-blue-600 focus:outline-none">
                                 </div>
                                 <div>
-                                    <label class="block text-[11px] font-medium text-slate-400">Pre-wash Stain / Damage Notes</label>
+                                    <label class="block text-[11px] font-medium text-slate-600">Pre-wash Stain / Damage Notes</label>
                                     <input name="items[${idx}][stain_notes]" data-stain-notes type="text"
                                            value="${escapeHtml(data.stain_notes ?? '')}"
                                            placeholder="e.g., Tea stain on lapel"
-                                           class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none">
+                                           class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 placeholder-slate-400 focus:border-blue-600 focus:outline-none">
                                 </div>
                                 <div>
-                                    <label class="block text-[11px] font-medium text-slate-400">Tailoring / Press Instructions</label>
+                                    <label class="block text-[11px] font-medium text-slate-600">Tailoring / Press Instructions</label>
                                     <input name="items[${idx}][instructions]" data-instructions type="text"
                                            value="${escapeHtml(data.instructions ?? '')}"
                                            placeholder="e.g., Cutaway collar, medium starch"
-                                           class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none">
+                                           class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 placeholder-slate-400 focus:border-blue-600 focus:outline-none">
                                 </div>
                             </div>
-                            <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800/80 bg-slate-950/60 px-3 py-2">
+                            <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2">
                                 <div class="flex flex-wrap items-center gap-2">
-                                    <span class="text-[11px] font-medium text-slate-400">Photos (Max 4):</span>
+                                    <span class="text-[11px] font-medium text-slate-600">Photos (Max 4):</span>
                                     <select name="items[${idx}][photo_type]" data-photo-type
-                                            class="rounded border border-slate-700 bg-slate-900 px-2 py-1 text-[11px] text-slate-200 focus:border-emerald-500 focus:outline-none">
+                                            class="rounded border border-slate-300 bg-white px-2 py-1 text-[11px] text-slate-700 focus:border-blue-600 focus:outline-none">
                                         <option value="stain_before" ${initialPhotoType === 'stain_before' ? 'selected' : ''}>Stain / Pre-check</option>
                                         <option value="fabric" ${initialPhotoType === 'fabric' ? 'selected' : ''}>Fabric Sample</option>
                                         <option value="design" ${initialPhotoType === 'design' ? 'selected' : ''}>Design Reference</option>
                                         <option value="finished" ${initialPhotoType === 'finished' ? 'selected' : ''}>Finished</option>
                                     </select>
-                                    <label class="cursor-pointer rounded border border-slate-700 bg-slate-900 px-2.5 py-1 text-[11px] font-medium text-slate-200 hover:border-emerald-500/50 hover:text-emerald-300">
+                                    <label class="cursor-pointer rounded border border-blue-200 bg-blue-50 px-2.5 py-1 text-[11px] font-medium text-blue-700 hover:bg-blue-100">
                                         <span>Choose Images</span>
                                         <input name="items[${idx}][photos][]" data-photos type="file" accept="image/*" multiple class="sr-only">
                                     </label>
-                                    <span data-photo-count class="text-[11px] text-slate-500">No files</span>
+                                    <span data-photo-count class="text-[11px] text-slate-400">No files</span>
                                 </div>
                                 <div data-photo-previews class="flex flex-wrap gap-1.5"></div>
                             </div>
@@ -1035,7 +1031,7 @@
                 garmentInput.required = !defaultServiceId;
 
                 function updateTypeBadge(typeVal) {
-                    typePill.className = `rounded border px-1 py-0 text-[9px] font-medium ${serviceTypeBadges[typeVal] || 'bg-slate-800 text-slate-300 border-slate-700'}`;
+                    typePill.className = `rounded border px-1 py-0 text-[9px] font-medium ${serviceTypeBadges[typeVal] || 'bg-slate-100 text-slate-700 border-slate-200'}`;
                     typePill.textContent = serviceTypeLabels[typeVal] || typeVal;
                 }
 
@@ -1112,13 +1108,13 @@
                     const files = Array.from(photosInput.files || []);
                     if (files.length > 4) {
                         countLabel.textContent = `${files.length} selected (max 4 allowed!)`;
-                        countLabel.className = 'text-[11px] font-medium text-rose-400';
+                        countLabel.className = 'text-[11px] font-medium text-rose-600';
                     } else if (files.length === 0) {
                         countLabel.textContent = 'No files';
-                        countLabel.className = 'text-[11px] text-slate-500';
+                        countLabel.className = 'text-[11px] text-slate-400';
                     } else {
                         countLabel.textContent = `${files.length} image${files.length > 1 ? 's' : ''}`;
-                        countLabel.className = 'text-[11px] font-medium text-emerald-400';
+                        countLabel.className = 'text-[11px] font-medium text-blue-700';
                     }
 
                     files.slice(0, 4).forEach((file) => {
@@ -1127,7 +1123,7 @@
                             const img = document.createElement('img');
                             img.src = ev.target?.result;
                             img.alt = file.name;
-                            img.className = 'h-9 w-9 rounded border border-slate-700 object-cover';
+                            img.className = 'h-9 w-9 rounded border border-slate-200 object-cover';
                             previewBox.appendChild(img);
                         };
                         reader.readAsDataURL(file);
@@ -1148,7 +1144,6 @@
                 return tbody;
             }
 
-            // Event bindings
             modeExistingBtn.addEventListener('click', () => setCustomerMode(false));
             modeWalkinBtn.addEventListener('click', () => setCustomerMode(true));
 
@@ -1163,7 +1158,6 @@
                 refreshAllMeasurementSelects();
             });
 
-            // Delivery quick presets
             document.querySelectorAll('.delivery-preset').forEach((btn) => {
                 btn.addEventListener('click', () => {
                     const days = parseInt(btn.dataset.deliveryDays || '0', 10);
@@ -1176,15 +1170,14 @@
                 });
             });
 
-            // Urgent mode toggle
             urgentCheckbox.addEventListener('change', () => {
                 const isUrgent = urgentCheckbox.checked;
                 headerUrgentBadge.classList.toggle('hidden', !isUrgent);
                 headerUrgentBadge.classList.toggle('inline-flex', isUrgent);
                 urgentStatusPill.textContent = isUrgent ? 'EXPRESS ON' : 'STANDARD';
                 urgentStatusPill.className = isUrgent
-                    ? 'rounded-full px-2.5 py-0.5 text-xs font-semibold bg-amber-500/20 text-amber-300'
-                    : 'rounded-full px-2.5 py-0.5 text-xs font-semibold bg-slate-800 text-slate-400';
+                    ? 'rounded-full px-2.5 py-0.5 text-xs font-semibold bg-amber-100 text-amber-800'
+                    : 'rounded-full px-2.5 py-0.5 text-xs font-semibold bg-slate-200 text-slate-600';
 
                 itemsTable.querySelectorAll('[data-item-row]').forEach((row) => {
                     const sel = row.querySelector('[data-service]');
@@ -1192,7 +1185,6 @@
                     if (opt && opt.value) {
                         row.querySelector('[data-unit]').value = isUrgent ? opt.dataset.urgent : opt.dataset.base;
                     }
-                    // Refresh displayed option prices inside dropdown
                     const currentVal = sel.value;
                     sel.innerHTML = buildServiceOptionsHtml(currentVal);
                 });
@@ -1201,14 +1193,13 @@
                 recalculate();
             });
 
-            // Catalog filter & quick-add click
             document.querySelectorAll('.catalog-tab').forEach((tab) => {
                 tab.addEventListener('click', () => {
                     activeTypeFilter = tab.dataset.typeFilter || 'all';
                     document.querySelectorAll('.catalog-tab').forEach((t) => {
                         t.className = t === tab
-                            ? 'catalog-tab rounded-lg bg-emerald-500 px-2.5 py-1 text-xs font-semibold text-slate-950'
-                            : 'catalog-tab rounded-lg bg-slate-800 px-2.5 py-1 text-xs font-medium text-slate-300 hover:bg-slate-700';
+                            ? 'catalog-tab rounded-lg bg-blue-600 px-2.5 py-1 text-xs font-semibold text-white'
+                            : 'catalog-tab rounded-lg bg-white px-2.5 py-1 text-xs font-medium text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50';
                     });
                     renderQuickCatalog();
                 });
@@ -1259,7 +1250,6 @@
                 });
             }
 
-            // GST & Payment quick presets
             document.querySelectorAll('.gst-preset').forEach((btn) => {
                 btn.addEventListener('click', () => {
                     if (taxRateInput) {
@@ -1295,13 +1285,11 @@
                 }
             });
 
-            // Double-submit guard
             form.addEventListener('submit', () => {
                 submitBtn.disabled = true;
                 submitBtnText.textContent = 'Booking Order...';
             });
 
-            // Initialize page state
             setCustomerMode(isWalkInMode);
             renderQuickCatalog();
 
