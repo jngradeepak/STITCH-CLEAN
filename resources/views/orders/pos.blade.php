@@ -1076,7 +1076,44 @@
             modeExistingBtn.addEventListener('click', () => setCustomerMode(false));
             modeWalkinBtn.addEventListener('click', () => setCustomerMode(true));
 
-            customerSearch.addEventListener('input', filterCustomerSelect);
+            let customerSearchTimer = null;
+
+            async function fetchRemoteCustomers(term) {
+                if (!term || term.length < 2) {
+                    return;
+                }
+                try {
+                    const res = await fetch(`{{ route('customers.search') }}?q=${encodeURIComponent(term)}`, {
+                        headers: { 'Accept': 'application/json' }
+                    });
+                    if (!res.ok) {
+                        return;
+                    }
+                    const payload = await res.json();
+                    (payload.customers || []).forEach((remote) => {
+                        if (!customers.some((c) => String(c.id) === String(remote.id))) {
+                            customers.push(remote);
+                            const opt = document.createElement('option');
+                            opt.value = remote.id;
+                            opt.textContent = `${remote.name} — ${remote.phone}`;
+                            customerSelect.appendChild(opt);
+                        }
+                        customerMeasurements[remote.id] = remote.measurements || [];
+                    });
+                    filterCustomerSelect();
+                } catch (e) {
+                    // Ignore transient search errors and fall back to preloaded options.
+                }
+            }
+
+            customerSearch.addEventListener('input', () => {
+                filterCustomerSelect();
+                clearTimeout(customerSearchTimer);
+                const term = (customerSearch.value || '').trim();
+                if (term.length >= 2) {
+                    customerSearchTimer = setTimeout(() => fetchRemoteCustomers(term), 220);
+                }
+            });
             clearCustomerSearch.addEventListener('click', () => {
                 customerSearch.value = '';
                 filterCustomerSelect();

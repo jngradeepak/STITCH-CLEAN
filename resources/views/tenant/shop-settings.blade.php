@@ -1,4 +1,4 @@
-﻿@extends('layouts.app')
+@extends('layouts.app')
 
 @section('title', 'Shop Settings')
 
@@ -7,9 +7,26 @@
         <h1 class="text-2xl font-bold text-slate-900">Shop Settings</h1>
         <p class="mt-1 text-sm text-slate-500">Update business details, tax mode, and invoice numbering.</p>
 
-        <form method="POST" action="{{ route('tenant.shop.update') }}" class="mt-6 space-y-5 rounded-2xl border border-slate-200 bg-white shadow-xs p-6">
+        <form method="POST" action="{{ route('tenant.shop.update') }}" enctype="multipart/form-data" class="mt-6 space-y-5 rounded-2xl border border-slate-200 bg-white shadow-xs p-6">
             @csrf
             @method('PUT')
+
+            <div class="flex flex-wrap items-center gap-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
+                @if ($company->logo_path)
+                    <img src="{{ asset('storage/' . $company->logo_path) }}" alt="{{ $company->name }}"
+                         class="h-14 w-14 rounded-xl border border-slate-200 bg-white object-cover">
+                @else
+                    <div class="flex h-14 w-14 items-center justify-center rounded-xl border border-blue-200 bg-blue-50 font-bold text-blue-700">
+                        S&amp;C
+                    </div>
+                @endif
+                <div class="flex-1">
+                    <label for="logo" class="block text-sm font-medium text-slate-700">Shop Logo (Optional)</label>
+                    <input id="logo" name="logo" type="file" accept="image/*"
+                           class="mt-1 block w-full text-xs text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-blue-50 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-blue-700 hover:file:bg-blue-100">
+                    <p class="mt-1 text-xs text-slate-500">Appears in the sidebar, thermal receipts, and A4/A5 PDF invoices.</p>
+                </div>
+            </div>
 
             <div class="grid gap-4 sm:grid-cols-2">
                 <div>
@@ -68,7 +85,7 @@
                 </div>
             </div>
 
-            <button type="submit" class="rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-slate-900 shadow-xs hover:bg-blue-700">
+            <button type="submit" class="rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-blue-700">
                 Save Changes
             </button>
         </form>

@@ -1,4 +1,4 @@
-﻿@extends('layouts.guest')
+@extends('layouts.guest')
 
 @section('title', 'Sign In — Stitch & Clean')
 
@@ -33,7 +33,7 @@
         </label>
 
         <button type="submit"
-                class="w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-slate-900 shadow-xs hover:bg-blue-700">
+                class="w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-blue-700">
             Sign In
         </button>
     </form>
@@ -42,4 +42,46 @@
         New shop?
         <a href="{{ route('register') }}" class="font-medium text-blue-600 hover:underline">Register your shop</a>
     </p>
+
+    @php
+        $showDemoQuickFill = false;
+        try {
+            $showDemoQuickFill = \Illuminate\Support\Facades\Schema::hasTable('users')
+                && \App\Models\User::query()->where('email', 'owner@stitchclean.com')->exists();
+        } catch (\Throwable) {
+            $showDemoQuickFill = false;
+        }
+    @endphp
+
+    @if ($showDemoQuickFill)
+        <div class="mt-6 rounded-xl border border-blue-100 bg-blue-50/60 p-4 text-xs">
+            <div class="font-semibold text-blue-900">Demo Quick-Fill Accounts (Password: <span class="font-mono">Password123</span>)</div>
+            <div class="mt-2.5 grid grid-cols-2 gap-2">
+                <button type="button" data-demo-email="owner@stitchclean.com"
+                        class="demo-fill-btn rounded-lg border border-blue-200 bg-white px-2.5 py-1.5 font-medium text-blue-700 hover:bg-blue-100">
+                    Shop Owner
+                </button>
+                <button type="button" data-demo-email="counter@stitchclean.com"
+                        class="demo-fill-btn rounded-lg border border-blue-200 bg-white px-2.5 py-1.5 font-medium text-blue-700 hover:bg-blue-100">
+                    Counter Staff
+                </button>
+                <button type="button" data-demo-email="karigar@stitchclean.com"
+                        class="demo-fill-btn rounded-lg border border-blue-200 bg-white px-2.5 py-1.5 font-medium text-blue-700 hover:bg-blue-100">
+                    Master Karigar
+                </button>
+                <button type="button" data-demo-email="admin@stitchclean.com"
+                        class="demo-fill-btn rounded-lg border border-blue-200 bg-white px-2.5 py-1.5 font-medium text-blue-700 hover:bg-blue-100">
+                    Super Admin
+                </button>
+            </div>
+        </div>
+        <script>
+            document.querySelectorAll('.demo-fill-btn').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    document.getElementById('login').value = btn.getAttribute('data-demo-email');
+                    document.getElementById('password').value = 'Password123';
+                });
+            });
+        </script>
+    @endif
 @endsection

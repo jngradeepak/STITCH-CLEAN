@@ -11,16 +11,28 @@
 <body class="min-h-screen bg-slate-50 text-slate-900 antialiased">
 @php
     $user = auth()->user();
-    $currentCompany = $user?->currentCompany;
+    $isSuperAdmin = $user?->role_type === \App\Modules\AuthTenant\Enums\UserRole::SUPER_ADMIN->value;
+    $currentCompany = $isSuperAdmin ? null : $user?->currentCompany;
 @endphp
 <div class="flex min-h-screen flex-col md:h-screen md:flex-row md:overflow-hidden">
     <aside class="flex w-full flex-col border-b border-blue-800 bg-blue-900 p-5 text-white md:h-full md:w-64 md:shrink-0 md:overflow-y-auto md:border-r md:border-b-0">
-        <a href="{{ route('dashboard') }}" class="flex items-center gap-2.5 text-lg font-bold text-white">
-            <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-white text-xs font-extrabold text-blue-700 shadow-sm">S&amp;C</span>
+        <a href="{{ $isSuperAdmin ? route('admin.dashboard') : route('dashboard') }}" class="flex items-center gap-2.5 text-lg font-bold text-white">
+            @if ($currentCompany?->logo_path)
+                <img src="{{ asset('storage/' . $currentCompany->logo_path) }}" alt="{{ $currentCompany->name }}"
+                     class="h-8 w-8 rounded-lg bg-white object-cover shadow-sm">
+            @else
+                <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-white text-xs font-extrabold text-blue-700 shadow-sm">S&amp;C</span>
+            @endif
             <span>Stitch &amp; Clean</span>
         </a>
 
-        @if ($currentCompany)
+        @if ($isSuperAdmin)
+            <div class="mt-4 rounded-xl border border-blue-700/70 bg-blue-950/45 p-3">
+                <div class="text-[11px] uppercase tracking-wider text-blue-200/80">Platform Console</div>
+                <div class="mt-0.5 font-semibold text-white">Super Admin</div>
+                <div class="mt-1 text-xs text-sky-300">{{ strtoupper(config('stitch_clean.deployment_mode', 'saas')) }} Mode</div>
+            </div>
+        @elseif ($currentCompany)
             <div class="mt-4 rounded-xl border border-blue-700/70 bg-blue-950/45 p-3">
                 <div class="text-[11px] uppercase tracking-wider text-blue-200/80">Active Shop</div>
                 <div class="mt-0.5 font-semibold text-white">{{ $currentCompany->name }}</div>
@@ -28,7 +40,7 @@
             </div>
         @endif
 
-        @if ($user?->can('orders.view') || $user?->can('workshop.view'))
+        @if (! $isSuperAdmin && ($user?->can('orders.view') || $user?->can('workshop.view')))
             <form method="GET" action="{{ route('tags.scan') }}" class="mt-4">
                 <input type="text" name="code" placeholder="Scan Tag / Order #..."
                        class="w-full rounded-lg border border-blue-700 bg-blue-950/50 px-3 py-1.5 font-mono text-xs text-white placeholder-blue-200/70 focus:border-white focus:outline-none">
@@ -36,10 +48,32 @@
         @endif
 
         <nav class="mt-6 space-y-1 text-sm">
-            <a href="{{ route('dashboard') }}"
-               class="block rounded-lg px-3 py-2 transition {{ request()->routeIs('dashboard') ? 'bg-white text-blue-900 font-semibold shadow-sm' : 'text-blue-100 hover:bg-blue-800/80 hover:text-white' }}">
-                Dashboard
-            </a>
+            @if ($isSuperAdmin)
+                <a href="{{ route('admin.dashboard') }}"
+                   class="block rounded-lg px-3 py-2 transition {{ request()->routeIs('admin.dashboard') ? 'bg-white text-blue-900 font-semibold shadow-sm' : 'text-blue-100 hover:bg-blue-800/80 hover:text-white' }}">
+                    Platform Overview
+                </a>
+                <a href="{{ route('admin.tenants.index') }}"
+                   class="block rounded-lg px-3 py-2 transition {{ request()->routeIs('admin.tenants.*') ? 'bg-white text-blue-900 font-semibold shadow-sm' : 'text-blue-100 hover:bg-blue-800/80 hover:text-white' }}">
+                    Shops / Tenants
+                </a>
+                <a href="{{ route('admin.plans.index') }}"
+                   class="block rounded-lg px-3 py-2 transition {{ request()->routeIs('admin.plans.*') ? 'bg-white text-blue-900 font-semibold shadow-sm' : 'text-blue-100 hover:bg-blue-800/80 hover:text-white' }}">
+                    SaaS Plans
+                </a>
+                <a href="{{ route('admin.payments.index') }}"
+                   class="block rounded-lg px-3 py-2 transition {{ request()->routeIs('admin.payments.*') ? 'bg-white text-blue-900 font-semibold shadow-sm' : 'text-blue-100 hover:bg-blue-800/80 hover:text-white' }}">
+                    SaaS Payments
+                </a>
+                <a href="{{ url('/') }}" target="_blank"
+                   class="block rounded-lg px-3 py-2 text-blue-100 transition hover:bg-blue-800/80 hover:text-white">
+                    Public Storefront
+                </a>
+            @else
+                <a href="{{ route('dashboard') }}"
+                   class="block rounded-lg px-3 py-2 transition {{ request()->routeIs('dashboard') ? 'bg-white text-blue-900 font-semibold shadow-sm' : 'text-blue-100 hover:bg-blue-800/80 hover:text-white' }}">
+                    Dashboard
+                </a>
             @if ($user?->can('orders.create'))
                 <a href="{{ route('pos.create') }}"
                    class="block rounded-lg px-3 py-2 transition {{ request()->routeIs('pos.*') ? 'bg-white text-blue-900 font-semibold shadow-sm' : 'text-blue-100 hover:bg-blue-800/80 hover:text-white' }}">
@@ -109,6 +143,7 @@
                    class="block rounded-lg px-3 py-2 transition {{ request()->routeIs('tenant.staff.*') ? 'bg-white text-blue-900 font-semibold shadow-sm' : 'text-blue-100 hover:bg-blue-800/80 hover:text-white' }}">
                     Staff &amp; Karigars
                 </a>
+            @endif
             @endif
         </nav>
 

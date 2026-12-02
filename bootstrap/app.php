@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\AuthTenant\Http\Middleware\EnsureSuperAdmin;
 use App\Modules\AuthTenant\Http\Middleware\ResolveTenantContext;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -22,6 +23,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'tenant' => ResolveTenantContext::class,
+            'super_admin' => EnsureSuperAdmin::class,
             'role' => RoleMiddleware::class,
             'permission' => PermissionMiddleware::class,
             'role_or_permission' => RoleOrPermissionMiddleware::class,

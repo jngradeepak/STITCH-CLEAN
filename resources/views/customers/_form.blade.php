@@ -1,4 +1,4 @@
-﻿@csrf
+@csrf
 <div class="grid gap-4 sm:grid-cols-2">
     <div>
         <label for="name" class="block text-sm font-medium text-slate-600">Customer Name</label>
@@ -37,6 +37,6 @@
               class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900">{{ old('notes', $customer->notes ?? '') }}</textarea>
 </div>
 
-<button type="submit" class="rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-slate-900 shadow-xs hover:bg-blue-700">
+<button type="submit" class="rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-blue-700">
     {{ $submitLabel }}
 </button>

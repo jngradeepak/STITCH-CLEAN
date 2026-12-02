@@ -1,4 +1,4 @@
-﻿@extends('layouts.app')
+@extends('layouts.app')
 
 @section('title', 'Customers')
 
@@ -9,7 +9,7 @@
             <p class="mt-1 text-sm text-slate-500">Fast lookup by mobile number or name, with saved measurements.</p>
         </div>
         @can('customers.manage')
-            <a href="{{ route('customers.create') }}" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-slate-900 shadow-xs hover:bg-blue-700">
+            <a href="{{ route('customers.create') }}" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-xs hover:bg-blue-700">
                 + Add Customer
             </a>
         @endcan

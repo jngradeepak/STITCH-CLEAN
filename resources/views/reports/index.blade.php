@@ -1,4 +1,4 @@
-﻿@extends('layouts.app')
+@extends('layouts.app')
 
 @section('title', 'Reports & Analytics')
 
@@ -30,7 +30,18 @@
             <label for="to" class="block text-xs text-slate-500">To Date</label>
             <input id="to" name="to" type="date" value="{{ $toDate }}" class="mt-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900">
         </div>
-        <button type="submit" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-slate-900 shadow-xs hover:bg-blue-700">
+        @if (isset($branches) && $branches->count() > 1)
+            <div>
+                <label for="branch_id" class="block text-xs text-slate-500">Branch</label>
+                <select id="branch_id" name="branch_id" class="mt-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900">
+                    <option value="">All Branches</option>
+                    @foreach ($branches as $branch)
+                        <option value="{{ $branch->id }}" @selected(($branchId ?? 0) === $branch->id)>{{ $branch->name }}</option>
+                    @endforeach
+                </select>
+            </div>
+        @endif
+        <button type="submit" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-xs hover:bg-blue-700">
             Apply Range
         </button>
     </form>

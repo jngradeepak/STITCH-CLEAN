@@ -3,6 +3,7 @@
 namespace App\Modules\Reports\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
+use App\Modules\AuthTenant\Models\Branch;
 use App\Modules\AuthTenant\Models\Company;
 use App\Modules\Reports\Exports\DailySalesExport;
 use App\Modules\Reports\Exports\KarigarLedgerExport;
@@ -26,14 +27,18 @@ class ReportController extends Controller
 
         $fromDate = $request->string('from', now()->toDateString())->toString();
         $toDate = $request->string('to', now()->toDateString())->toString();
+        $branchId = $request->integer('branch_id');
+        $resolvedBranch = $branchId > 0 ? $branchId : null;
 
         return view('reports.index', [
             'company' => Company::query()->findOrFail($tenantContext->companyId()),
+            'branches' => Branch::query()->where('status', 'active')->orderByDesc('is_default')->orderBy('name')->get(),
+            'branchId' => $branchId,
             'fromDate' => $fromDate,
             'toDate' => $toDate,
-            'collection' => $reportService->dailyCollection($fromDate, $toDate),
-            'schedule' => $reportService->deliverySchedule(),
-            'serviceRevenue' => $reportService->serviceWiseRevenue($fromDate, $toDate),
+            'collection' => $reportService->dailyCollection($fromDate, $toDate, $resolvedBranch),
+            'schedule' => $reportService->deliverySchedule(null, $resolvedBranch),
+            'serviceRevenue' => $reportService->serviceWiseRevenue($fromDate, $toDate, $resolvedBranch),
             'karigarLedger' => $workshopService->karigarLedgerSummary(),
         ]);
     }

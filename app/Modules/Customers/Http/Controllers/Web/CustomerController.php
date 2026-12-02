@@ -7,12 +7,47 @@ use App\Modules\Customers\Http\Requests\StoreCustomerRequest;
 use App\Modules\Customers\Http\Requests\UpdateCustomerRequest;
 use App\Modules\Customers\Models\Customer;
 use App\Modules\Measurements\Models\MeasurementTemplate;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class CustomerController extends Controller
 {
+    public function searchJson(Request $request): JsonResponse
+    {
+        abort_unless($request->user()?->can('customers.view') || $request->user()?->can('orders.create'), 403);
+
+        $term = trim($request->string('q')->toString());
+
+        $results = Customer::query()
+            ->with('measurements.template')
+            ->search($term)
+            ->orderBy('name')
+            ->limit(30)
+            ->get();
+
+        return response()->json([
+            'customers' => $results->map(fn (Customer $c): array => [
+                'id' => $c->id,
+                'name' => $c->name,
+                'phone' => $c->phone,
+                'alternate_phone' => $c->alternate_phone,
+                'total_orders' => (int) ($c->total_orders ?? 0),
+                'notes' => $c->notes,
+                'profile_url' => route('customers.show', $c),
+                'measurements_count' => $c->measurements->count(),
+                'measurements' => $c->measurements->map(fn ($m): array => [
+                    'id' => $m->id,
+                    'label' => ($m->template?->garment_name ?? 'Garment').' — '.$m->profile_label,
+                    'unit' => $m->unit ?? 'in',
+                    'values' => $m->measurements_json ?? [],
+                    'notes' => $m->notes,
+                ])->values(),
+            ])->values(),
+        ]);
+    }
+
     public function index(Request $request): View
     {
         abort_unless($request->user()?->can('customers.view'), 403);

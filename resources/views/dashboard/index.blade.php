@@ -1,4 +1,4 @@
-﻿@extends('layouts.app')
+@extends('layouts.app')
 
 @section('title', 'Dashboard')
 
@@ -47,7 +47,7 @@
         <h2 class="text-base font-semibold text-slate-900">Quick Actions</h2>
         <div class="mt-4 flex flex-wrap gap-3">
             @can('orders.create')
-                <a href="{{ route('pos.create') }}" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-slate-900 shadow-xs hover:bg-blue-700">
+                <a href="{{ route('pos.create') }}" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-xs hover:bg-blue-700">
                     + Book Order (POS)
                 </a>
             @endcan

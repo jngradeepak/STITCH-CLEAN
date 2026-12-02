@@ -9,7 +9,7 @@
             <p class="mt-1 text-sm text-slate-500">Search by order number, garment tag code, customer name, or mobile.</p>
         </div>
         @can('orders.create')
-            <a href="{{ route('pos.create') }}" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-slate-900 shadow-xs hover:bg-blue-700">
+            <a href="{{ route('pos.create') }}" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-xs hover:bg-blue-700">
                 + Book Order (POS)
             </a>
         @endcan
@@ -24,6 +24,14 @@
                 <option value="{{ $status->value }}" @selected($statusFilter === $status->value)>{{ $status->label() }}</option>
             @endforeach
         </select>
+        @if (isset($branches) && $branches->count() > 1)
+            <select name="branch_id" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900">
+                <option value="">All Branches</option>
+                @foreach ($branches as $branch)
+                    <option value="{{ $branch->id }}" @selected(($branchId ?? 0) === $branch->id)>{{ $branch->name }}</option>
+                @endforeach
+            </select>
+        @endif
         <button type="submit" class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100">
             Filter
         </button>

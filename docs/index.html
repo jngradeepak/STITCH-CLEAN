@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Stitch &amp; Clean — Documentation</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: #f8fafc; color: #0f172a; line-height: 1.6; }
+        .layout { display: flex; min-height: 100vh; }
+        aside { width: 260px; background: #1e3a8a; color: #fff; padding: 24px; position: sticky; top: 0; height: 100vh; overflow-y: auto; flex-shrink: 0; }
+        aside h1 { font-size: 18px; margin: 0 0 4px; }
+        aside p { font-size: 12px; color: #bfdbfe; margin: 0 0 20px; }
+        aside a { display: block; color: #dbeafe; text-decoration: none; padding: 7px 10px; border-radius: 8px; font-size: 14px; margin-bottom: 4px; }
+        aside a:hover { background: #1d4ed8; color: #fff; }
+        main { flex: 1; max-width: 920px; padding: 36px 40px; }
+        section { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 24px 28px; margin-bottom: 24px; }
+        h2 { margin-top: 0; font-size: 20px; color: #0f172a; border-bottom: 1px solid #f1f5f9; padding-bottom: 10px; }
+        h3 { font-size: 15px; margin: 16px 0 6px; color: #1e3a8a; }
+        pre { background: #0f172a; color: #e2e8f0; padding: 14px; border-radius: 10px; overflow-x: auto; font-size: 13px; }
+        code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; background: #eff6ff; color: #1d4ed8; padding: 2px 5px; border-radius: 4px; font-size: 13px; }
+        pre code { background: transparent; color: inherit; padding: 0; }
+        table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 14px; }
+        th, td { border: 1px solid #e2e8f0; padding: 8px 12px; text-align: left; }
+        th { background: #f8fafc; font-weight: 600; }
+        @media (max-width: 820px) { .layout { flex-direction: column; } aside { width: 100%; height: auto; position: static; } main { padding: 20px; } }
+    </style>
+</head>
+<body>
+<div class="layout">
+    <aside>
+        <h1>Stitch &amp; Clean</h1>
+        <p>Documentation v1.0 • Laravel 13</p>
+        <a href="#overview">1. Overview</a>
+        <a href="#requirements">2. Server Requirements</a>
+        <a href="#web-install">3. Web Installer (cPanel)</a>
+        <a href="#cli-install">4. CLI Installation</a>
+        <a href="#gateways">5. Razorpay &amp; Stripe</a>
+        <a href="#whatsapp">6. WhatsApp Integration</a>
+        <a href="#printers">7. Thermal Printers &amp; Tags</a>
+        <a href="#roles">8. Roles &amp; Permissions</a>
+        <a href="#api">9. REST API Endpoints</a>
+        <a href="#changelog">10. Changelog</a>
+    </aside>
+
+    <main>
+        <section id="overview">
+            <h2>1. Overview</h2>
+            <p><strong>Stitch &amp; Clean</strong> is a commercial Tailoring, Boutique &amp; Dry Cleaning Management Platform supporting both <strong>Multi-Tenant Cloud SaaS</strong> and <strong>Self-Hosted Single-Shop</strong> deployments.</p>
+            <ul>
+                <li><strong>Deployment Modes:</strong> Set <code>APP_DEPLOYMENT_MODE=saas</code> or <code>APP_DEPLOYMENT_MODE=self_hosted</code> in <code>.env</code>.</li>
+                <li><strong>Super Admin Console:</strong> Accessible at <code>/admin/dashboard</code> for managing shops, suspending tenants, creating plans, and reviewing SaaS payments.</li>
+            </ul>
+        </section>
+
+        <section id="requirements">
+            <h2>2. Server Requirements</h2>
+            <ul>
+                <li>PHP <strong>8.3+</strong> (tested on PHP 8.4)</li>
+                <li>Extensions: <code>pdo</code>, <code>pdo_mysql</code> / <code>pdo_sqlite</code>, <code>mbstring</code>, <code>openssl</code>, <code>gd</code>, <code>xml</code>, <code>ctype</code>, <code>json</code>, <code>fileinfo</code>, <code>bcmath</code></li>
+                <li>Database: MySQL 8.0+ / MariaDB 10.4+ or SQLite</li>
+                <li>Document Root pointed to <code>/public</code></li>
+            </ul>
+        </section>
+
+        <section id="web-install">
+            <h2>3. Browser Web Installer (Shared Hosting / cPanel)</h2>
+            <ol>
+                <li>Upload all files to your server and point your domain or subdomain document root to the <code>public/</code> folder.</li>
+                <li>Ensure <code>storage/</code>, <code>bootstrap/cache/</code>, and <code>.env</code> are writable.</li>
+                <li>Visit <code>https://your-domain.com/install</code> in your browser:
+                    <ul>
+                        <li><strong>Step 1:</strong> Verify PHP extensions &amp; directory permissions.</li>
+                        <li><strong>Step 2:</strong> Enter App URL, Edition Mode, and MySQL/SQLite credentials (connection is tested live).</li>
+                        <li><strong>Step 3:</strong> Create your Super Admin account, optionally check <em>Load sample demo data</em>, and click <strong>Finish Install</strong>.</li>
+                    </ul>
+                </li>
+                <li>Once complete, <code>storage/installed</code> is created to lock the installer permanently.</li>
+            </ol>
+        </section>
+
+        <section id="cli-install">
+            <h2>4. CLI Installation (VPS / Cloud)</h2>
+            <pre><code>composer install --no-dev --optimize-autoloader
+cp .env.example .env
+php artisan key:generate
+php artisan migrate --force
+php artisan db:seed --class=DemoDataSeeder --force
+php artisan storage:link
+npm install &amp;&amp; npm run build</code></pre>
+            <p>For production queues, configure a Supervisor worker running <code>php artisan queue:work --tries=3</code>.</p>
+        </section>
+
+        <section id="gateways">
+            <h2>5. Razorpay &amp; Stripe Setup</h2>
+            <p>Configure your gateway credentials in <code>.env</code>:</p>
+            <pre><code>RAZORPAY_KEY=rzp_live_xxxxx
+RAZORPAY_SECRET=xxxxx
+RAZORPAY_WEBHOOK_SECRET=xxxxx
+
+STRIPE_KEY=pk_live_xxxxx
+STRIPE_SECRET=sk_live_xxxxx
+STRIPE_WEBHOOK_SECRET=whsec_xxxxx</code></pre>
+            <p>Register the following webhook URLs in your payment dashboards:</p>
+            <ul>
+                <li><strong>Razorpay Webhook:</strong> <code>https://your-domain.com/api/v1/webhooks/razorpay</code></li>
+                <li><strong>Stripe Webhook:</strong> <code>https://your-domain.com/api/v1/webhooks/stripe</code></li>
+            </ul>
+            <p><em>Security note:</em> Webhooks verify HMAC signatures and strictly reject requests when secrets are empty or invalid.</p>
+        </section>
+
+        <section id="whatsapp">
+            <h2>6. WhatsApp Integration</h2>
+            <ul>
+                <li><strong>Zero-Cost Click-to-Send (All Plans):</strong> Generates pre-filled English and Hinglish <code>wa.me</code> links directly on each Order page.</li>
+                <li><strong>Automated Cloud API (Plans with <code>whatsapp_api_enabled = true</code>):</strong> Set <code>WHATSAPP_API_URL</code> and <code>WHATSAPP_API_TOKEN</code> in <code>.env</code> to send automated status alerts on status updates.</li>
+            </ul>
+        </section>
+
+        <section id="printers">
+            <h2>7. Thermal Printers &amp; Garment Tags</h2>
+            <ul>
+                <li><strong>Thermal Receipts:</strong> Built-in <code>58mm</code> and <code>80mm</code> layouts plus DomPDF downloads at <code>/orders/{order}/receipt/thermal</code> and <code>/orders/{order}/receipt/pdf</code>.</li>
+                <li><strong>Garment Tags:</strong> Printable Code-128 barcode + QR sticker sheets at <code>/orders/{order}/tags</code>. USB barcode guns and mobile scanners work via <code>/tags/scan?code=...</code>.</li>
+            </ul>
+        </section>
+
+        <section id="roles">
+            <h2>8. Roles &amp; Permissions</h2>
+            <table>
+                <thead><tr><th>Role</th><th>Capabilities</th></tr></thead>
+                <tbody>
+                    <tr><td><code>super_admin</code></td><td>Platform Console (<code>/admin/dashboard</code>): manage shops, suspend tenants, manage plans &amp; SaaS payments.</td></tr>
+                    <tr><td><code>shop_owner</code></td><td>Full tenant access: settings, logo, branches, staff, POS, orders, karigar wages, reports, billing.</td></tr>
+                    <tr><td><code>counter_staff</code></td><td>Customers, measurements, Counter POS, orders, status updates, payment collection.</td></tr>
+                    <tr><td><code>master_karigar</code></td><td>Workshop board scoped to own assigned garments &amp; stage completion (no financial reports).</td></tr>
+                    <tr><td><code>delivery_staff</code></td><td>View orders, delivery updates, and balance payment collection.</td></tr>
+                </tbody>
+            </table>
+        </section>
+
+        <section id="api">
+            <h2>9. REST API Endpoints (Sanctum)</h2>
+            <ul>
+                <li><code>POST /api/v1/auth/register-shop</code> &bull; <code>POST /api/v1/auth/login</code> &bull; <code>GET /api/v1/auth/me</code></li>
+                <li><code>GET/POST/PUT /api/v1/customers</code> &bull; <code>GET/POST /api/v1/customers/{customer}/measurements</code></li>
+                <li><code>GET /api/v1/catalog</code> &bull; <code>GET/POST /api/v1/orders</code> &bull; <code>POST /api/v1/orders/{order}/payments</code></li>
+                <li><code>GET /api/v1/tags/lookup?code=...</code> &bull; <code>GET /api/v1/workshop/board</code> &bull; <code>GET /api/v1/reports/summary</code></li>
+            </ul>
+        </section>
+
+        <section id="changelog">
+            <h2>10. Changelog</h2>
+            <p><strong>v1.0.0</strong> — Initial commercial release with 11 domain modules, Super Admin console, Razorpay/Stripe checkout &amp; webhooks, Web Installer, Thermal/PDF invoices, and Demo Seeder.</p>
+        </section>
+    </main>
+</div>
+</body>
+</html>

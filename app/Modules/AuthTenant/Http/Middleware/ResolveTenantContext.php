@@ -31,6 +31,7 @@ class ResolveTenantContext
         }
 
         $membership = CompanyUser::withoutGlobalScopes()
+            ->with('company')
             ->where('user_id', $user->id)
             ->where('status', 'active')
             ->when(
@@ -41,6 +42,10 @@ class ResolveTenantContext
 
         if ($membership === null) {
             return $this->denyAccess($request, 'No active shop membership found for this account.');
+        }
+
+        if ($membership->company === null || $membership->company->status !== 'active') {
+            return $this->denyAccess($request, 'This shop account is currently suspended. Please contact platform support.');
         }
 
         if ((int) $user->current_company_id !== (int) $membership->company_id) {

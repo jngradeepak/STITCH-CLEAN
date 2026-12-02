@@ -30,11 +30,13 @@ class OrderController extends Controller
 
         $search = $request->string('q')->toString();
         $statusFilter = $request->string('status')->toString();
+        $branchId = $request->integer('branch_id');
 
         $orders = Order::query()
-            ->with(['customer', 'items'])
+            ->with(['customer', 'items', 'branch'])
             ->search($search)
             ->when($statusFilter !== '', fn ($q) => $q->where('status', $statusFilter))
+            ->when($branchId > 0, fn ($q) => $q->where('branch_id', $branchId))
             ->latest('id')
             ->paginate(20)
             ->withQueryString();
@@ -43,6 +45,8 @@ class OrderController extends Controller
             'orders' => $orders,
             'search' => $search,
             'statusFilter' => $statusFilter,
+            'branchId' => $branchId,
+            'branches' => Branch::query()->where('status', 'active')->orderByDesc('is_default')->orderBy('name')->get(),
             'statuses' => OrderStatus::cases(),
         ]);
     }

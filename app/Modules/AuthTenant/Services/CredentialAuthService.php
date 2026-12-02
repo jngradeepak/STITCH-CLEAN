@@ -3,6 +3,7 @@
 namespace App\Modules\AuthTenant\Services;
 
 use App\Models\User;
+use App\Modules\AuthTenant\Enums\UserRole;
 use App\Modules\AuthTenant\Models\CompanyUser;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
@@ -33,9 +34,14 @@ class CredentialAuthService
             ]);
         }
 
+        if ($user->role_type === UserRole::SUPER_ADMIN->value) {
+            return $user;
+        }
+
         $hasActiveMembership = CompanyUser::withoutGlobalScopes()
             ->where('user_id', $user->id)
             ->where('status', 'active')
+            ->whereHas('company', fn ($q) => $q->where('status', 'active'))
             ->exists();
 
         if (! $hasActiveMembership) {

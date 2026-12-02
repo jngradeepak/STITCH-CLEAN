@@ -5,6 +5,7 @@ use App\Modules\AuthTenant\Http\Controllers\Web\BranchController;
 use App\Modules\AuthTenant\Http\Controllers\Web\DashboardController;
 use App\Modules\AuthTenant\Http\Controllers\Web\ShopSettingsController;
 use App\Modules\AuthTenant\Http\Controllers\Web\StaffController;
+use App\Modules\AuthTenant\Http\Controllers\Web\SuperAdminController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function (): void {
@@ -15,8 +16,22 @@ Route::middleware('guest')->group(function (): void {
     Route::post('/register', [AuthController::class, 'register'])->name('register.store');
 });
 
-Route::middleware(['auth', 'tenant'])->group(function (): void {
+Route::middleware('auth')->group(function (): void {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+});
+
+Route::middleware(['auth', 'super_admin'])->prefix('admin')->name('admin.')->group(function (): void {
+    Route::get('/dashboard', [SuperAdminController::class, 'dashboard'])->name('dashboard');
+    Route::get('/tenants', [SuperAdminController::class, 'tenants'])->name('tenants.index');
+    Route::patch('/tenants/{company}/status', [SuperAdminController::class, 'toggleTenantStatus'])->name('tenants.toggle-status');
+    Route::post('/tenants/{company}/assign-plan', [SuperAdminController::class, 'assignTenantPlan'])->name('tenants.assign-plan');
+    Route::get('/plans', [SuperAdminController::class, 'plans'])->name('plans.index');
+    Route::post('/plans', [SuperAdminController::class, 'storePlan'])->name('plans.store');
+    Route::patch('/plans/{plan}/toggle', [SuperAdminController::class, 'togglePlan'])->name('plans.toggle');
+    Route::get('/payments', [SuperAdminController::class, 'payments'])->name('payments.index');
+});
+
+Route::middleware(['auth', 'tenant'])->group(function (): void {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
     Route::prefix('settings')->name('tenant.')->group(function (): void {

@@ -26,6 +26,7 @@ class UpdateShopRequest extends FormRequest
             'currency' => ['required', Rule::in(['INR', 'USD', 'AED', 'GBP'])],
             'timezone' => ['required', 'string', 'timezone:all'],
             'invoice_prefix' => ['required', 'string', 'alpha_num', 'max:10'],
+            'logo' => ['nullable', 'image', 'max:2048'],
         ];
     }
 }

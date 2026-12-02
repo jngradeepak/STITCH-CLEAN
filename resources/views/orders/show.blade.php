@@ -56,7 +56,7 @@
             </a>
             @if (!empty($whatsappEnUrl))
                 <a href="{{ $whatsappEnUrl }}" target="_blank"
-                   class="rounded-lg bg-blue-600 px-3.5 py-2 text-xs font-semibold text-slate-900 shadow-xs hover:bg-blue-700">
+                   class="rounded-lg bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white shadow-xs hover:bg-blue-700">
                     WhatsApp (EN)
                 </a>
             @endif
@@ -151,7 +151,7 @@
                             <option value="card">Card</option>
                             <option value="bank">Bank</option>
                         </select>
-                        <button type="submit" class="w-full rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-slate-900 shadow-xs hover:bg-blue-700">
+                        <button type="submit" class="w-full rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-xs hover:bg-blue-700">
                             Record Payment
                         </button>
                     </form>

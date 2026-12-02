@@ -14,6 +14,7 @@ use App\Modules\OrdersPOS\Models\OrderItemPhoto;
 use App\Modules\OrdersPOS\Models\OrderStatusLog;
 use App\Modules\PaymentsBilling\Models\Payment;
 use App\Modules\Subscriptions\Services\SubscriptionService;
+use App\Modules\WorkshopKarigar\Models\KarigarAssignment;
 use App\Support\Media\CompressedImageService;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\UploadedFile;
@@ -270,7 +271,23 @@ class OrderBookingService
             }
 
             $removedItemIds = $existingItemsById->keys()->diff($keptItemIds)->all();
+            $removedPhotoPaths = [];
             if ($removedItemIds !== []) {
+                $hasAssignedWork = KarigarAssignment::query()
+                    ->whereIn('order_item_id', $removedItemIds)
+                    ->exists();
+
+                if ($hasAssignedWork) {
+                    throw ValidationException::withMessages([
+                        'items' => ['Cannot remove an item that already has karigar work assigned.'],
+                    ]);
+                }
+
+                $removedPhotoPaths = OrderItemPhoto::query()
+                    ->whereIn('order_item_id', $removedItemIds)
+                    ->pluck('file_path')
+                    ->all();
+
                 $lockedOrder->items()->whereIn('id', $removedItemIds)->delete();
             }
 
@@ -306,10 +323,23 @@ class OrderBookingService
             $subtotal = round($subtotal, 2);
             $discount = min($subtotal, max(0.0, (float) ($data['discount'] ?? 0)));
             $taxable = max(0.0, $subtotal - $discount);
-            $taxRate = $company->tax_mode === 'gst' ? (float) ($data['tax_rate'] ?? 0.0) : 0.0;
+            $taxRate = $company->tax_mode === 'gst' ? (float) ($data['tax_rate'] ?? 5.0) : 0.0;
             $taxAmount = round($taxable * ($taxRate / 100), 2);
             $totalAmount = round($taxable + $taxAmount, 2);
             $paidAmount = (float) $lockedOrder->paid_amount;
+
+            if ($totalAmount + 0.01 < $paidAmount) {
+                throw ValidationException::withMessages([
+                    'items' => [
+                        sprintf(
+                            'Updated order total (%.2f) cannot be less than already paid amount (%.2f).',
+                            $totalAmount,
+                            $paidAmount
+                        ),
+                    ],
+                ]);
+            }
+
             $balanceAmount = round(max(0.0, $totalAmount - $paidAmount), 2);
 
             $lockedOrder->update([
@@ -333,6 +363,10 @@ class OrderBookingService
                     $previousCustomer->decrement('total_orders');
                 }
                 $customer->increment('total_orders');
+            }
+
+            if ($removedPhotoPaths !== []) {
+                $this->imageService->deleteMany($removedPhotoPaths);
             }
 
             return $lockedOrder->fresh(['customer', 'branch', 'items.photos', 'payments']);
@@ -369,6 +403,7 @@ class OrderBookingService
         $latestNumber = Order::query()
             ->where('order_number', 'like', $prefix.'-%')
             ->orderByDesc('id')
+            ->lockForUpdate()
             ->value('order_number');
 
         $nextSeq = 1001;

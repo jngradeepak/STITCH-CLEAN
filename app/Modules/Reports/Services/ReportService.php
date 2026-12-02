@@ -16,7 +16,7 @@ class ReportService
     /**
      * @return array<string, mixed>
      */
-    public function dailyCollection(string $fromDate, string $toDate): array
+    public function dailyCollection(string $fromDate, string $toDate, ?int $branchId = null): array
     {
         $start = Carbon::parse($fromDate)->startOfDay();
         $end = Carbon::parse($toDate)->endOfDay();
@@ -24,6 +24,10 @@ class ReportService
         $payments = Payment::query()
             ->with(['order.customer'])
             ->whereBetween('paid_at', [$start, $end])
+            ->when(
+                $branchId !== null && $branchId > 0,
+                fn ($q) => $q->whereHas('order', fn ($oq) => $oq->where('branch_id', $branchId))
+            )
             ->latest('paid_at')
             ->get();
 
@@ -50,7 +54,7 @@ class ReportService
     /**
      * @return array<string, mixed>
      */
-    public function deliverySchedule(?string $referenceDate = null): array
+    public function deliverySchedule(?string $referenceDate = null, ?int $branchId = null): array
     {
         $today = Carbon::parse($referenceDate ?? now()->toDateString())->toDateString();
         $tomorrow = Carbon::parse($today)->addDay()->toDateString();
@@ -64,18 +68,21 @@ class ReportService
             'due_today' => Order::query()
                 ->with('customer')
                 ->whereIn('status', $openStatuses)
+                ->when($branchId !== null && $branchId > 0, fn ($q) => $q->where('branch_id', $branchId))
                 ->whereDate('delivery_date', $today)
                 ->orderBy('order_number')
                 ->get(),
             'due_tomorrow' => Order::query()
                 ->with('customer')
                 ->whereIn('status', $openStatuses)
+                ->when($branchId !== null && $branchId > 0, fn ($q) => $q->where('branch_id', $branchId))
                 ->whereDate('delivery_date', $tomorrow)
                 ->orderBy('order_number')
                 ->get(),
             'overdue' => Order::query()
                 ->with('customer')
                 ->whereIn('status', $openStatuses)
+                ->when($branchId !== null && $branchId > 0, fn ($q) => $q->where('branch_id', $branchId))
                 ->whereDate('delivery_date', '<', $today)
                 ->orderBy('delivery_date')
                 ->get(),
@@ -85,11 +92,12 @@ class ReportService
     /**
      * @return array<string, array{items: int, revenue: float}>
      */
-    public function serviceWiseRevenue(string $fromDate, string $toDate): array
+    public function serviceWiseRevenue(string $fromDate, string $toDate, ?int $branchId = null): array
     {
         $items = OrderItem::query()
-            ->whereHas('order', function ($q) use ($fromDate, $toDate): void {
+            ->whereHas('order', function ($q) use ($fromDate, $toDate, $branchId): void {
                 $q->whereNot('status', OrderStatus::CANCELLED->value)
+                    ->when($branchId !== null && $branchId > 0, fn ($bq) => $bq->where('branch_id', $branchId))
                     ->whereBetween('order_date', [$fromDate, $toDate]);
             })
             ->get();

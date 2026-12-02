@@ -122,5 +122,25 @@ class WorkshopAndReportsTest extends TestCase
             ->assertOk()
             ->assertJsonPath('collection.total_collected', 300)
             ->assertJsonPath('collection.by_mode.upi', 300);
+
+        // Karigar API board must only show items assigned to that karigar.
+        $otherKarigar = app(StaffManagementService::class)->addStaffMember($shop['company']->id, [
+            'name' => 'Master Kabir',
+            'email' => 'kabir@sirsaboutique.in',
+            'phone' => '9876502222',
+            'password' => 'Password123',
+            'role_name' => UserRole::MASTER_KARIGAR->value,
+            'wage_type' => 'piece_rate',
+        ]);
+
+        Sanctum::actingAs($karigarMembership->user);
+        $this->getJson('/api/v1/workshop/board')
+            ->assertOk()
+            ->assertJsonCount(1, 'items');
+
+        Sanctum::actingAs($otherKarigar->user);
+        $this->getJson('/api/v1/workshop/board')
+            ->assertOk()
+            ->assertJsonCount(0, 'items');
     }
 }

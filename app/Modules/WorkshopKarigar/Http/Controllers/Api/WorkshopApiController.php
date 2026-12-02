@@ -3,6 +3,7 @@
 namespace App\Modules\WorkshopKarigar\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Modules\AuthTenant\Enums\UserRole;
 use App\Modules\OrdersPOS\Enums\OrderStatus;
 use App\Modules\OrdersPOS\Models\OrderItem;
 use App\Modules\WorkshopKarigar\Http\Requests\AssignKarigarRequest;
@@ -19,9 +20,16 @@ class WorkshopApiController extends Controller
     {
         abort_unless($request->user()?->can('workshop.view'), 403);
 
+        $user = $request->user();
+        $isKarigarOnly = $user?->role_type === UserRole::MASTER_KARIGAR->value && ! $user?->can('wages.manage');
+
         $items = OrderItem::query()
             ->with(['order.customer', 'assignments.karigar'])
             ->whereNotIn('status', [OrderStatus::DELIVERED->value, OrderStatus::CANCELLED->value])
+            ->when(
+                $isKarigarOnly,
+                fn ($q) => $q->whereHas('assignments', fn ($aq) => $aq->where('karigar_id', $user->id))
+            )
             ->latest('id')
             ->limit(50)
             ->get();

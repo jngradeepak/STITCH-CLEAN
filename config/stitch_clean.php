@@ -8,6 +8,8 @@ return [
 
     'self_hosted_license_key' => env('SELF_HOSTED_LICENSE_KEY'),
 
+    'install_lock_path' => storage_path('installed'),
+
     'whatsapp' => [
         'api_url' => env('WHATSAPP_API_URL'),
         'api_token' => env('WHATSAPP_API_TOKEN'),

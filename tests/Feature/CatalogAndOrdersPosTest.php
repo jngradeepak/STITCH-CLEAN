@@ -367,4 +367,114 @@ class CatalogAndOrdersPosTest extends TestCase
         $this->assertSame('ESS-1001-1/2', $updatedItems[0]->item_tag_code);
         $this->assertSame('ESS-1001-2/2', $updatedItems[1]->item_tag_code);
     }
+
+    public function test_order_update_prevents_overpayment_and_removing_assigned_items_and_cleans_photos(): void
+    {
+        Storage::fake('public');
+
+        $shop = app(ShopOnboardingService::class)->registerShop([
+            'owner_name' => 'Guard Owner',
+            'shop_name' => 'Guard Stitch',
+            'email' => 'guard@stitch.in',
+            'phone' => '9876599999',
+            'password' => 'Password123',
+            'tax_mode' => 'gst',
+        ]);
+
+        $this->actingAs($shop['user']);
+
+        $karigar = app(\App\Modules\AuthTenant\Services\StaffManagementService::class)->addStaffMember($shop['company']->id, [
+            'name' => 'Guard Karigar',
+            'email' => 'karigar.guard@stitch.in',
+            'phone' => '9876588888',
+            'password' => 'Password123',
+            'role_name' => \App\Modules\AuthTenant\Enums\UserRole::MASTER_KARIGAR->value,
+            'wage_type' => 'piece_rate',
+        ]);
+
+        $photo = UploadedFile::fake()->image('old-stain.jpg', 500, 500);
+
+        $this->post('/pos', [
+            'customer_name' => 'Check Client',
+            'customer_phone' => '9800001111',
+            'advance_amount' => 400,
+            'payment_mode' => 'cash',
+            'items' => [
+                [
+                    'garment_name' => 'Item One',
+                    'service_type' => 'tailoring',
+                    'quantity' => 1,
+                    'unit_price' => 500,
+                ],
+                [
+                    'garment_name' => 'Item Two',
+                    'service_type' => 'dry_clean',
+                    'quantity' => 1,
+                    'unit_price' => 300,
+                    'photos' => [$photo],
+                ],
+            ],
+        ])->assertRedirect();
+
+        $order = Order::withoutGlobalScopes()->where('company_id', $shop['company']->id)->firstOrFail();
+        $items = $order->items()->with('photos')->orderBy('id')->get();
+        $photoPath = $items[1]->photos->firstOrFail()->file_path;
+        Storage::disk('public')->assertExists($photoPath);
+
+        // Assign first item to karigar.
+        $this->post("/workshop/items/{$items[0]->id}/assign", [
+            'karigar_id' => $karigar->user_id,
+            'stage' => 'stitching',
+        ])->assertRedirect();
+
+        // Attempt to remove assigned item should fail validation.
+        $this->put(route('orders.update', $order), [
+            'customer_id' => $order->customer_id,
+            'order_date' => now()->toDateString(),
+            'items' => [
+                [
+                    'id' => $items[1]->id,
+                    'garment_name' => 'Item Two',
+                    'service_type' => 'dry_clean',
+                    'quantity' => 1,
+                    'unit_price' => 500,
+                ],
+            ],
+        ])->assertSessionHasErrors('items');
+
+        // Attempt to lower total below already-paid amount (400) should fail validation.
+        $this->put(route('orders.update', $order), [
+            'customer_id' => $order->customer_id,
+            'order_date' => now()->toDateString(),
+            'items' => [
+                [
+                    'id' => $items[0]->id,
+                    'garment_name' => 'Item One',
+                    'service_type' => 'tailoring',
+                    'quantity' => 1,
+                    'unit_price' => 200,
+                ],
+            ],
+        ])->assertSessionHasErrors('items');
+
+        // Removing unassigned Item Two should delete its stored photo and preserve default 5% GST when omitted.
+        $this->put(route('orders.update', $order), [
+            'customer_id' => $order->customer_id,
+            'order_date' => now()->toDateString(),
+            'items' => [
+                [
+                    'id' => $items[0]->id,
+                    'garment_name' => 'Item One',
+                    'service_type' => 'tailoring',
+                    'quantity' => 1,
+                    'unit_price' => 500,
+                ],
+            ],
+        ])->assertRedirect(route('orders.show', $order));
+
+        Storage::disk('public')->assertMissing($photoPath);
+        $order->refresh();
+        $this->assertSame('25.00', $order->tax_amount);
+        $this->assertSame('525.00', $order->total_amount);
+    }
 }

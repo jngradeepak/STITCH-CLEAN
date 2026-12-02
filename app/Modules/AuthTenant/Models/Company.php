@@ -3,6 +3,7 @@
 namespace App\Modules\AuthTenant\Models;
 
 use App\Models\User;
+use App\Modules\OrdersPOS\Models\Order;
 use App\Modules\Subscriptions\Models\Subscription;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -48,5 +49,10 @@ class Company extends Model
     public function activeSubscription(): HasOne
     {
         return $this->hasOne(Subscription::class)->latestOfMany();
+    }
+
+    public function orders(): HasMany
+    {
+        return $this->hasMany(Order::class);
     }
 }

@@ -1,4 +1,4 @@
-﻿@extends('layouts.guest')
+@extends('layouts.guest')
 
 @section('title', 'Register Shop — Stitch & Clean')
 
@@ -75,7 +75,7 @@
         </div>
 
         <button type="submit"
-                class="w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-slate-900 shadow-xs hover:bg-blue-700">
+                class="w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-blue-700">
             Create Shop &amp; Launch Dashboard
         </button>
     </form>

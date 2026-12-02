@@ -61,11 +61,37 @@ class WhatsAppAndSubscriptionsTest extends TestCase
             ->assertSee('WhatsApp (EN)')
             ->assertSee('WhatsApp (Hinglish)');
 
-        // Upgrade to Multi-Branch Pro (whatsapp_api_enabled = true) and verify automated API send on status Ready.
+        // Upgrade to Multi-Branch Pro via verified Razorpay Checkout and verify automated API send on status Ready.
+        config([
+            'stitch_clean.gateways.razorpay.key' => 'rzp_test_key',
+            'stitch_clean.gateways.razorpay.secret' => 'rzp_test_secret_key',
+        ]);
+
+        Http::fake([
+            'https://graph.facebook.com/*' => Http::response(['messages' => [['id' => 'wamid.123']]], 200),
+            'https://api.razorpay.com/v1/orders' => Http::response(['id' => 'order_rzp_123', 'amount' => 199900], 200),
+        ]);
+
         $proPlan = Plan::query()->where('slug', 'multi-branch-pro-monthly')->firstOrFail();
-        $this->post('/billing/subscribe', [
+
+        $this->postJson('/billing/checkout/razorpay', [
             'plan_id' => $proPlan->id,
-            'gateway' => 'razorpay',
+        ])->assertOk()->assertJsonPath('order_id', 'order_rzp_123');
+
+        $checkoutSig = hash_hmac('sha256', 'order_rzp_123|pay_rzp_verified_1', 'rzp_test_secret_key');
+
+        $this->post('/billing/verify/razorpay', [
+            'plan_id' => $proPlan->id,
+            'razorpay_order_id' => 'order_rzp_123',
+            'razorpay_payment_id' => 'pay_rzp_verified_1',
+            'razorpay_signature' => 'invalid-signature',
+        ])->assertRedirect('/billing')->assertSessionHasErrors('gateway');
+
+        $this->post('/billing/verify/razorpay', [
+            'plan_id' => $proPlan->id,
+            'razorpay_order_id' => 'order_rzp_123',
+            'razorpay_payment_id' => 'pay_rzp_verified_1',
+            'razorpay_signature' => $checkoutSig,
         ])->assertRedirect('/billing');
 
         app(OrderStatusAndPaymentService::class)->updateStatus(
@@ -160,5 +186,19 @@ class WhatsAppAndSubscriptionsTest extends TestCase
             'gateway' => 'razorpay',
             'status' => 'captured',
         ]);
+
+        // Empty webhook secrets must fail closed (never allow unauthenticated activation).
+        config([
+            'stitch_clean.gateways.razorpay.webhook_secret' => null,
+            'stitch_clean.gateways.stripe.webhook_secret' => null,
+        ]);
+
+        $this->call('POST', '/api/v1/webhooks/razorpay', [], [], [], [
+            'CONTENT_TYPE' => 'application/json',
+        ], $payload)->assertUnauthorized();
+
+        $this->call('POST', '/api/v1/webhooks/stripe', [], [], [], [
+            'CONTENT_TYPE' => 'application/json',
+        ], json_encode(['data' => ['object' => ['id' => 'cs_123', 'metadata' => ['company_id' => $shop['company']->id, 'plan_slug' => 'growth-monthly']]]]))->assertUnauthorized();
     }
 }

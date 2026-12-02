@@ -37,6 +37,9 @@
 
     <div class="paper">
         <div class="center">
+            @if ($company->logo_path)
+                <img src="{{ asset('storage/' . $company->logo_path) }}" alt="{{ $company->name }}" style="max-height:38px;max-width:120px;margin:0 auto 4px;display:block;">
+            @endif
             <strong style="font-size:13px;">{{ $company->name }}</strong><br>
             @if ($order->branch?->address ?? $company->address)
                 <span>{{ $order->branch?->address ?? $company->address }}</span><br>

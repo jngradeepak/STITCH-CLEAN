@@ -8,10 +8,11 @@ use App\Modules\Subscriptions\Models\Plan;
 use App\Modules\Subscriptions\Models\SaasPayment;
 use App\Modules\Subscriptions\Models\Subscription;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Handles SaaS plan quotas, self-hosted licensing, and Razorpay/Stripe activations.
+ * Handles SaaS plan quotas, self-hosted licensing, and Razorpay/Stripe checkouts & webhooks.
  */
 class SubscriptionService
 {
@@ -56,6 +57,150 @@ class SubscriptionService
         }
     }
 
+    /**
+     * @return array{order_id: string, amount: int, currency: string, key: string}
+     */
+    public function createRazorpayOrder(Company $company, Plan $plan): array
+    {
+        $key = (string) config('stitch_clean.gateways.razorpay.key');
+        $secret = (string) config('stitch_clean.gateways.razorpay.secret');
+
+        if ($key === '' || $secret === '') {
+            throw ValidationException::withMessages([
+                'gateway' => ['Razorpay API credentials are not configured. Set RAZORPAY_KEY and RAZORPAY_SECRET in .env.'],
+            ]);
+        }
+
+        $amountInPaise = max(100, (int) round((float) $plan->price_inr * 100));
+
+        $response = Http::withBasicAuth($key, $secret)
+            ->timeout(12)
+            ->post('https://api.razorpay.com/v1/orders', [
+                'amount' => $amountInPaise,
+                'currency' => 'INR',
+                'receipt' => sprintf('sc_%d_%d_%d', $company->id, $plan->id, time()),
+                'notes' => [
+                    'company_id' => (string) $company->id,
+                    'plan_slug' => $plan->slug,
+                ],
+            ]);
+
+        if (! $response->successful() || empty($response->json('id'))) {
+            throw ValidationException::withMessages([
+                'gateway' => ['Unable to initiate Razorpay checkout order. Please verify your gateway keys.'],
+            ]);
+        }
+
+        return [
+            'order_id' => (string) $response->json('id'),
+            'amount' => $amountInPaise,
+            'currency' => 'INR',
+            'key' => $key,
+        ];
+    }
+
+    public function verifyRazorpayCheckoutSignature(string $orderId, string $paymentId, string $signature): bool
+    {
+        $secret = (string) config('stitch_clean.gateways.razorpay.secret');
+
+        if ($secret === '' || $orderId === '' || $paymentId === '' || $signature === '') {
+            return false;
+        }
+
+        $expected = hash_hmac('sha256', "{$orderId}|{$paymentId}", $secret);
+
+        return hash_equals($expected, $signature);
+    }
+
+    /**
+     * @return array{id: string, url: string}
+     */
+    public function createStripeCheckoutSession(
+        Company $company,
+        Plan $plan,
+        string $successUrl,
+        string $cancelUrl
+    ): array {
+        $secret = (string) config('stitch_clean.gateways.stripe.secret');
+
+        if ($secret === '') {
+            throw ValidationException::withMessages([
+                'gateway' => ['Stripe API secret is not configured. Set STRIPE_SECRET in .env.'],
+            ]);
+        }
+
+        $amountInCents = max(100, (int) round((float) $plan->price_usd * 100));
+
+        $response = Http::withToken($secret)
+            ->asForm()
+            ->timeout(12)
+            ->post('https://api.stripe.com/v1/checkout/sessions', [
+                'mode' => 'payment',
+                'success_url' => $successUrl,
+                'cancel_url' => $cancelUrl,
+                'line_items[0][price_data][currency]' => 'usd',
+                'line_items[0][price_data][unit_amount]' => $amountInCents,
+                'line_items[0][price_data][product_data][name]' => "Stitch & Clean — {$plan->name}",
+                'line_items[0][quantity]' => 1,
+                'metadata[company_id]' => (string) $company->id,
+                'metadata[plan_slug]' => $plan->slug,
+            ]);
+
+        if (! $response->successful() || empty($response->json('url'))) {
+            throw ValidationException::withMessages([
+                'gateway' => ['Unable to initiate Stripe checkout session. Please verify your Stripe secret key.'],
+            ]);
+        }
+
+        return [
+            'id' => (string) $response->json('id'),
+            'url' => (string) $response->json('url'),
+        ];
+    }
+
+    public function verifyAndActivateStripeSession(Company $company, string $sessionId): Subscription
+    {
+        $secret = (string) config('stitch_clean.gateways.stripe.secret');
+
+        if ($secret === '' || $sessionId === '') {
+            throw ValidationException::withMessages([
+                'gateway' => ['Stripe verification failed because credentials or session ID are missing.'],
+            ]);
+        }
+
+        $response = Http::withToken($secret)
+            ->timeout(12)
+            ->get("https://api.stripe.com/v1/checkout/sessions/{$sessionId}");
+
+        if (! $response->successful()) {
+            throw ValidationException::withMessages([
+                'gateway' => ['Unable to verify Stripe payment session.'],
+            ]);
+        }
+
+        $session = $response->json();
+
+        if (($session['payment_status'] ?? null) !== 'paid') {
+            throw ValidationException::withMessages([
+                'gateway' => ['Stripe payment is not completed yet.'],
+            ]);
+        }
+
+        $metaCompanyId = (int) ($session['metadata']['company_id'] ?? 0);
+        $planSlug = (string) ($session['metadata']['plan_slug'] ?? '');
+
+        if ($metaCompanyId !== (int) $company->id || $planSlug === '') {
+            throw ValidationException::withMessages([
+                'gateway' => ['Stripe session metadata does not match this shop.'],
+            ]);
+        }
+
+        $plan = Plan::query()->where('slug', $planSlug)->firstOrFail();
+        $transactionId = (string) ($session['payment_intent'] ?? $sessionId);
+
+        return $this->activatePlan($company, $plan, 'stripe', $transactionId, 'USD');
+    }
+
     public function activatePlan(
         Company $company,
         Plan $plan,
@@ -64,6 +209,19 @@ class SubscriptionService
         string $currency = 'INR'
     ): Subscription {
         return DB::transaction(function () use ($company, $plan, $gateway, $transactionId, $currency): Subscription {
+            if (! empty($transactionId)) {
+                $existingPayment = SaasPayment::query()
+                    ->where('company_id', $company->id)
+                    ->where('transaction_id', $transactionId)
+                    ->where('status', 'captured')
+                    ->with('subscription.plan')
+                    ->first();
+
+                if ($existingPayment?->subscription !== null) {
+                    return $existingPayment->subscription;
+                }
+            }
+
             Subscription::query()
                 ->where('company_id', $company->id)
                 ->whereIn('status', ['trial', 'active'])
@@ -99,11 +257,7 @@ class SubscriptionService
     {
         $secret = config('stitch_clean.gateways.razorpay.webhook_secret');
 
-        if (empty($secret)) {
-            return true;
-        }
-
-        if (empty($signature)) {
+        if (empty($secret) || empty($signature)) {
             return false;
         }
 
@@ -116,11 +270,7 @@ class SubscriptionService
     {
         $secret = config('stitch_clean.gateways.stripe.webhook_secret');
 
-        if (empty($secret)) {
-            return true;
-        }
-
-        if (empty($signatureHeader)) {
+        if (empty($secret) || empty($signatureHeader)) {
             return false;
         }
 

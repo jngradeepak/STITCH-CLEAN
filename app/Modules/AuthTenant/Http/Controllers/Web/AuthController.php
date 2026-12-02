@@ -3,6 +3,7 @@
 namespace App\Modules\AuthTenant\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
+use App\Modules\AuthTenant\Enums\UserRole;
 use App\Modules\AuthTenant\Http\Requests\LoginRequest;
 use App\Modules\AuthTenant\Http\Requests\RegisterShopRequest;
 use App\Modules\AuthTenant\Services\CredentialAuthService;
@@ -29,7 +30,11 @@ class AuthController extends Controller
         Auth::login($user, $request->boolean('remember'));
         $request->session()->regenerate();
 
-        return redirect()->intended(route('dashboard'));
+        $defaultRoute = $user->role_type === UserRole::SUPER_ADMIN->value
+            ? route('admin.dashboard')
+            : route('dashboard');
+
+        return redirect()->intended($defaultRoute);
     }
 
     public function showRegister(): View
