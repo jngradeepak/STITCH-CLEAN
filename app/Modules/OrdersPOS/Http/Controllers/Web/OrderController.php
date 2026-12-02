@@ -10,6 +10,7 @@ use App\Modules\Customers\Models\Customer;
 use App\Modules\OrdersPOS\Enums\OrderStatus;
 use App\Modules\OrdersPOS\Http\Requests\RecordPaymentRequest;
 use App\Modules\OrdersPOS\Http\Requests\StoreOrderRequest;
+use App\Modules\OrdersPOS\Http\Requests\UpdateOrderRequest;
 use App\Modules\OrdersPOS\Http\Requests\UpdateOrderStatusRequest;
 use App\Modules\OrdersPOS\Models\Order;
 use App\Modules\OrdersPOS\Services\OrderBookingService;
@@ -54,57 +55,53 @@ class OrderController extends Controller
             ? Customer::query()->with('measurements.template')->find($request->integer('customer_id'))
             : null;
 
-        $customers = Customer::query()
-            ->with('measurements.template')
-            ->orderBy('name')
-            ->limit(250)
-            ->get();
-
-        if ($selectedCustomer && ! $customers->contains('id', $selectedCustomer->id)) {
-            $customers->prepend($selectedCustomer);
-        }
-
-        $branches = Branch::query()
-            ->where('status', 'active')
-            ->orderByDesc('is_default')
-            ->orderBy('name')
-            ->get();
-
-        $activeBranchId = $tenantContext->branchId()
-            ?? $branches->firstWhere('is_default', true)?->id
-            ?? $branches->first()?->id;
-
         return view('orders.pos', [
-            'company' => Company::query()->findOrFail($tenantContext->companyId()),
-            'branches' => $branches,
-            'activeBranchId' => $activeBranchId,
-            'customers' => $customers,
+            ...$this->loadOrderFormContext($tenantContext, $selectedCustomer),
             'selectedCustomer' => $selectedCustomer,
-            'services' => Service::query()->with('category')->where('status', 'active')->orderBy('name')->get(),
         ]);
     }
 
     public function storePos(StoreOrderRequest $request, OrderBookingService $bookingService): RedirectResponse
     {
-        $photosByIndex = [];
-        $sequentialIndex = 0;
-
-        foreach (array_keys($request->input('items', [])) as $index) {
-            $files = $request->file("items.{$index}.photos", []);
-            if ($files !== []) {
-                $photosByIndex[$sequentialIndex] = $files;
-            }
-            $sequentialIndex++;
-        }
-
         $order = $bookingService->book(
             $request->validated(),
             $request->user()?->id,
-            $photosByIndex
+            $this->extractPhotosByIndex($request)
         );
 
         return redirect()->route('orders.show', $order)
             ->with('status', "Order {$order->order_number} booked successfully.");
+    }
+
+    public function edit(Request $request, Order $order, TenantContext $tenantContext): View
+    {
+        abort_unless(
+            $request->user()?->can('orders.create') || $request->user()?->can('orders.update_status'),
+            403
+        );
+
+        $order->load(['customer.measurements.template', 'branch', 'items.photos']);
+
+        return view('orders.edit', [
+            ...$this->loadOrderFormContext($tenantContext, $order->customer),
+            'order' => $order,
+        ]);
+    }
+
+    public function update(
+        UpdateOrderRequest $request,
+        Order $order,
+        OrderBookingService $bookingService
+    ): RedirectResponse {
+        $updatedOrder = $bookingService->update(
+            $order,
+            $request->validated(),
+            $request->user()?->id,
+            $this->extractPhotosByIndex($request)
+        );
+
+        return redirect()->route('orders.show', $updatedOrder)
+            ->with('status', "Order {$updatedOrder->order_number} updated successfully.");
     }
 
     public function show(
@@ -156,5 +153,58 @@ class OrderController extends Controller
 
         return redirect()->route('orders.show', $order)
             ->with('status', 'Order status updated.');
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function loadOrderFormContext(TenantContext $tenantContext, ?Customer $selectedCustomer = null): array
+    {
+        $customers = Customer::query()
+            ->with('measurements.template')
+            ->orderBy('name')
+            ->limit(250)
+            ->get();
+
+        if ($selectedCustomer && ! $customers->contains('id', $selectedCustomer->id)) {
+            $customers->prepend($selectedCustomer);
+        }
+
+        $branches = Branch::query()
+            ->where('status', 'active')
+            ->orderByDesc('is_default')
+            ->orderBy('name')
+            ->get();
+
+        $activeBranchId = $tenantContext->branchId()
+            ?? $branches->firstWhere('is_default', true)?->id
+            ?? $branches->first()?->id;
+
+        return [
+            'company' => Company::query()->findOrFail($tenantContext->companyId()),
+            'branches' => $branches,
+            'activeBranchId' => $activeBranchId,
+            'customers' => $customers,
+            'services' => Service::query()->with('category')->where('status', 'active')->orderBy('name')->get(),
+        ];
+    }
+
+    /**
+     * @return array<int, array<int, \Illuminate\Http\UploadedFile>>
+     */
+    private function extractPhotosByIndex(Request $request): array
+    {
+        $photosByIndex = [];
+        $sequentialIndex = 0;
+
+        foreach (array_keys($request->input('items', [])) as $index) {
+            $files = $request->file("items.{$index}.photos", []);
+            if ($files !== []) {
+                $photosByIndex[$sequentialIndex] = $files;
+            }
+            $sequentialIndex++;
+        }
+
+        return $photosByIndex;
     }
 }

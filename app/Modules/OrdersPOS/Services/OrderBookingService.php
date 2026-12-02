@@ -177,6 +177,169 @@ class OrderBookingService
     }
 
     /**
+     * Update an existing order's customer, dates, items, and recalculated financials.
+     *
+     * @param  array<string, mixed>  $data
+     * @param  array<int, array<int, UploadedFile>>  $itemPhotosByIndex
+     */
+    public function update(Order $order, array $data, ?int $userId = null, array $itemPhotosByIndex = []): Order
+    {
+        $companyId = (int) $this->tenantContext->companyId();
+        $company = Company::query()->findOrFail($companyId);
+
+        return DB::transaction(function () use ($company, $companyId, $order, $data, $userId, $itemPhotosByIndex): Order {
+            $lockedOrder = Order::query()->with('items')->lockForUpdate()->findOrFail($order->id);
+            $previousCustomerId = (int) $lockedOrder->customer_id;
+            $customer = Customer::query()->findOrFail((int) $data['customer_id']);
+
+            $branchId = $data['branch_id']
+                ?? $lockedOrder->branch_id
+                ?? $this->tenantContext->branchId()
+                ?? Branch::query()->where('is_default', true)->value('id');
+
+            $isUrgent = (bool) ($data['is_urgent'] ?? false);
+            $itemsInput = array_values($data['items']);
+            $itemCount = count($itemsInput);
+            $existingItemsById = $lockedOrder->items->keyBy('id');
+            $keptItemIds = [];
+
+            $subtotal = 0.0;
+            $preparedRows = [];
+
+            foreach ($itemsInput as $index => $itemInput) {
+                $existingId = ! empty($itemInput['id']) ? (int) $itemInput['id'] : null;
+                $existingItem = $existingId ? $existingItemsById->get($existingId) : null;
+
+                $service = ! empty($itemInput['service_id'])
+                    ? Service::query()->with('category')->find($itemInput['service_id'])
+                    : null;
+
+                $quantity = max(1, (int) ($itemInput['quantity'] ?? 1));
+                $unitPrice = isset($itemInput['unit_price']) && $itemInput['unit_price'] !== ''
+                    ? (float) $itemInput['unit_price']
+                    : (float) ($isUrgent ? ($service?->urgent_price ?? 0) : ($service?->base_price ?? 0));
+                $addonPrice = (float) ($itemInput['addon_price'] ?? 0);
+                $lineTotal = round(($unitPrice + $addonPrice) * $quantity, 2);
+                $subtotal += $lineTotal;
+
+                $snapshot = null;
+                $selectedMeasurementId = ! empty($itemInput['customer_measurement_id'])
+                    ? (int) $itemInput['customer_measurement_id']
+                    : null;
+
+                if ($selectedMeasurementId !== null) {
+                    $existingMeasurementId = $existingItem?->measurement_snapshot_json['measurement_id'] ?? null;
+                    if (
+                        $existingItem !== null
+                        && $previousCustomerId === (int) $customer->id
+                        && (int) $existingMeasurementId === $selectedMeasurementId
+                    ) {
+                        $snapshot = $existingItem->measurement_snapshot_json;
+                    } else {
+                        $measurement = CustomerMeasurement::query()
+                            ->with('template')
+                            ->where('customer_id', $customer->id)
+                            ->find($selectedMeasurementId);
+                        $snapshot = $measurement?->toOrderSnapshot();
+                    }
+                }
+
+                if ($existingItem !== null) {
+                    $keptItemIds[] = $existingItem->id;
+                }
+
+                $preparedRows[] = [
+                    'index' => $index,
+                    'existing_item' => $existingItem,
+                    'photo_type' => $itemInput['photo_type'] ?? 'stain_before',
+                    'payload' => [
+                        'service_id' => $service?->id,
+                        'item_tag_code' => sprintf('%s-%d/%d', $lockedOrder->order_number, $index + 1, $itemCount),
+                        'garment_name' => trim((string) ($itemInput['garment_name'] ?? $service?->name ?? 'Garment')),
+                        'service_type' => $itemInput['service_type'] ?? $service?->category?->service_type ?? 'tailoring',
+                        'quantity' => $quantity,
+                        'unit_price' => $unitPrice,
+                        'addon_price' => $addonPrice,
+                        'total_price' => $lineTotal,
+                        'measurement_snapshot_json' => $snapshot,
+                        'color_brand' => $itemInput['color_brand'] ?? null,
+                        'stain_notes' => $itemInput['stain_notes'] ?? null,
+                        'instructions' => $itemInput['instructions'] ?? null,
+                    ],
+                ];
+            }
+
+            $removedItemIds = $existingItemsById->keys()->diff($keptItemIds)->all();
+            if ($removedItemIds !== []) {
+                $lockedOrder->items()->whereIn('id', $removedItemIds)->delete();
+            }
+
+            foreach ($preparedRows as $prepared) {
+                /** @var OrderItem|null $existingItem */
+                $existingItem = $prepared['existing_item'];
+
+                if ($existingItem !== null) {
+                    $existingItem->update($prepared['payload']);
+                    $orderItem = $existingItem;
+                } else {
+                    $orderItem = OrderItem::query()->create([
+                        ...$prepared['payload'],
+                        'order_id' => $lockedOrder->id,
+                        'status' => $lockedOrder->status,
+                    ]);
+                }
+
+                $uploadedFiles = $itemPhotosByIndex[$prepared['index']] ?? [];
+                if ($uploadedFiles !== []) {
+                    $paths = $this->imageService->storeMany($companyId, 'orders', $uploadedFiles);
+                    foreach ($paths as $path) {
+                        OrderItemPhoto::query()->create([
+                            'order_item_id' => $orderItem->id,
+                            'photo_type' => $prepared['photo_type'],
+                            'file_path' => $path,
+                            'uploaded_by' => $userId,
+                        ]);
+                    }
+                }
+            }
+
+            $subtotal = round($subtotal, 2);
+            $discount = min($subtotal, max(0.0, (float) ($data['discount'] ?? 0)));
+            $taxable = max(0.0, $subtotal - $discount);
+            $taxRate = $company->tax_mode === 'gst' ? (float) ($data['tax_rate'] ?? 0.0) : 0.0;
+            $taxAmount = round($taxable * ($taxRate / 100), 2);
+            $totalAmount = round($taxable + $taxAmount, 2);
+            $paidAmount = (float) $lockedOrder->paid_amount;
+            $balanceAmount = round(max(0.0, $totalAmount - $paidAmount), 2);
+
+            $lockedOrder->update([
+                'branch_id' => $branchId,
+                'customer_id' => $customer->id,
+                'order_date' => $data['order_date'] ?? $lockedOrder->order_date,
+                'trial_date' => $data['trial_date'] ?? null,
+                'delivery_date' => $data['delivery_date'] ?? null,
+                'is_urgent' => $isUrgent,
+                'subtotal' => $subtotal,
+                'discount' => $discount,
+                'tax_amount' => $taxAmount,
+                'total_amount' => $totalAmount,
+                'balance_amount' => $balanceAmount,
+                'rack_location' => $data['rack_location'] ?? null,
+            ]);
+
+            if ($previousCustomerId !== (int) $customer->id) {
+                $previousCustomer = Customer::query()->find($previousCustomerId);
+                if ($previousCustomer && (int) $previousCustomer->total_orders > 0) {
+                    $previousCustomer->decrement('total_orders');
+                }
+                $customer->increment('total_orders');
+            }
+
+            return $lockedOrder->fresh(['customer', 'branch', 'items.photos', 'payments']);
+        });
+    }
+
+    /**
      * @param  array<string, mixed>  $data
      */
     private function resolveCustomer(array $data): Customer

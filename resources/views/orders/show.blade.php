@@ -1,4 +1,4 @@
-﻿@extends('layouts.app')
+@extends('layouts.app')
 
 @section('title', $order->order_number)
 
@@ -36,6 +36,12 @@
         </div>
 
         <div class="flex flex-wrap gap-2">
+            @if (auth()->user()?->can('orders.create') || auth()->user()?->can('orders.update_status'))
+                <a href="{{ route('orders.edit', $order) }}"
+                   class="rounded-lg border border-blue-200 bg-blue-50 px-3.5 py-2 text-xs font-semibold text-blue-700 hover:bg-blue-100">
+                    Edit Order
+                </a>
+            @endif
             <a href="{{ route('orders.tags.print', $order) }}" target="_blank"
                class="rounded-lg border border-slate-300 px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100">
                 Print Tags (QR + Barcode)

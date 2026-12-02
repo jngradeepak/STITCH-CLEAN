@@ -1,4 +1,4 @@
-﻿@extends('layouts.app')
+@extends('layouts.app')
 
 @section('title', 'Workshop & Karigar Board')
 
@@ -9,7 +9,7 @@
             <p class="mt-1 text-sm text-slate-500">Scan garment tags to update stage, assign jobs to karigars, and track progress.</p>
         </div>
         @can('wages.manage')
-            <a href="{{ route('workshop.wages') }}" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-slate-900 shadow-xs hover:bg-blue-700">
+            <a href="{{ route('workshop.wages') }}" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-xs hover:bg-blue-700">
                 Karigar Wage Ledger
             </a>
         @endcan
@@ -27,7 +27,7 @@
                     <option value="{{ $status->value }}" @selected($status->value === 'ready_for_delivery')>{{ $status->label() }}</option>
                 @endforeach
             </select>
-            <button type="submit" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-slate-900 shadow-xs hover:bg-blue-700">
+            <button type="submit" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-xs hover:bg-blue-700">
                 Update Stage
             </button>
         </form>
@@ -103,7 +103,7 @@
                         <form method="POST" action="{{ route('workshop.assignments.complete', $assignment) }}" class="mt-3">
                             @csrf
                             @method('PATCH')
-                            <button type="submit" class="w-full rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-slate-900 hover:bg-blue-700">
+                            <button type="submit" class="w-full rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700">
                                 Mark Completed
                             </button>
                         </form>

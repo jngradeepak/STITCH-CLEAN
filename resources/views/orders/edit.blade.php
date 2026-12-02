@@ -1,0 +1,1033 @@
+@extends('layouts.app')
+
+@section('title', "Edit {$order->order_number}")
+
+@section('content')
+    @php
+        $currency = $company->currency ?: 'INR';
+        $isGst = $company->tax_mode === 'gst';
+        $statusEnum = $order->statusEnum();
+        $paidAmount = (float) $order->paid_amount;
+
+        $taxableBase = max(0.0, (float) $order->subtotal - (float) $order->discount);
+        $inferredTaxRate = $isGst
+            ? ($taxableBase > 0 ? round(((float) $order->tax_amount / $taxableBase) * 100, 2) : 5.0)
+            : 0.0;
+
+        $selectedCustomerId = old('customer_id', $order->customer_id);
+        $oldIsUrgent = (bool) old('is_urgent', $order->is_urgent);
+
+        $servicesPayload = $services->map(fn ($s) => [
+            'id' => $s->id,
+            'name' => $s->name,
+            'category_id' => $s->category_id,
+            'category_name' => $s->category?->name ?? 'General',
+            'service_type' => $s->category?->service_type ?? 'tailoring',
+            'base_price' => (float) $s->base_price,
+            'urgent_price' => (float) $s->urgent_price,
+            'turnaround_days' => (int) ($s->turnaround_days ?? 3),
+        ])->values();
+
+        $customersPayload = $customers->map(fn ($c) => [
+            'id' => $c->id,
+            'name' => $c->name,
+            'phone' => $c->phone,
+            'alternate_phone' => $c->alternate_phone,
+            'total_orders' => (int) ($c->total_orders ?? 0),
+            'notes' => $c->notes,
+            'profile_url' => route('customers.show', $c),
+            'measurements_count' => $c->measurements->count(),
+        ])->values();
+
+        $customerMeasurementsPayload = $customers->mapWithKeys(fn ($c) => [
+            $c->id => $c->measurements->map(fn ($m) => [
+                'id' => $m->id,
+                'label' => ($m->template?->garment_name ?? 'Garment') . ' — ' . $m->profile_label,
+                'unit' => $m->unit ?? 'in',
+                'values' => $m->measurements_json ?? [],
+                'notes' => $m->notes,
+            ])->values(),
+        ]);
+
+        $oldItemsPayload = old('items');
+        if (is_array($oldItemsPayload)) {
+            $initialItemsPayload = array_values($oldItemsPayload);
+        } else {
+            $initialItemsPayload = $order->items->map(fn ($item) => [
+                'id' => $item->id,
+                'service_id' => $item->service_id,
+                'service_type' => $item->service_type,
+                'garment_name' => $item->garment_name,
+                'quantity' => $item->quantity,
+                'unit_price' => (float) $item->unit_price,
+                'addon_price' => (float) $item->addon_price,
+                'customer_measurement_id' => $item->measurement_snapshot_json['measurement_id'] ?? '',
+                'color_brand' => $item->color_brand,
+                'stain_notes' => $item->stain_notes,
+                'instructions' => $item->instructions,
+                'existing_photos_count' => $item->photos->count(),
+                'item_tag_code' => $item->item_tag_code,
+            ])->values()->all();
+        }
+    @endphp
+
+    {{-- Page Header --}}
+    <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-5">
+        <div>
+            <div class="flex flex-wrap items-center gap-2.5">
+                <h1 class="font-mono text-2xl font-bold tracking-tight text-slate-900">Edit {{ $order->order_number }}</h1>
+                <span class="rounded-full px-2.5 py-0.5 text-xs font-semibold {{ $statusEnum->badgeClasses() }}">
+                    {{ $statusEnum->label() }}
+                </span>
+                <span id="header-urgent-badge"
+                      class="{{ $oldIsUrgent ? 'inline-flex' : 'hidden' }} items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-700">
+                    Express Rates Active
+                </span>
+            </div>
+            <p class="mt-1 text-sm text-slate-600">
+                Update customer, schedule, garment items, pricing, discount or rack location.
+            </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+            <div class="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-600 shadow-xs">
+                <span id="header-item-count" class="font-mono font-semibold text-slate-900">{{ count($initialItemsPayload) }}</span> item(s) •
+                <span id="header-piece-count" class="font-mono font-semibold text-blue-700">1</span> pc(s)
+            </div>
+            <a href="{{ route('orders.show', $order) }}"
+               class="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-100">
+                View Order
+            </a>
+            <a href="{{ route('orders.index') }}"
+               class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-100">
+                All Orders
+            </a>
+        </div>
+    </div>
+
+    <form id="edit-order-form" method="POST" action="{{ route('orders.update', $order) }}" enctype="multipart/form-data"
+          class="mt-6 space-y-6">
+        @csrf
+        @method('PUT')
+
+        @if ($branches->count() <= 1 && $activeBranchId)
+            <input type="hidden" name="branch_id" value="{{ old('branch_id', $order->branch_id ?? $activeBranchId) }}">
+        @endif
+
+        {{-- Step 1: Customer & Order Schedule --}}
+        <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+                <div class="flex items-center gap-2.5">
+                    <span class="inline-flex h-6 w-6 items-center justify-center rounded-full bg-blue-50 font-mono text-xs font-bold text-blue-700 ring-1 ring-blue-200">
+                        1
+                    </span>
+                    <h2 class="text-base font-semibold text-slate-900">Customer &amp; Schedule</h2>
+                </div>
+            </div>
+
+            <div class="mt-4 space-y-3">
+                <div class="grid gap-3 sm:grid-cols-12">
+                    <div class="sm:col-span-5">
+                        <label for="customer_search" class="block text-xs font-medium text-slate-600">
+                            Quick Search Customer
+                        </label>
+                        <div class="relative mt-1.5">
+                            <input id="customer_search" type="text" autocomplete="off"
+                                   placeholder="Type name or mobile..."
+                                   class="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 placeholder-slate-400 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 focus:outline-none">
+                            <button type="button" id="clear-customer-search"
+                                    class="hidden absolute inset-y-0 right-2.5 items-center text-xs text-slate-500 hover:text-slate-900">
+                                Clear
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="sm:col-span-7">
+                        <label for="customer_id" class="block text-xs font-medium text-slate-600">
+                            Select Customer <span class="text-rose-600">*</span>
+                        </label>
+                        <select id="customer_id" name="customer_id" required
+                                class="mt-1.5 w-full rounded-lg border @error('customer_id') border-rose-500 @else border-slate-300 @enderror bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 focus:outline-none">
+                            <option value="">-- Choose Customer --</option>
+                            @foreach ($customers as $c)
+                                <option value="{{ $c->id }}" @selected((string) $selectedCustomerId === (string) $c->id)>
+                                    {{ $c->name }} — {{ $c->phone }}
+                                </option>
+                            @endforeach
+                        </select>
+                        @error('customer_id')
+                            <p class="mt-1 text-xs text-rose-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+                </div>
+
+                {{-- Selected Customer Context Card --}}
+                <div id="selected-customer-card"
+                     class="hidden rounded-xl border border-blue-200 bg-blue-50/70 px-4 py-3 text-xs">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex flex-wrap items-center gap-2.5">
+                            <span id="sc-name" class="text-sm font-semibold text-slate-900"></span>
+                            <span id="sc-phone" class="rounded bg-white px-2 py-0.5 font-mono text-slate-700 ring-1 ring-slate-200"></span>
+                            <span id="sc-orders" class="rounded-full bg-blue-600/10 px-2.5 py-0.5 font-medium text-blue-700"></span>
+                            <span id="sc-measurements" class="rounded-full bg-white px-2.5 py-0.5 text-slate-700 ring-1 ring-slate-200"></span>
+                        </div>
+                        <a id="sc-profile-link" href="#" target="_blank"
+                           class="font-semibold text-blue-600 hover:underline">
+                            View Measurement Book &rarr;
+                        </a>
+                    </div>
+                    <p id="sc-notes" class="mt-1.5 hidden text-amber-700"></p>
+                </div>
+            </div>
+
+            {{-- Order Dates, Branch & Express Toggle --}}
+            <div class="mt-5 grid gap-4 border-t border-slate-100 pt-4 sm:grid-cols-2 lg:grid-cols-4">
+                @if ($branches->count() > 1)
+                    <div>
+                        <label for="branch_id" class="block text-xs font-medium text-slate-600">Branch</label>
+                        <select id="branch_id" name="branch_id"
+                                class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 focus:outline-none">
+                            @foreach ($branches as $branch)
+                                <option value="{{ $branch->id }}" @selected((string) old('branch_id', $order->branch_id ?? $activeBranchId) === (string) $branch->id)>
+                                    {{ $branch->name }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+                @endif
+
+                <div>
+                    <label for="order_date" class="block text-xs font-medium text-slate-600">Order Date</label>
+                    <input id="order_date" name="order_date" type="date" required
+                           value="{{ old('order_date', $order->order_date?->toDateString()) }}"
+                           class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 focus:outline-none">
+                </div>
+
+                <div>
+                    <label for="trial_date" class="block text-xs font-medium text-slate-600">
+                        Trial Date <span class="text-slate-400">(Optional)</span>
+                    </label>
+                    <input id="trial_date" name="trial_date" type="date"
+                           value="{{ old('trial_date', $order->trial_date?->toDateString()) }}"
+                           class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 focus:outline-none">
+                </div>
+
+                <div class="{{ $branches->count() <= 1 ? 'sm:col-span-2 lg:col-span-2' : '' }}">
+                    <div class="flex items-center justify-between">
+                        <label for="delivery_date" class="block text-xs font-medium text-slate-600">Delivery Date</label>
+                        <div class="flex gap-1">
+                            @foreach ([0 => 'Today', 2 => '+2d', 4 => '+4d', 7 => '+7d'] as $days => $label)
+                                <button type="button" data-delivery-days="{{ $days }}"
+                                        class="delivery-preset rounded bg-blue-50 px-1.5 py-0.5 text-[10px] font-medium text-blue-700 hover:bg-blue-100">
+                                    {{ $label }}
+                                </button>
+                            @endforeach
+                        </div>
+                    </div>
+                    <input id="delivery_date" name="delivery_date" type="date"
+                           value="{{ old('delivery_date', $order->delivery_date?->toDateString()) }}"
+                           class="mt-1.5 w-full rounded-lg border @error('delivery_date') border-rose-500 @else border-slate-300 @enderror bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 focus:outline-none">
+                    @error('delivery_date')
+                        <p class="mt-1 text-xs text-rose-600">{{ $message }}</p>
+                    @enderror
+                </div>
+            </div>
+
+            {{-- Express / Urgent Toggle Strip --}}
+            <div class="mt-4">
+                <label for="is_urgent"
+                       class="flex cursor-pointer items-center justify-between gap-4 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 transition hover:border-blue-300">
+                    <div class="flex items-center gap-3">
+                        <input id="is_urgent" type="checkbox" name="is_urgent" value="1" @checked($oldIsUrgent)
+                               class="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-600">
+                        <div>
+                            <div class="text-sm font-semibold text-slate-900">Urgent / Express Priority Order</div>
+                            <div class="text-xs text-slate-500">Automatically updates service rates when switched</div>
+                        </div>
+                    </div>
+                    <span id="urgent-status-pill"
+                          class="rounded-full px-2.5 py-0.5 text-xs font-semibold {{ $oldIsUrgent ? 'bg-amber-100 text-amber-800' : 'bg-slate-200 text-slate-600' }}">
+                        {{ $oldIsUrgent ? 'EXPRESS ON' : 'STANDARD' }}
+                    </span>
+                </label>
+            </div>
+        </section>
+
+        {{-- Step 2: Garments & Services --}}
+        <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+                <div class="flex items-center gap-2.5">
+                    <span class="inline-flex h-6 w-6 items-center justify-center rounded-full bg-blue-50 font-mono text-xs font-bold text-blue-700 ring-1 ring-blue-200">
+                        2
+                    </span>
+                    <div>
+                        <h2 class="text-base font-semibold text-slate-900">Garments &amp; Services</h2>
+                        <p class="text-xs text-slate-500">Edit existing garments or add new rows to this order.</p>
+                    </div>
+                </div>
+
+                <button type="button" id="add-item-btn"
+                        class="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3.5 py-2 text-xs font-semibold text-blue-700 transition hover:bg-blue-100">
+                    + Custom / Blank Item
+                </button>
+            </div>
+
+            @error('items')
+                <div class="mt-4 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+                    {{ $message }}
+                </div>
+            @enderror
+
+            {{-- Items Table (Full Width) --}}
+            <div class="mt-4 overflow-x-auto rounded-xl border border-slate-200 bg-white">
+                <table id="items-table" class="w-full min-w-[780px] text-left text-xs">
+                    <thead class="border-b border-slate-200 bg-blue-50/70 text-[11px] uppercase tracking-wider text-blue-900">
+                        <tr>
+                            <th class="w-14 px-3 py-2.5 text-center">#</th>
+                            <th class="min-w-[340px] px-3 py-2.5">Service, Garment &amp; Measurement</th>
+                            <th class="w-28 px-2 py-2.5 text-center">Qty</th>
+                            <th class="w-28 px-2 py-2.5">Rate ({{ $currency }})</th>
+                            <th class="w-24 px-2 py-2.5">Add-on</th>
+                            <th class="w-32 px-3 py-2.5 text-right whitespace-nowrap">Total</th>
+                            <th class="w-36 px-3 py-2.5 text-right whitespace-nowrap">Action</th>
+                        </tr>
+                    </thead>
+                    {{-- Dynamic <tbody data-item-row> rows injected here by JS --}}
+                    <tfoot class="border-t border-slate-200 bg-slate-50 text-xs">
+                        <tr>
+                            <td colspan="2" class="px-3 py-2.5">
+                                <button type="button" id="add-table-row-btn"
+                                        class="inline-flex items-center gap-1 rounded-md border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700 transition hover:bg-blue-100">
+                                    + Add Row
+                                </button>
+                            </td>
+                            <td class="whitespace-nowrap px-2 py-2.5 text-center font-mono font-semibold text-slate-700">
+                                <span id="table-total-pieces">1</span> pcs
+                            </td>
+                            <td colspan="2" class="whitespace-nowrap px-2 py-2.5 text-right text-slate-500">Table Subtotal</td>
+                            <td class="whitespace-nowrap px-3 py-2.5 text-right font-mono font-bold text-blue-700">
+                                {{ $currency }} <span id="table-subtotal">0.00</span>
+                            </td>
+                            <td class="px-3 py-2.5"></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </section>
+
+        {{-- Step 3: Billing & Rack Summary Below Table --}}
+        <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+                <div class="flex items-center gap-2.5">
+                    <span class="inline-flex h-6 w-6 items-center justify-center rounded-full bg-blue-50 font-mono text-xs font-bold text-blue-700 ring-1 ring-blue-200">
+                        3
+                    </span>
+                    <div>
+                        <h2 class="text-base font-semibold text-slate-900">Billing &amp; Rack Summary</h2>
+                        <p class="text-xs text-slate-500">Adjust discount, GST or rack location. Payments already recorded stay in the ledger.</p>
+                    </div>
+                </div>
+                <span class="rounded bg-blue-50 px-2.5 py-0.5 font-mono text-xs font-semibold text-blue-700">
+                    {{ $currency }}
+                </span>
+            </div>
+
+            <div class="mt-5 grid gap-6 lg:grid-cols-12 lg:items-start">
+                {{-- Left: Discount, GST & Rack --}}
+                <div class="space-y-4 lg:col-span-7">
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        <div>
+                            <label for="discount" class="block text-xs font-medium text-slate-600">
+                                Discount ({{ $currency }})
+                            </label>
+                            <input id="discount" name="discount" type="number" step="0.01" min="0"
+                                   value="{{ old('discount', (float) $order->discount) }}"
+                                   class="mt-1.5 w-full rounded-lg border @error('discount') border-rose-500 @else border-slate-300 @enderror bg-white px-3.5 py-2 font-mono text-sm text-slate-900 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 focus:outline-none">
+                            @error('discount')
+                                <p class="mt-1 text-xs text-rose-600">{{ $message }}</p>
+                            @enderror
+                        </div>
+
+                        <div>
+                            <label for="rack_location" class="block text-xs font-medium text-slate-600">
+                                Rack / Bin
+                            </label>
+                            <input id="rack_location" name="rack_location" type="text"
+                                   value="{{ old('rack_location', $order->rack_location) }}"
+                                   placeholder="e.g., R-12"
+                                   class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 font-mono text-sm text-slate-900 placeholder-slate-400 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 focus:outline-none">
+                        </div>
+                    </div>
+
+                    @if ($isGst)
+                        <div class="space-y-2.5 rounded-xl border border-blue-100 bg-blue-50/40 p-3.5">
+                            <div class="flex items-center justify-between gap-2">
+                                <label for="tax_rate" class="text-xs font-medium text-slate-600">GST %</label>
+                                <div class="flex gap-1">
+                                    @foreach ([0, 5, 12, 18] as $rate)
+                                        <button type="button" data-gst-preset="{{ $rate }}"
+                                                class="gst-preset rounded bg-white px-2 py-0.5 font-mono text-[11px] text-blue-700 ring-1 ring-blue-200 hover:bg-blue-100">
+                                            {{ $rate }}%
+                                        </button>
+                                    @endforeach
+                                </div>
+                            </div>
+                            <input id="tax_rate" name="tax_rate" type="number" step="0.01" min="0" max="28"
+                                   value="{{ old('tax_rate', $inferredTaxRate) }}"
+                                   class="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-mono text-sm text-slate-900 focus:border-blue-600 focus:outline-none">
+                            <div class="flex justify-between text-xs text-slate-500">
+                                <span>Taxable: <span id="summary-taxable" class="font-mono text-slate-800">0.00</span></span>
+                                <span>GST: <span id="summary-tax" class="font-mono text-slate-800">+0.00</span></span>
+                            </div>
+                        </div>
+                    @endif
+
+                    <div class="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-600">
+                        Already Paid in Ledger:
+                        <strong class="font-mono text-slate-900">{{ $currency }} {{ number_format($paidAmount, 2) }}</strong>.
+                        To record an additional payment, save your changes and use <span class="font-semibold">Collect Balance</span> on the order page.
+                    </div>
+                </div>
+
+                {{-- Right: Updated Totals & Save Button --}}
+                <div class="lg:col-span-5">
+                    <div class="space-y-3.5 rounded-xl border border-slate-200 bg-slate-50/70 p-4 sm:p-5">
+                        <div class="flex items-center justify-between text-sm text-slate-600">
+                            <span>Subtotal (<span id="summary-pieces-inline" class="font-mono">1</span> pcs)</span>
+                            <span class="font-mono font-semibold text-slate-900">
+                                {{ $currency }} <span id="summary-subtotal">0.00</span>
+                            </span>
+                        </div>
+
+                        <div class="flex items-center justify-between text-sm text-slate-600">
+                            <span>Already Paid</span>
+                            <span class="font-mono font-semibold text-blue-700">
+                                {{ $currency }} {{ number_format($paidAmount, 2) }}
+                            </span>
+                        </div>
+
+                        <div class="flex items-center justify-between border-t border-slate-200 pt-3.5">
+                            <span class="text-base font-bold text-slate-900">Grand Total</span>
+                            <span class="font-mono text-xl font-bold text-blue-700">
+                                {{ $currency }} <span id="summary-total">0.00</span>
+                            </span>
+                        </div>
+
+                        {{-- Balance Due Banner --}}
+                        <div id="balance-card"
+                             class="flex items-center justify-between rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm">
+                            <span id="balance-label" class="font-medium text-amber-800">Balance Due</span>
+                            <span class="font-mono text-base font-bold text-amber-700">
+                                {{ $currency }} <span id="summary-balance">0.00</span>
+                            </span>
+                        </div>
+
+                        <button type="submit" id="submit-edit-btn"
+                                class="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-3.5 text-sm font-bold text-white shadow-sm transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60">
+                            <span id="submit-btn-text">Save Order Changes</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </form>
+
+    <script>
+        (function () {
+            const services = @json($servicesPayload);
+            const customers = @json($customersPayload);
+            const customerMeasurements = @json($customerMeasurementsPayload);
+            const initialItems = @json($initialItemsPayload);
+            const isGst = @json($isGst);
+            const currency = @json($currency);
+            const paidAmount = @json($paidAmount);
+
+            const form = document.getElementById('edit-order-form');
+            const itemsTable = document.getElementById('items-table');
+            const itemsTableFoot = itemsTable.querySelector('tfoot');
+            const customerSelect = document.getElementById('customer_id');
+            const customerSearch = document.getElementById('customer_search');
+            const clearCustomerSearch = document.getElementById('clear-customer-search');
+            const selectedCustomerCard = document.getElementById('selected-customer-card');
+            const deliveryDateInput = document.getElementById('delivery_date');
+            const urgentCheckbox = document.getElementById('is_urgent');
+            const headerUrgentBadge = document.getElementById('header-urgent-badge');
+            const urgentStatusPill = document.getElementById('urgent-status-pill');
+            const discountInput = document.getElementById('discount');
+            const taxRateInput = document.getElementById('tax_rate');
+            const submitBtn = document.getElementById('submit-edit-btn');
+            const submitBtnText = document.getElementById('submit-btn-text');
+
+            let itemIdx = 0;
+
+            const serviceTypeLabels = {
+                tailoring: 'Tailoring',
+                dry_clean: 'Dry Clean',
+                alteration: 'Alteration',
+            };
+
+            const serviceTypeBadges = {
+                tailoring: 'bg-blue-50 text-blue-700 border-blue-200',
+                dry_clean: 'bg-sky-50 text-sky-700 border-sky-200',
+                alteration: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+            };
+
+            function escapeHtml(value) {
+                return String(value ?? '')
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#39;');
+            }
+
+            const servicesByCategory = services.reduce((acc, s) => {
+                const cat = s.category_name || 'General';
+                if (!acc[cat]) {
+                    acc[cat] = [];
+                }
+                acc[cat].push(s);
+                return acc;
+            }, {});
+
+            function buildServiceOptionsHtml(selectedServiceId) {
+                let html = '<option value="">Custom / Ad-hoc Item</option>';
+                Object.keys(servicesByCategory).forEach((catName) => {
+                    html += `<optgroup label="${escapeHtml(catName)}">`;
+                    servicesByCategory[catName].forEach((s) => {
+                        const isSelected = String(selectedServiceId ?? '') === String(s.id) ? 'selected' : '';
+                        const price = urgentCheckbox.checked ? s.urgent_price : s.base_price;
+                        html += `<option value="${s.id}" data-type="${escapeHtml(s.service_type)}" data-base="${s.base_price}" data-urgent="${s.urgent_price}" data-name="${escapeHtml(s.name)}" ${isSelected}>${escapeHtml(s.name)} (${escapeHtml(currency)} ${Number(price).toFixed(0)})</option>`;
+                    });
+                    html += '</optgroup>';
+                });
+                return html;
+            }
+
+            function updateSelectedCustomerCard() {
+                const cid = customerSelect.value;
+                const customer = customers.find((c) => String(c.id) === String(cid));
+                if (!customer) {
+                    selectedCustomerCard.classList.add('hidden');
+                    return;
+                }
+                document.getElementById('sc-name').textContent = customer.name;
+                document.getElementById('sc-phone').textContent = customer.phone;
+                document.getElementById('sc-orders').textContent = `${customer.total_orders} order${customer.total_orders === 1 ? '' : 's'}`;
+                document.getElementById('sc-measurements').textContent = `${customer.measurements_count} measurement${customer.measurements_count === 1 ? '' : 's'}`;
+                document.getElementById('sc-profile-link').href = customer.profile_url;
+                const notesEl = document.getElementById('sc-notes');
+                if (customer.notes) {
+                    notesEl.textContent = `Customer Note: ${customer.notes}`;
+                    notesEl.classList.remove('hidden');
+                } else {
+                    notesEl.classList.add('hidden');
+                }
+                selectedCustomerCard.classList.remove('hidden');
+            }
+
+            function filterCustomerSelect() {
+                const term = (customerSearch.value || '').trim().toLowerCase();
+                clearCustomerSearch.classList.toggle('hidden', term.length === 0);
+                clearCustomerSearch.classList.toggle('flex', term.length > 0);
+
+                const currentVal = customerSelect.value;
+                let firstMatchVal = '';
+                Array.from(customerSelect.options).forEach((opt) => {
+                    if (!opt.value) {
+                        opt.hidden = false;
+                        return;
+                    }
+                    const matches = !term || opt.textContent.toLowerCase().includes(term);
+                    opt.hidden = !matches;
+                    if (matches && !firstMatchVal) {
+                        firstMatchVal = opt.value;
+                    }
+                });
+
+                if (term && firstMatchVal && (!currentVal || customerSelect.options[customerSelect.selectedIndex]?.hidden)) {
+                    customerSelect.value = firstMatchVal;
+                    updateSelectedCustomerCard();
+                    refreshAllMeasurementSelects();
+                }
+            }
+
+            function measurementOptionsHtml(selectedMeasurementId) {
+                const cid = customerSelect.value;
+                const list = customerMeasurements[cid] || [];
+                let html = '<option value="">No Saved Measurement</option>';
+                list.forEach((m) => {
+                    const sel = String(selectedMeasurementId ?? '') === String(m.id) ? 'selected' : '';
+                    html += `<option value="${m.id}" ${sel}>${escapeHtml(m.label)}</option>`;
+                });
+                return html;
+            }
+
+            function renderMeasurementPreview(row) {
+                const cid = customerSelect.value;
+                const mid = row.querySelector('[data-measurement]').value;
+                const previewEl = row.querySelector('[data-measurement-preview]');
+                if (!cid || !mid) {
+                    previewEl.innerHTML = '';
+                    previewEl.classList.add('hidden');
+                    return;
+                }
+                const list = customerMeasurements[cid] || [];
+                const profile = list.find((m) => String(m.id) === String(mid));
+                if (!profile || !profile.values || Object.keys(profile.values).length === 0) {
+                    previewEl.innerHTML = '';
+                    previewEl.classList.add('hidden');
+                    return;
+                }
+                const unit = profile.unit || 'in';
+                const chips = Object.entries(profile.values).map(([field, val]) =>
+                    `<span class="rounded border border-blue-200 bg-white px-2 py-0.5 text-[11px] text-slate-700">${escapeHtml(field)}: <strong class="font-mono text-blue-800">${escapeHtml(val)} ${escapeHtml(unit)}</strong></span>`
+                ).join('');
+                previewEl.innerHTML = chips + (profile.notes ? `<span class="text-[11px] text-amber-700">Note: ${escapeHtml(profile.notes)}</span>` : '');
+                previewEl.classList.remove('hidden');
+            }
+
+            function refreshAllMeasurementSelects() {
+                itemsTable.querySelectorAll('[data-item-row]').forEach((row) => {
+                    const sel = row.querySelector('[data-measurement]');
+                    const prevVal = sel.value;
+                    sel.innerHTML = measurementOptionsHtml(prevVal);
+                    renderMeasurementPreview(row);
+                });
+            }
+
+            function updateDetailsBadge(row) {
+                const badge = row.querySelector('[data-details-badge]');
+                if (!badge) {
+                    return;
+                }
+                const hasColor = Boolean(row.querySelector('[data-color-brand]')?.value.trim());
+                const hasStain = Boolean(row.querySelector('[data-stain-notes]')?.value.trim());
+                const hasInstr = Boolean(row.querySelector('[data-instructions]')?.value.trim());
+                const photoFiles = row.querySelector('[data-photos]')?.files?.length || 0;
+                const count = (hasColor ? 1 : 0) + (hasStain ? 1 : 0) + (hasInstr ? 1 : 0) + (photoFiles > 0 ? 1 : 0);
+
+                if (count > 0) {
+                    badge.textContent = String(count);
+                    badge.classList.remove('hidden');
+                } else {
+                    badge.classList.add('hidden');
+                }
+            }
+
+            function recalculate() {
+                let subtotal = 0;
+                let totalPieces = 0;
+                const rows = itemsTable.querySelectorAll('[data-item-row]');
+
+                rows.forEach((row, position) => {
+                    row.querySelector('[data-item-number]').textContent = String(position + 1);
+                    const removeBtn = row.querySelector('[data-remove-row]');
+                    if (removeBtn) {
+                        removeBtn.disabled = rows.length <= 1;
+                        removeBtn.classList.toggle('opacity-40', rows.length <= 1);
+                        removeBtn.classList.toggle('cursor-not-allowed', rows.length <= 1);
+                    }
+
+                    const qty = Math.max(1, parseInt(row.querySelector('[data-qty]').value || '1', 10));
+                    const unit = Math.max(0, parseFloat(row.querySelector('[data-unit]').value || '0'));
+                    const addon = Math.max(0, parseFloat(row.querySelector('[data-addon]').value || '0'));
+                    const lineTotal = (unit + addon) * qty;
+
+                    row.querySelector('[data-line-total]').textContent = lineTotal.toFixed(2);
+                    subtotal += lineTotal;
+                    totalPieces += qty;
+                });
+
+                const discount = Math.min(subtotal, Math.max(0, parseFloat(discountInput.value || '0')));
+                const taxable = Math.max(0, subtotal - discount);
+                const taxRate = isGst && taxRateInput ? Math.max(0, parseFloat(taxRateInput.value || '0')) : 0;
+                const tax = taxable * (taxRate / 100);
+                const total = taxable + tax;
+                const balance = Math.max(0, total - paidAmount);
+
+                document.getElementById('header-item-count').textContent = String(rows.length);
+                document.getElementById('header-piece-count').textContent = String(totalPieces);
+                document.getElementById('table-total-pieces').textContent = String(totalPieces);
+                document.getElementById('table-subtotal').textContent = subtotal.toFixed(2);
+                document.getElementById('summary-pieces-inline').textContent = String(totalPieces);
+                document.getElementById('summary-subtotal').textContent = subtotal.toFixed(2);
+                if (isGst) {
+                    document.getElementById('summary-taxable').textContent = taxable.toFixed(2);
+                    document.getElementById('summary-tax').textContent = `+${tax.toFixed(2)}`;
+                }
+                document.getElementById('summary-total').textContent = total.toFixed(2);
+                document.getElementById('summary-balance').textContent = balance.toFixed(2);
+
+                const balanceCard = document.getElementById('balance-card');
+                const balanceLabel = document.getElementById('balance-label');
+                const balanceAmountText = balanceCard.querySelector('span:last-child');
+                if (total > 0 && balance <= 0.009) {
+                    balanceCard.className = 'flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm';
+                    balanceLabel.className = 'font-medium text-emerald-700';
+                    balanceLabel.textContent = 'Paid in Full';
+                    balanceAmountText.className = 'font-mono text-base font-bold text-emerald-700';
+                } else {
+                    balanceCard.className = 'flex items-center justify-between rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm';
+                    balanceLabel.className = 'font-medium text-amber-800';
+                    balanceLabel.textContent = 'Balance Due';
+                    balanceAmountText.className = 'font-mono text-base font-bold text-amber-700';
+                }
+            }
+
+            function addRow(initialData = null) {
+                const idx = itemIdx++;
+                const data = initialData || {};
+                const defaultServiceId = data.service_id ?? '';
+
+                const matchedService = services.find((s) => String(s.id) === String(defaultServiceId));
+                const initialType = data.service_type || matchedService?.service_type || 'tailoring';
+                const initialQty = data.quantity || 1;
+                const initialUnit = data.unit_price !== undefined && data.unit_price !== '' && data.unit_price !== null
+                    ? data.unit_price
+                    : (matchedService ? (urgentCheckbox.checked ? matchedService.urgent_price : matchedService.base_price) : 0);
+                const initialAddon = data.addon_price ?? 0;
+                const initialGarment = data.garment_name ?? (matchedService ? matchedService.name : '');
+                const initialPhotoType = data.photo_type || 'stain_before';
+                const existingPhotosCount = Number(data.existing_photos_count || 0);
+                const startExpanded = Boolean(data.color_brand || data.stain_notes || data.instructions);
+
+                const tbody = document.createElement('tbody');
+                tbody.dataset.itemRow = '1';
+                tbody.className = 'divide-y divide-slate-100 border-b border-slate-200 transition hover:bg-blue-50/20';
+                tbody.innerHTML = `
+                    <tr>
+                        <td class="px-3 py-3 align-top text-center">
+                            <input type="hidden" name="items[${idx}][id]" value="${escapeHtml(data.id ?? '')}">
+                            <div class="flex flex-col items-center gap-1 pt-1">
+                                <span data-item-number class="inline-flex h-5 w-5 items-center justify-center rounded bg-blue-50 font-mono text-[11px] font-bold text-blue-800">1</span>
+                                <span data-type-pill class="rounded border px-1 py-0 text-[9px] font-medium ${serviceTypeBadges[initialType] || 'bg-slate-100 text-slate-700 border-slate-200'}">
+                                    ${escapeHtml(serviceTypeLabels[initialType] || initialType)}
+                                </span>
+                            </div>
+                        </td>
+                        <td class="px-3 py-2.5 align-top">
+                            <div class="grid gap-1.5 sm:grid-cols-2">
+                                <select name="items[${idx}][service_id]" data-service aria-label="Service"
+                                        class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-blue-600 focus:outline-none">
+                                    ${buildServiceOptionsHtml(defaultServiceId)}
+                                </select>
+                                <input name="items[${idx}][garment_name]" data-garment type="text"
+                                       value="${escapeHtml(initialGarment)}"
+                                       placeholder="Garment name *"
+                                       class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 placeholder-slate-400 focus:border-blue-600 focus:outline-none">
+                            </div>
+                            <div class="mt-1.5 grid gap-1.5 sm:grid-cols-2">
+                                <select name="items[${idx}][service_type]" data-service-type aria-label="Work Type"
+                                        class="w-full rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] text-slate-700 focus:border-blue-600 focus:outline-none">
+                                    <option value="tailoring" ${initialType === 'tailoring' ? 'selected' : ''}>Work: Tailoring</option>
+                                    <option value="dry_clean" ${initialType === 'dry_clean' ? 'selected' : ''}>Work: Dry Cleaning</option>
+                                    <option value="alteration" ${initialType === 'alteration' ? 'selected' : ''}>Work: Alteration</option>
+                                </select>
+                                <select name="items[${idx}][customer_measurement_id]" data-measurement aria-label="Saved Measurement"
+                                        class="w-full rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] text-slate-700 focus:border-blue-600 focus:outline-none">
+                                    ${measurementOptionsHtml(data.customer_measurement_id)}
+                                </select>
+                            </div>
+                        </td>
+                        <td class="px-2 py-2.5 align-top">
+                            <div class="flex items-center overflow-hidden rounded-lg border border-slate-300 bg-white">
+                                <button type="button" data-qty-dec title="Decrease quantity"
+                                        class="px-2.5 py-1.5 text-xs font-bold text-slate-600 hover:bg-blue-50 hover:text-blue-700">-</button>
+                                <input name="items[${idx}][quantity]" data-qty type="number" min="1" max="500" value="${escapeHtml(initialQty)}" required
+                                       class="w-full min-w-[2rem] bg-transparent py-1.5 text-center font-mono text-xs text-slate-900 [appearance:textfield] focus:outline-none [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none">
+                                <button type="button" data-qty-inc title="Increase quantity"
+                                        class="px-2.5 py-1.5 text-xs font-bold text-slate-600 hover:bg-blue-50 hover:text-blue-700">+</button>
+                            </div>
+                        </td>
+                        <td class="px-2 py-2.5 align-top">
+                            <input name="items[${idx}][unit_price]" data-unit type="number" step="0.01" min="0"
+                                   value="${escapeHtml(initialUnit)}"
+                                   class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-mono text-xs text-slate-900 focus:border-blue-600 focus:outline-none">
+                        </td>
+                        <td class="px-2 py-2.5 align-top">
+                            <input name="items[${idx}][addon_price]" data-addon type="number" step="0.01" min="0"
+                                   value="${escapeHtml(initialAddon)}"
+                                   class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-mono text-xs text-slate-900 focus:border-blue-600 focus:outline-none">
+                        </td>
+                        <td class="whitespace-nowrap px-3 py-3 align-top text-right">
+                            <div class="pt-1 font-mono text-xs font-bold text-blue-700">
+                                ${escapeHtml(currency)} <span data-line-total>0.00</span>
+                            </div>
+                        </td>
+                        <td class="whitespace-nowrap px-3 py-2.5 align-top text-right">
+                            <div class="flex flex-col items-end gap-1.5">
+                                <div class="flex items-center gap-1.5">
+                                    <button type="button" data-duplicate-row title="Duplicate row"
+                                            class="rounded border border-slate-300 bg-white px-2 py-1 text-[10px] font-medium text-slate-700 hover:bg-slate-100">
+                                        Copy
+                                    </button>
+                                    <button type="button" data-remove-row title="Remove row"
+                                            class="rounded border border-rose-200 bg-rose-50 px-2 py-1 text-[10px] font-medium text-rose-700 hover:bg-rose-100">
+                                        Del
+                                    </button>
+                                </div>
+                                <button type="button" data-toggle-details
+                                        class="inline-flex items-center gap-1 rounded border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] text-slate-600 hover:border-blue-200 hover:text-blue-700">
+                                    <span>Notes / Photo</span>
+                                    <span data-details-badge class="hidden rounded-full bg-blue-100 px-1 font-mono text-[9px] font-bold text-blue-700"></span>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr data-details-row class="${startExpanded ? '' : 'hidden'} bg-blue-50/30">
+                        <td colspan="7" class="space-y-2.5 px-4 py-3">
+                            <div data-measurement-preview class="hidden flex flex-wrap items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50/60 px-3 py-1.5"></div>
+                            <div class="grid gap-2.5 sm:grid-cols-3">
+                                <div>
+                                    <label class="block text-[11px] font-medium text-slate-600">Color / Brand / Fabric</label>
+                                    <input name="items[${idx}][color_brand]" data-color-brand type="text"
+                                           value="${escapeHtml(data.color_brand ?? '')}"
+                                           placeholder="e.g., Navy / Raymond"
+                                           class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 placeholder-slate-400 focus:border-blue-600 focus:outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-medium text-slate-600">Pre-wash Stain / Damage Notes</label>
+                                    <input name="items[${idx}][stain_notes]" data-stain-notes type="text"
+                                           value="${escapeHtml(data.stain_notes ?? '')}"
+                                           placeholder="e.g., Tea stain on lapel"
+                                           class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 placeholder-slate-400 focus:border-blue-600 focus:outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-medium text-slate-600">Tailoring / Press Instructions</label>
+                                    <input name="items[${idx}][instructions]" data-instructions type="text"
+                                           value="${escapeHtml(data.instructions ?? '')}"
+                                           placeholder="e.g., Cutaway collar, medium starch"
+                                           class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 placeholder-slate-400 focus:border-blue-600 focus:outline-none">
+                                </div>
+                            </div>
+                            <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="text-[11px] font-medium text-slate-600">Add Photos (Max 4):</span>
+                                    <select name="items[${idx}][photo_type]" data-photo-type
+                                            class="rounded border border-slate-300 bg-white px-2 py-1 text-[11px] text-slate-700 focus:border-blue-600 focus:outline-none">
+                                        <option value="stain_before" ${initialPhotoType === 'stain_before' ? 'selected' : ''}>Stain / Pre-check</option>
+                                        <option value="fabric" ${initialPhotoType === 'fabric' ? 'selected' : ''}>Fabric Sample</option>
+                                        <option value="design" ${initialPhotoType === 'design' ? 'selected' : ''}>Design Reference</option>
+                                        <option value="finished" ${initialPhotoType === 'finished' ? 'selected' : ''}>Finished</option>
+                                    </select>
+                                    <label class="cursor-pointer rounded border border-blue-200 bg-blue-50 px-2.5 py-1 text-[11px] font-medium text-blue-700 hover:bg-blue-100">
+                                        <span>Choose Images</span>
+                                        <input name="items[${idx}][photos][]" data-photos type="file" accept="image/*" multiple class="sr-only">
+                                    </label>
+                                    <span data-photo-count class="text-[11px] text-slate-400">${existingPhotosCount > 0 ? `${existingPhotosCount} existing` : 'No new files'}</span>
+                                </div>
+                                <div data-photo-previews class="flex flex-wrap gap-1.5"></div>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+
+                const serviceSelect = tbody.querySelector('[data-service]');
+                const serviceTypeSelect = tbody.querySelector('[data-service-type]');
+                const typePill = tbody.querySelector('[data-type-pill]');
+                const unitInput = tbody.querySelector('[data-unit]');
+                const garmentInput = tbody.querySelector('[data-garment]');
+                const qtyInput = tbody.querySelector('[data-qty]');
+                const measurementSelect = tbody.querySelector('[data-measurement]');
+                const photosInput = tbody.querySelector('[data-photos]');
+                const detailsRow = tbody.querySelector('[data-details-row]');
+
+                let lastAutoGarment = matchedService ? matchedService.name : '';
+                garmentInput.required = !defaultServiceId;
+
+                function updateTypeBadge(typeVal) {
+                    typePill.className = `rounded border px-1 py-0 text-[9px] font-medium ${serviceTypeBadges[typeVal] || 'bg-slate-100 text-slate-700 border-slate-200'}`;
+                    typePill.textContent = serviceTypeLabels[typeVal] || typeVal;
+                }
+
+                function syncServicePrice() {
+                    const opt = serviceSelect.options[serviceSelect.selectedIndex];
+                    if (opt && opt.value) {
+                        unitInput.value = urgentCheckbox.checked ? opt.dataset.urgent : opt.dataset.base;
+                        serviceTypeSelect.value = opt.dataset.type || 'tailoring';
+                        updateTypeBadge(serviceTypeSelect.value);
+                        if (!garmentInput.value.trim() || garmentInput.value === lastAutoGarment) {
+                            garmentInput.value = opt.dataset.name;
+                            lastAutoGarment = opt.dataset.name;
+                        }
+                        garmentInput.required = false;
+                    } else {
+                        garmentInput.required = true;
+                    }
+                    recalculate();
+                }
+
+                serviceSelect.addEventListener('change', syncServicePrice);
+                serviceTypeSelect.addEventListener('change', () => updateTypeBadge(serviceTypeSelect.value));
+                measurementSelect.addEventListener('change', () => {
+                    renderMeasurementPreview(tbody);
+                    if (measurementSelect.value) {
+                        detailsRow.classList.remove('hidden');
+                    }
+                });
+
+                tbody.querySelector('[data-toggle-details]').addEventListener('click', () => {
+                    detailsRow.classList.toggle('hidden');
+                });
+
+                tbody.querySelector('[data-qty-dec]').addEventListener('click', () => {
+                    const current = parseInt(qtyInput.value || '1', 10);
+                    qtyInput.value = String(Math.max(1, current - 1));
+                    recalculate();
+                });
+
+                tbody.querySelector('[data-qty-inc]').addEventListener('click', () => {
+                    const current = parseInt(qtyInput.value || '1', 10);
+                    qtyInput.value = String(Math.min(500, current + 1));
+                    recalculate();
+                });
+
+                tbody.querySelector('[data-duplicate-row]').addEventListener('click', () => {
+                    addRow({
+                        service_id: serviceSelect.value,
+                        service_type: serviceTypeSelect.value,
+                        garment_name: garmentInput.value,
+                        quantity: qtyInput.value,
+                        unit_price: unitInput.value,
+                        addon_price: tbody.querySelector('[data-addon]').value,
+                        customer_measurement_id: measurementSelect.value,
+                        color_brand: tbody.querySelector('[data-color-brand]').value,
+                        stain_notes: tbody.querySelector('[data-stain-notes]').value,
+                        instructions: tbody.querySelector('[data-instructions]').value,
+                        photo_type: tbody.querySelector('[data-photo-type]').value,
+                    });
+                });
+
+                tbody.querySelector('[data-remove-row]').addEventListener('click', () => {
+                    if (itemsTable.querySelectorAll('[data-item-row]').length <= 1) {
+                        return;
+                    }
+                    tbody.remove();
+                    recalculate();
+                });
+
+                photosInput.addEventListener('change', () => {
+                    const previewBox = tbody.querySelector('[data-photo-previews]');
+                    const countLabel = tbody.querySelector('[data-photo-count]');
+                    previewBox.innerHTML = '';
+                    const files = Array.from(photosInput.files || []);
+                    if (files.length > 4) {
+                        countLabel.textContent = `${files.length} selected (max 4 allowed!)`;
+                        countLabel.className = 'text-[11px] font-medium text-rose-600';
+                    } else if (files.length === 0) {
+                        countLabel.textContent = existingPhotosCount > 0 ? `${existingPhotosCount} existing` : 'No new files';
+                        countLabel.className = 'text-[11px] text-slate-400';
+                    } else {
+                        countLabel.textContent = `${files.length} new image${files.length > 1 ? 's' : ''}`;
+                        countLabel.className = 'text-[11px] font-medium text-blue-700';
+                    }
+
+                    files.slice(0, 4).forEach((file) => {
+                        const reader = new FileReader();
+                        reader.onload = (ev) => {
+                            const img = document.createElement('img');
+                            img.src = ev.target?.result;
+                            img.alt = file.name;
+                            img.className = 'h-9 w-9 rounded border border-slate-200 object-cover';
+                            previewBox.appendChild(img);
+                        };
+                        reader.readAsDataURL(file);
+                    });
+                    updateDetailsBadge(tbody);
+                });
+
+                tbody.querySelectorAll('[data-color-brand], [data-stain-notes], [data-instructions]').forEach((el) => {
+                    el.addEventListener('input', () => updateDetailsBadge(tbody));
+                });
+
+                tbody.querySelectorAll('input[type="number"]').forEach((inp) => inp.addEventListener('input', recalculate));
+
+                itemsTable.insertBefore(tbody, itemsTableFoot);
+                renderMeasurementPreview(tbody);
+                updateDetailsBadge(tbody);
+                recalculate();
+                return tbody;
+            }
+
+            customerSearch.addEventListener('input', filterCustomerSelect);
+            clearCustomerSearch.addEventListener('click', () => {
+                customerSearch.value = '';
+                filterCustomerSelect();
+            });
+
+            customerSelect.addEventListener('change', () => {
+                updateSelectedCustomerCard();
+                refreshAllMeasurementSelects();
+            });
+
+            document.querySelectorAll('.delivery-preset').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const days = parseInt(btn.dataset.deliveryDays || '0', 10);
+                    const date = new Date();
+                    date.setDate(date.getDate() + days);
+                    const yyyy = date.getFullYear();
+                    const mm = String(date.getMonth() + 1).padStart(2, '0');
+                    const dd = String(date.getDate()).padStart(2, '0');
+                    deliveryDateInput.value = `${yyyy}-${mm}-${dd}`;
+                });
+            });
+
+            urgentCheckbox.addEventListener('change', () => {
+                const isUrgent = urgentCheckbox.checked;
+                headerUrgentBadge.classList.toggle('hidden', !isUrgent);
+                headerUrgentBadge.classList.toggle('inline-flex', isUrgent);
+                urgentStatusPill.textContent = isUrgent ? 'EXPRESS ON' : 'STANDARD';
+                urgentStatusPill.className = isUrgent
+                    ? 'rounded-full px-2.5 py-0.5 text-xs font-semibold bg-amber-100 text-amber-800'
+                    : 'rounded-full px-2.5 py-0.5 text-xs font-semibold bg-slate-200 text-slate-600';
+
+                itemsTable.querySelectorAll('[data-item-row]').forEach((row) => {
+                    const sel = row.querySelector('[data-service]');
+                    const opt = sel.options[sel.selectedIndex];
+                    if (opt && opt.value) {
+                        row.querySelector('[data-unit]').value = isUrgent ? opt.dataset.urgent : opt.dataset.base;
+                    }
+                    const currentVal = sel.value;
+                    sel.innerHTML = buildServiceOptionsHtml(currentVal);
+                });
+
+                recalculate();
+            });
+
+            document.querySelectorAll('.gst-preset').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    if (taxRateInput) {
+                        taxRateInput.value = btn.dataset.gstPreset || '0';
+                        recalculate();
+                    }
+                });
+            });
+
+            [discountInput, taxRateInput].filter(Boolean).forEach((el) => {
+                el.addEventListener('input', recalculate);
+            });
+
+            function addCustomRowAndFocus() {
+                const newRow = addRow({ service_id: '', garment_name: '', quantity: 1, unit_price: 0, addon_price: 0 });
+                newRow.querySelector('[data-garment]')?.focus();
+            }
+
+            document.getElementById('add-item-btn').addEventListener('click', addCustomRowAndFocus);
+            document.getElementById('add-table-row-btn').addEventListener('click', addCustomRowAndFocus);
+
+            form.addEventListener('submit', () => {
+                submitBtn.disabled = true;
+                submitBtnText.textContent = 'Saving Changes...';
+            });
+
+            updateSelectedCustomerCard();
+
+            if (Array.isArray(initialItems) && initialItems.length > 0) {
+                initialItems.forEach((item) => addRow(item));
+            } else {
+                addRow();
+            }
+        })();
+    </script>
+@endsection

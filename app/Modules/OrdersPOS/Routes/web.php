@@ -10,6 +10,8 @@ Route::middleware(['auth', 'tenant'])->group(function (): void {
     Route::prefix('orders')->name('orders.')->group(function (): void {
         Route::get('/', [OrderController::class, 'index'])->name('index');
         Route::get('/{order}', [OrderController::class, 'show'])->name('show');
+        Route::get('/{order}/edit', [OrderController::class, 'edit'])->name('edit');
+        Route::put('/{order}', [OrderController::class, 'update'])->name('update');
         Route::post('/{order}/payments', [OrderController::class, 'recordPayment'])->name('payments.store');
         Route::patch('/{order}/status', [OrderController::class, 'updateStatus'])->name('status.update');
     });

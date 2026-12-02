@@ -270,4 +270,101 @@ class CatalogAndOrdersPosTest extends TestCase
         $this->assertSame('Red / Kanjivaram', $items[1]->color_brand);
         $this->assertCount(1, $items[1]->photos);
     }
+
+    public function test_owner_can_edit_and_update_order_items_and_totals(): void
+    {
+        $shop = app(ShopOnboardingService::class)->registerShop([
+            'owner_name' => 'Edit Owner',
+            'shop_name' => 'Edit Stitch Shop',
+            'email' => 'edit@stitch.in',
+            'phone' => '9876511111',
+            'password' => 'Password123',
+            'tax_mode' => 'non_gst',
+            'invoice_prefix' => 'ESS',
+        ]);
+
+        $this->actingAs($shop['user']);
+
+        $customer = Customer::query()->create([
+            'company_id' => $shop['company']->id,
+            'name' => 'Aman Verma',
+            'phone' => '9811122233',
+        ]);
+
+        $shirtService = Service::withoutGlobalScopes()
+            ->where('company_id', $shop['company']->id)
+            ->where('name', 'Shirt Stitching')
+            ->firstOrFail();
+
+        $this->post('/pos', [
+            'customer_id' => $customer->id,
+            'delivery_date' => now()->addDays(4)->toDateString(),
+            'advance_amount' => 100,
+            'payment_mode' => 'cash',
+            'items' => [
+                [
+                    'service_id' => $shirtService->id,
+                    'garment_name' => 'Blue Shirt',
+                    'service_type' => 'tailoring',
+                    'quantity' => 1,
+                    'unit_price' => 350,
+                    'addon_price' => 0,
+                ],
+            ],
+        ])->assertRedirect();
+
+        $order = Order::withoutGlobalScopes()->where('company_id', $shop['company']->id)->firstOrFail();
+        $existingItem = $order->items()->firstOrFail();
+
+        $this->get('/orders')
+            ->assertOk()
+            ->assertSee(route('orders.edit', $order), false);
+
+        $this->get(route('orders.edit', $order))
+            ->assertOk()
+            ->assertSee("Edit {$order->order_number}")
+            ->assertSee('Save Order Changes');
+
+        $this->put(route('orders.update', $order), [
+            'customer_id' => $customer->id,
+            'branch_id' => $shop['branch']->id,
+            'order_date' => now()->toDateString(),
+            'delivery_date' => now()->addDays(5)->toDateString(),
+            'discount' => 50,
+            'rack_location' => 'R-22',
+            'items' => [
+                [
+                    'id' => $existingItem->id,
+                    'service_id' => $shirtService->id,
+                    'garment_name' => 'Blue Formal Shirt',
+                    'service_type' => 'tailoring',
+                    'quantity' => 2,
+                    'unit_price' => 350,
+                    'addon_price' => 25,
+                ],
+                [
+                    'service_id' => '',
+                    'garment_name' => 'Trouser Hemming',
+                    'service_type' => 'alteration',
+                    'quantity' => 1,
+                    'unit_price' => 150,
+                    'addon_price' => 0,
+                ],
+            ],
+        ])->assertRedirect(route('orders.show', $order));
+
+        $order->refresh();
+        // Subtotal: 2*(350+25) + 1*150 = 900; -50 discount = 850 total; 100 paid => 750 due.
+        $this->assertSame('900.00', $order->subtotal);
+        $this->assertSame('850.00', $order->total_amount);
+        $this->assertSame('100.00', $order->paid_amount);
+        $this->assertSame('750.00', $order->balance_amount);
+        $this->assertSame('R-22', $order->rack_location);
+
+        $updatedItems = $order->items()->orderBy('id')->get();
+        $this->assertCount(2, $updatedItems);
+        $this->assertSame('Blue Formal Shirt', $updatedItems[0]->garment_name);
+        $this->assertSame('ESS-1001-1/2', $updatedItems[0]->item_tag_code);
+        $this->assertSame('ESS-1001-2/2', $updatedItems[1]->item_tag_code);
+    }
 }

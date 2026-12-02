@@ -92,17 +92,14 @@
     </div>
 
     <form id="pos-order-form" method="POST" action="{{ route('pos.store') }}" enctype="multipart/form-data"
-          class="mt-6 grid items-start gap-6 lg:grid-cols-12">
+          class="mt-6 space-y-6">
         @csrf
 
         @if ($branches->count() <= 1 && $activeBranchId)
             <input type="hidden" name="branch_id" value="{{ $activeBranchId }}">
         @endif
 
-        {{-- Left Column: Customer, Schedule & Garments --}}
-        <div class="space-y-6 lg:col-span-8">
-
-            {{-- Step 1: Customer & Order Schedule --}}
+        {{-- Step 1: Customer & Order Schedule --}}
             <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6">
                 <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
                     <div class="flex items-center gap-2.5">
@@ -293,7 +290,7 @@
                         </span>
                         <div>
                             <h2 class="text-base font-semibold text-slate-900">Garments &amp; Services</h2>
-                            <p class="text-xs text-slate-500">Pick from catalog below or add a custom garment row.</p>
+                            <p class="text-xs text-slate-500">Select a service in the table or add a custom garment row.</p>
                         </div>
                     </div>
 
@@ -303,57 +300,24 @@
                     </button>
                 </div>
 
-                {{-- Quick Catalog Picker --}}
-                @if ($services->isNotEmpty())
-                    <div class="mt-4 rounded-xl border border-blue-100 bg-blue-50/40 p-3.5">
-                        <div class="flex flex-wrap items-center justify-between gap-2">
-                            <div class="flex flex-wrap gap-1.5" id="catalog-filter-tabs">
-                                <button type="button" data-type-filter="all"
-                                        class="catalog-tab rounded-lg bg-blue-600 px-2.5 py-1 text-xs font-semibold text-white">
-                                    All
-                                </button>
-                                <button type="button" data-type-filter="tailoring"
-                                        class="catalog-tab rounded-lg bg-white px-2.5 py-1 text-xs font-medium text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50">
-                                    Tailoring
-                                </button>
-                                <button type="button" data-type-filter="dry_clean"
-                                        class="catalog-tab rounded-lg bg-white px-2.5 py-1 text-xs font-medium text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50">
-                                    Dry Clean
-                                </button>
-                                <button type="button" data-type-filter="alteration"
-                                        class="catalog-tab rounded-lg bg-white px-2.5 py-1 text-xs font-medium text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50">
-                                    Alteration
-                                </button>
-                            </div>
-
-                            <input id="catalog-search-input" type="text" placeholder="Filter services..."
-                                   class="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-900 placeholder-slate-400 focus:border-blue-600 focus:outline-none sm:w-52">
-                        </div>
-
-                        <div id="quick-service-grid" class="mt-3 grid max-h-44 gap-2 overflow-y-auto pr-1 sm:grid-cols-2 lg:grid-cols-3">
-                            {{-- Populated by JS --}}
-                        </div>
-                    </div>
-                @endif
-
                 @error('items')
                     <div class="mt-4 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
                         {{ $message }}
                     </div>
                 @enderror
 
-                {{-- Items Table --}}
+                {{-- Items Table (Full Width) --}}
                 <div class="mt-4 overflow-x-auto rounded-xl border border-slate-200 bg-white">
-                    <table id="items-table" class="w-full min-w-[700px] text-left text-xs">
+                    <table id="items-table" class="w-full min-w-[780px] text-left text-xs">
                         <thead class="border-b border-slate-200 bg-blue-50/70 text-[11px] uppercase tracking-wider text-blue-900">
                             <tr>
-                                <th class="w-10 px-3 py-2.5 text-center">#</th>
-                                <th class="px-3 py-2.5">Service, Garment &amp; Measurement</th>
-                                <th class="w-24 px-2 py-2.5 text-center">Qty</th>
-                                <th class="w-24 px-2 py-2.5">Rate ({{ $currency }})</th>
-                                <th class="w-20 px-2 py-2.5">Add-on</th>
-                                <th class="w-24 px-3 py-2.5 text-right">Total</th>
-                                <th class="w-28 px-3 py-2.5 text-right">Action</th>
+                                <th class="w-14 px-3 py-2.5 text-center">#</th>
+                                <th class="min-w-[340px] px-3 py-2.5">Service, Garment &amp; Measurement</th>
+                                <th class="w-28 px-2 py-2.5 text-center">Qty</th>
+                                <th class="w-28 px-2 py-2.5">Rate ({{ $currency }})</th>
+                                <th class="w-24 px-2 py-2.5">Add-on</th>
+                                <th class="w-32 px-3 py-2.5 text-right whitespace-nowrap">Total</th>
+                                <th class="w-36 px-3 py-2.5 text-right whitespace-nowrap">Action</th>
                             </tr>
                         </thead>
                         {{-- Dynamic <tbody data-item-row> rows injected here by JS --}}
@@ -365,11 +329,11 @@
                                         + Add Row
                                     </button>
                                 </td>
-                                <td class="px-2 py-2.5 text-center font-mono font-semibold text-slate-700">
+                                <td class="whitespace-nowrap px-2 py-2.5 text-center font-mono font-semibold text-slate-700">
                                     <span id="table-total-pieces">1</span> pcs
                                 </td>
-                                <td colspan="2" class="px-2 py-2.5 text-right text-slate-500">Table Subtotal</td>
-                                <td class="px-3 py-2.5 text-right font-mono font-bold text-blue-700">
+                                <td colspan="2" class="whitespace-nowrap px-2 py-2.5 text-right text-slate-500">Table Subtotal</td>
+                                <td class="whitespace-nowrap px-3 py-2.5 text-right font-mono font-bold text-blue-700">
                                     {{ $currency }} <span id="table-subtotal">0.00</span>
                                 </td>
                                 <td class="px-3 py-2.5"></td>
@@ -378,46 +342,110 @@
                     </table>
                 </div>
             </section>
-        </div>
 
-        {{-- Right Column: Sticky Billing & Payment Terminal --}}
-        <aside class="space-y-4 lg:sticky lg:top-6 lg:col-span-4">
-            <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-                <div class="flex items-center justify-between border-b border-slate-100 pb-4">
-                    <div class="flex items-center gap-2.5">
-                        <span class="inline-flex h-6 w-6 items-center justify-center rounded-full bg-blue-50 font-mono text-xs font-bold text-blue-700 ring-1 ring-blue-200">
-                            3
-                        </span>
-                        <h2 class="text-base font-semibold text-slate-900">Billing &amp; Payment</h2>
-                    </div>
-                    <span class="rounded bg-blue-50 px-2 py-0.5 font-mono text-[11px] font-semibold text-blue-700">
-                        {{ $currency }}
+        {{-- Step 3: Full-Width Billing & Payment Section Below Table --}}
+        <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+                <div class="flex items-center gap-2.5">
+                    <span class="inline-flex h-6 w-6 items-center justify-center rounded-full bg-blue-50 font-mono text-xs font-bold text-blue-700 ring-1 ring-blue-200">
+                        3
                     </span>
+                    <div>
+                        <h2 class="text-base font-semibold text-slate-900">Billing &amp; Payment</h2>
+                        <p class="text-xs text-slate-500">Set discount, payment mode, advance received &amp; rack location.</p>
+                    </div>
                 </div>
+                <span class="rounded bg-blue-50 px-2.5 py-0.5 font-mono text-xs font-semibold text-blue-700">
+                    {{ $currency }}
+                </span>
+            </div>
 
-                {{-- Financial Breakdown --}}
-                <div class="mt-4 space-y-3.5 text-sm">
-                    <div class="flex items-center justify-between text-slate-600">
-                        <span>Subtotal (<span id="summary-pieces-inline" class="font-mono">1</span> pcs)</span>
-                        <span class="font-mono font-semibold text-slate-900">
-                            {{ $currency }} <span id="summary-subtotal">0.00</span>
-                        </span>
+            <div class="mt-5 grid gap-6 lg:grid-cols-12 lg:items-start">
+                {{-- Left: Payment Controls & Fields --}}
+                <div class="space-y-4 lg:col-span-7">
+                    {{-- Payment Mode, Transaction Reference & Rack --}}
+                    <div class="grid gap-4 sm:grid-cols-3">
+                        <div>
+                            <label for="payment_mode" class="block text-xs font-medium text-slate-600">
+                                Payment Mode
+                            </label>
+                            <select id="payment_mode" name="payment_mode"
+                                    class="mt-1.5 w-full rounded-lg border @error('payment_mode') border-rose-500 @else border-slate-300 @enderror bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 focus:outline-none">
+                                @foreach (['cash' => 'Cash', 'upi' => 'UPI / QR', 'card' => 'Card', 'bank' => 'Bank'] as $modeVal => $modeLabel)
+                                    <option value="{{ $modeVal }}" @selected($oldPaymentMode === $modeVal)>
+                                        {{ $modeLabel }}
+                                    </option>
+                                @endforeach
+                            </select>
+                            @error('payment_mode')
+                                <p class="mt-1 text-xs text-rose-600">{{ $message }}</p>
+                            @enderror
+                        </div>
+                        <div>
+                            <label for="transaction_ref" class="block text-xs font-medium text-slate-600">
+                                Txn / UTR Ref
+                            </label>
+                            <input id="transaction_ref" name="transaction_ref" type="text"
+                                   value="{{ old('transaction_ref') }}"
+                                   placeholder="Optional ref #"
+                                   class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 font-mono text-sm text-slate-900 placeholder-slate-400 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 focus:outline-none">
+                        </div>
+                        <div>
+                            <label for="rack_location" class="block text-xs font-medium text-slate-600">
+                                Rack / Bin
+                            </label>
+                            <input id="rack_location" name="rack_location" type="text"
+                                   value="{{ old('rack_location') }}"
+                                   placeholder="e.g., R-12"
+                                   class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 font-mono text-sm text-slate-900 placeholder-slate-400 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 focus:outline-none">
+                        </div>
                     </div>
 
-                    <div>
-                        <label for="discount" class="block text-xs font-medium text-slate-600">
-                            Discount ({{ $currency }})
-                        </label>
-                        <input id="discount" name="discount" type="number" step="0.01" min="0"
-                               value="{{ old('discount', 0) }}"
-                               class="mt-1.5 w-full rounded-lg border @error('discount') border-rose-500 @else border-slate-300 @enderror bg-white px-3.5 py-2 font-mono text-sm text-slate-900 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 focus:outline-none">
-                        @error('discount')
-                            <p class="mt-1 text-xs text-rose-600">{{ $message }}</p>
-                        @enderror
+                    {{-- Discount & Advance Paid --}}
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        <div>
+                            <label for="discount" class="block text-xs font-medium text-slate-600">
+                                Discount ({{ $currency }})
+                            </label>
+                            <input id="discount" name="discount" type="number" step="0.01" min="0"
+                                   value="{{ old('discount', 0) }}"
+                                   class="mt-1.5 w-full rounded-lg border @error('discount') border-rose-500 @else border-slate-300 @enderror bg-white px-3.5 py-2 font-mono text-sm text-slate-900 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 focus:outline-none">
+                            @error('discount')
+                                <p class="mt-1 text-xs text-rose-600">{{ $message }}</p>
+                            @enderror
+                        </div>
+
+                        <div>
+                            <div class="flex items-center justify-between">
+                                <label for="advance_amount" class="text-xs font-medium text-slate-600">
+                                    Advance Paid ({{ $currency }})
+                                </label>
+                                <div class="flex gap-1">
+                                    <button type="button" data-pay-ratio="0"
+                                            class="pay-preset rounded bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-700 hover:bg-slate-200">
+                                        0%
+                                    </button>
+                                    <button type="button" data-pay-ratio="0.5"
+                                            class="pay-preset rounded bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-700 hover:bg-slate-200">
+                                        50%
+                                    </button>
+                                    <button type="button" data-pay-ratio="1"
+                                            class="pay-preset rounded bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-700 hover:bg-blue-100">
+                                        Full
+                                    </button>
+                                </div>
+                            </div>
+                            <input id="advance_amount" name="advance_amount" type="number" step="0.01" min="0"
+                                   value="{{ old('advance_amount', 0) }}"
+                                   class="mt-1.5 w-full rounded-lg border @error('advance_amount') border-rose-500 @else border-slate-300 @enderror bg-white px-3.5 py-2 font-mono text-sm text-slate-900 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 focus:outline-none">
+                            @error('advance_amount')
+                                <p class="mt-1 text-xs text-rose-600">{{ $message }}</p>
+                            @enderror
+                        </div>
                     </div>
 
                     @if ($isGst)
-                        <div class="space-y-2.5 rounded-xl border border-blue-100 bg-blue-50/40 p-3">
+                        <div class="space-y-2.5 rounded-xl border border-blue-100 bg-blue-50/40 p-3.5">
                             <div class="flex items-center justify-between gap-2">
                                 <label for="tax_rate" class="text-xs font-medium text-slate-600">GST %</label>
                                 <div class="flex gap-1">
@@ -438,101 +466,46 @@
                             </div>
                         </div>
                     @endif
-
-                    <div class="flex items-center justify-between border-t border-slate-200 pt-3.5">
-                        <span class="text-base font-bold text-slate-900">Grand Total</span>
-                        <span class="font-mono text-xl font-bold text-blue-700">
-                            {{ $currency }} <span id="summary-total">0.00</span>
-                        </span>
-                    </div>
-
-                    {{-- Payment Mode Pills --}}
-                    <div class="border-t border-slate-200 pt-3.5">
-                        <span class="block text-xs font-medium text-slate-600">Payment Mode</span>
-                        <div class="mt-2 grid grid-cols-2 gap-2">
-                            @foreach (['cash' => 'Cash', 'upi' => 'UPI / QR', 'card' => 'Card', 'bank' => 'Bank'] as $modeVal => $modeLabel)
-                                <label class="cursor-pointer">
-                                    <input type="radio" name="payment_mode" value="{{ $modeVal }}"
-                                           class="peer sr-only" @checked($oldPaymentMode === $modeVal)>
-                                    <span class="block rounded-lg border border-slate-300 bg-white px-3 py-2 text-center text-xs font-semibold text-slate-700 transition peer-checked:border-blue-600 peer-checked:bg-blue-50 peer-checked:text-blue-700 hover:bg-slate-50">
-                                        {{ $modeLabel }}
-                                    </span>
-                                </label>
-                            @endforeach
-                        </div>
-                    </div>
-
-                    {{-- Advance Paid with Quick Fill --}}
-                    <div>
-                        <div class="flex items-center justify-between">
-                            <label for="advance_amount" class="text-xs font-medium text-slate-600">
-                                Advance Paid ({{ $currency }})
-                            </label>
-                            <div class="flex gap-1">
-                                <button type="button" data-pay-ratio="0"
-                                        class="pay-preset rounded bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-700 hover:bg-slate-200">
-                                    0%
-                                </button>
-                                <button type="button" data-pay-ratio="0.5"
-                                        class="pay-preset rounded bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-700 hover:bg-slate-200">
-                                    50%
-                                </button>
-                                <button type="button" data-pay-ratio="1"
-                                        class="pay-preset rounded bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-700 hover:bg-blue-100">
-                                    Full
-                                </button>
-                            </div>
-                        </div>
-                        <input id="advance_amount" name="advance_amount" type="number" step="0.01" min="0"
-                               value="{{ old('advance_amount', 0) }}"
-                               class="mt-1.5 w-full rounded-lg border @error('advance_amount') border-rose-500 @else border-slate-300 @enderror bg-white px-3.5 py-2 font-mono text-sm text-slate-900 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 focus:outline-none">
-                        @error('advance_amount')
-                            <p class="mt-1 text-xs text-rose-600">{{ $message }}</p>
-                        @enderror
-                    </div>
-
-                    {{-- Transaction Reference & Rack --}}
-                    <div class="grid gap-3 sm:grid-cols-2">
-                        <div>
-                            <label for="transaction_ref" class="block text-xs font-medium text-slate-600">
-                                Txn / UTR Ref
-                            </label>
-                            <input id="transaction_ref" name="transaction_ref" type="text"
-                                   value="{{ old('transaction_ref') }}"
-                                   placeholder="Optional ref #"
-                                   class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-xs text-slate-900 placeholder-slate-400 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 focus:outline-none">
-                        </div>
-                        <div>
-                            <label for="rack_location" class="block text-xs font-medium text-slate-600">
-                                Rack / Bin
-                            </label>
-                            <input id="rack_location" name="rack_location" type="text"
-                                   value="{{ old('rack_location') }}"
-                                   placeholder="e.g., R-12"
-                                   class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-xs text-slate-900 placeholder-slate-400 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 focus:outline-none">
-                        </div>
-                    </div>
-
-                    {{-- Balance Due Banner --}}
-                    <div id="balance-card"
-                         class="flex items-center justify-between rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm">
-                        <span id="balance-label" class="font-medium text-amber-800">Balance Due</span>
-                        <span class="font-mono text-base font-bold text-amber-700">
-                            {{ $currency }} <span id="summary-balance">0.00</span>
-                        </span>
-                    </div>
                 </div>
 
-                <button type="submit" id="submit-pos-btn"
-                        class="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-3.5 text-sm font-bold text-white shadow-sm transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60">
-                    <span id="submit-btn-text">Book Order &amp; Generate Tags</span>
-                </button>
+                {{-- Right: Bill Totals & Checkout Action --}}
+                <div class="lg:col-span-5">
+                    <div class="space-y-3.5 rounded-xl border border-slate-200 bg-slate-50/70 p-4 sm:p-5">
+                        <div class="flex items-center justify-between text-sm text-slate-600">
+                            <span>Subtotal (<span id="summary-pieces-inline" class="font-mono">1</span> pcs)</span>
+                            <span class="font-mono font-semibold text-slate-900">
+                                {{ $currency }} <span id="summary-subtotal">0.00</span>
+                            </span>
+                        </div>
 
-                <p class="mt-3 text-center text-[11px] text-slate-500">
-                    Generates order invoice, garment QR/barcode tags &amp; WhatsApp receipt.
-                </p>
+                        <div class="flex items-center justify-between border-t border-slate-200 pt-3.5">
+                            <span class="text-base font-bold text-slate-900">Grand Total</span>
+                            <span class="font-mono text-xl font-bold text-blue-700">
+                                {{ $currency }} <span id="summary-total">0.00</span>
+                            </span>
+                        </div>
+
+                        {{-- Balance Due Banner --}}
+                        <div id="balance-card"
+                             class="flex items-center justify-between rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm">
+                            <span id="balance-label" class="font-medium text-amber-800">Balance Due</span>
+                            <span class="font-mono text-base font-bold text-amber-700">
+                                {{ $currency }} <span id="summary-balance">0.00</span>
+                            </span>
+                        </div>
+
+                        <button type="submit" id="submit-pos-btn"
+                                class="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-3.5 text-sm font-bold text-white shadow-sm transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60">
+                            <span id="submit-btn-text">Book Order &amp; Generate Tags</span>
+                        </button>
+
+                        <p class="text-center text-[11px] text-slate-500">
+                            Generates order invoice, garment QR/barcode tags &amp; WhatsApp receipt.
+                        </p>
+                    </div>
+                </div>
             </div>
-        </aside>
+        </section>
     </form>
 
     <script>
@@ -564,14 +537,11 @@
             const discountInput = document.getElementById('discount');
             const taxRateInput = document.getElementById('tax_rate');
             const advanceInput = document.getElementById('advance_amount');
-            const quickServiceGrid = document.getElementById('quick-service-grid');
-            const catalogSearchInput = document.getElementById('catalog-search-input');
             const submitBtn = document.getElementById('submit-pos-btn');
             const submitBtnText = document.getElementById('submit-btn-text');
 
             let itemIdx = 0;
             let currentTotal = 0;
-            let activeTypeFilter = 'all';
             let isWalkInMode = @json($startWalkIn);
 
             const serviceTypeLabels = {
@@ -616,47 +586,6 @@
                     html += '</optgroup>';
                 });
                 return html;
-            }
-
-            function renderQuickCatalog() {
-                if (!quickServiceGrid) {
-                    return;
-                }
-                const query = (catalogSearchInput?.value || '').trim().toLowerCase();
-                const filtered = services.filter((s) => {
-                    const matchesType = activeTypeFilter === 'all' || s.service_type === activeTypeFilter;
-                    const matchesSearch = !query
-                        || s.name.toLowerCase().includes(query)
-                        || s.category_name.toLowerCase().includes(query);
-                    return matchesType && matchesSearch;
-                });
-
-                if (filtered.length === 0) {
-                    quickServiceGrid.innerHTML = '<div class="col-span-full py-4 text-center text-xs text-slate-500">No matching services found. Use "+ Custom / Blank Item" above.</div>';
-                    return;
-                }
-
-                quickServiceGrid.innerHTML = filtered.map((s) => {
-                    const price = urgentCheckbox.checked ? s.urgent_price : s.base_price;
-                    const badgeClass = serviceTypeBadges[s.service_type] || 'bg-slate-100 text-slate-700 border-slate-200';
-                    const typeLabel = serviceTypeLabels[s.service_type] || s.service_type;
-
-                    return `
-                        <button type="button" data-quick-service="${s.id}"
-                                class="group flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-left transition hover:border-blue-500 hover:bg-blue-50/40">
-                            <div class="min-w-0">
-                                <div class="truncate text-xs font-medium text-slate-900 group-hover:text-blue-700">${escapeHtml(s.name)}</div>
-                                <div class="mt-0.5 flex items-center gap-1.5">
-                                    <span class="rounded border px-1.5 py-0 text-[10px] ${badgeClass}">${escapeHtml(typeLabel)}</span>
-                                    <span class="text-[10px] text-slate-400">${s.turnaround_days}d</span>
-                                </div>
-                            </div>
-                            <span class="shrink-0 font-mono text-xs font-semibold ${urgentCheckbox.checked ? 'text-amber-700' : 'text-blue-700'}">
-                                ${Number(price).toFixed(0)}
-                            </span>
-                        </button>
-                    `;
-                }).join('');
             }
 
             function setCustomerMode(walkIn) {
@@ -924,42 +853,42 @@
                         <td class="px-2 py-2.5 align-top">
                             <div class="flex items-center overflow-hidden rounded-lg border border-slate-300 bg-white">
                                 <button type="button" data-qty-dec title="Decrease quantity"
-                                        class="px-2 py-1.5 text-xs font-bold text-slate-600 hover:bg-blue-50 hover:text-blue-700">-</button>
+                                        class="px-2.5 py-1.5 text-xs font-bold text-slate-600 hover:bg-blue-50 hover:text-blue-700">-</button>
                                 <input name="items[${idx}][quantity]" data-qty type="number" min="1" max="500" value="${escapeHtml(initialQty)}" required
-                                       class="w-full bg-transparent py-1.5 text-center font-mono text-xs text-slate-900 focus:outline-none">
+                                       class="w-full min-w-[2rem] bg-transparent py-1.5 text-center font-mono text-xs text-slate-900 [appearance:textfield] focus:outline-none [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none">
                                 <button type="button" data-qty-inc title="Increase quantity"
-                                        class="px-2 py-1.5 text-xs font-bold text-slate-600 hover:bg-blue-50 hover:text-blue-700">+</button>
+                                        class="px-2.5 py-1.5 text-xs font-bold text-slate-600 hover:bg-blue-50 hover:text-blue-700">+</button>
                             </div>
                         </td>
                         <td class="px-2 py-2.5 align-top">
                             <input name="items[${idx}][unit_price]" data-unit type="number" step="0.01" min="0"
                                    value="${escapeHtml(initialUnit)}"
-                                   class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 font-mono text-xs text-slate-900 focus:border-blue-600 focus:outline-none">
+                                   class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-mono text-xs text-slate-900 focus:border-blue-600 focus:outline-none">
                         </td>
                         <td class="px-2 py-2.5 align-top">
                             <input name="items[${idx}][addon_price]" data-addon type="number" step="0.01" min="0"
                                    value="${escapeHtml(initialAddon)}"
-                                   class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 font-mono text-xs text-slate-900 focus:border-blue-600 focus:outline-none">
+                                   class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-mono text-xs text-slate-900 focus:border-blue-600 focus:outline-none">
                         </td>
-                        <td class="px-3 py-3 align-top text-right">
+                        <td class="whitespace-nowrap px-3 py-3 align-top text-right">
                             <div class="pt-1 font-mono text-xs font-bold text-blue-700">
-                                <span data-line-total>0.00</span>
+                                ${escapeHtml(currency)} <span data-line-total>0.00</span>
                             </div>
                         </td>
-                        <td class="px-3 py-2.5 align-top text-right">
-                            <div class="flex flex-col items-end gap-1">
-                                <div class="flex items-center gap-1">
+                        <td class="whitespace-nowrap px-3 py-2.5 align-top text-right">
+                            <div class="flex flex-col items-end gap-1.5">
+                                <div class="flex items-center gap-1.5">
                                     <button type="button" data-duplicate-row title="Duplicate row"
-                                            class="rounded border border-slate-300 bg-white px-1.5 py-1 text-[10px] font-medium text-slate-700 hover:bg-slate-100">
+                                            class="rounded border border-slate-300 bg-white px-2 py-1 text-[10px] font-medium text-slate-700 hover:bg-slate-100">
                                         Copy
                                     </button>
                                     <button type="button" data-remove-row title="Remove row"
-                                            class="rounded border border-rose-200 bg-rose-50 px-1.5 py-1 text-[10px] font-medium text-rose-700 hover:bg-rose-100">
+                                            class="rounded border border-rose-200 bg-rose-50 px-2 py-1 text-[10px] font-medium text-rose-700 hover:bg-rose-100">
                                         Del
                                     </button>
                                 </div>
                                 <button type="button" data-toggle-details
-                                        class="inline-flex items-center gap-1 rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px] text-slate-600 hover:border-blue-200 hover:text-blue-700">
+                                        class="inline-flex items-center gap-1 rounded border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] text-slate-600 hover:border-blue-200 hover:text-blue-700">
                                     <span>Notes / Photo</span>
                                     <span data-details-badge class="hidden rounded-full bg-blue-100 px-1 font-mono text-[9px] font-bold text-blue-700"></span>
                                 </button>
@@ -1189,66 +1118,8 @@
                     sel.innerHTML = buildServiceOptionsHtml(currentVal);
                 });
 
-                renderQuickCatalog();
                 recalculate();
             });
-
-            document.querySelectorAll('.catalog-tab').forEach((tab) => {
-                tab.addEventListener('click', () => {
-                    activeTypeFilter = tab.dataset.typeFilter || 'all';
-                    document.querySelectorAll('.catalog-tab').forEach((t) => {
-                        t.className = t === tab
-                            ? 'catalog-tab rounded-lg bg-blue-600 px-2.5 py-1 text-xs font-semibold text-white'
-                            : 'catalog-tab rounded-lg bg-white px-2.5 py-1 text-xs font-medium text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50';
-                    });
-                    renderQuickCatalog();
-                });
-            });
-
-            if (catalogSearchInput) {
-                catalogSearchInput.addEventListener('input', renderQuickCatalog);
-            }
-
-            if (quickServiceGrid) {
-                quickServiceGrid.addEventListener('click', (e) => {
-                    const btn = e.target.closest('[data-quick-service]');
-                    if (!btn) {
-                        return;
-                    }
-                    const serviceId = btn.dataset.quickService;
-                    const svc = services.find((s) => String(s.id) === String(serviceId));
-                    if (!svc) {
-                        return;
-                    }
-                    const existingRows = itemsTable.querySelectorAll('[data-item-row]');
-                    let targetRow = null;
-                    if (existingRows.length === 1) {
-                        const onlyRow = existingRows[0];
-                        const hasSvc = Boolean(onlyRow.querySelector('[data-service]')?.value);
-                        const hasGarment = Boolean(onlyRow.querySelector('[data-garment]')?.value.trim());
-                        const unitVal = parseFloat(onlyRow.querySelector('[data-unit]')?.value || '0');
-                        if (!hasSvc && !hasGarment && unitVal === 0) {
-                            targetRow = onlyRow;
-                        }
-                    }
-
-                    if (targetRow) {
-                        targetRow.querySelector('[data-service]').value = String(svc.id);
-                        targetRow.querySelector('[data-service]').dispatchEvent(new Event('change'));
-                        targetRow.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-                    } else {
-                        const newRow = addRow({
-                            service_id: svc.id,
-                            service_type: svc.service_type,
-                            garment_name: svc.name,
-                            quantity: 1,
-                            unit_price: urgentCheckbox.checked ? svc.urgent_price : svc.base_price,
-                            addon_price: 0,
-                        });
-                        newRow.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-                    }
-                });
-            }
 
             document.querySelectorAll('.gst-preset').forEach((btn) => {
                 btn.addEventListener('click', () => {
@@ -1291,7 +1162,6 @@
             });
 
             setCustomerMode(isWalkInMode);
-            renderQuickCatalog();
 
             if (Array.isArray(oldItems) && oldItems.length > 0) {
                 oldItems.forEach((item) => addRow(item));

@@ -1,4 +1,4 @@
-﻿@extends('layouts.app')
+@extends('layouts.app')
 
 @section('title', 'Orders')
 
@@ -73,10 +73,17 @@
                                 {{ $statusEnum->label() }}
                             </span>
                         </td>
-                        <td class="px-4 py-3 text-right">
-                            <a href="{{ route('orders.show', $order) }}" class="rounded-lg border border-slate-300 px-3 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100">
-                                Open
-                            </a>
+                        <td class="px-4 py-3 text-right whitespace-nowrap">
+                            <div class="inline-flex items-center gap-1.5">
+                                @if (auth()->user()?->can('orders.create') || auth()->user()?->can('orders.update_status'))
+                                    <a href="{{ route('orders.edit', $order) }}" class="rounded-lg border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700 hover:bg-blue-100">
+                                        Edit
+                                    </a>
+                                @endif
+                                <a href="{{ route('orders.show', $order) }}" class="rounded-lg border border-slate-300 px-3 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100">
+                                    Open
+                                </a>
+                            </div>
                         </td>
                     </tr>
                 @empty
