@@ -65,6 +65,10 @@
                    class="block rounded-lg px-3 py-2 transition {{ request()->routeIs('admin.payments.*') ? 'bg-white text-blue-900 font-semibold shadow-sm' : 'text-blue-100 hover:bg-blue-800/80 hover:text-white' }}">
                     SaaS Payments
                 </a>
+                <a href="{{ route('admin.settings.edit') }}"
+                   class="block rounded-lg px-3 py-2 transition {{ request()->routeIs('admin.settings.*') ? 'bg-white text-blue-900 font-semibold shadow-sm' : 'text-blue-100 hover:bg-blue-800/80 hover:text-white' }}">
+                    Gateway Settings
+                </a>
                 <a href="{{ url('/') }}" target="_blank"
                    class="block rounded-lg px-3 py-2 text-blue-100 transition hover:bg-blue-800/80 hover:text-white">
                     Public Storefront

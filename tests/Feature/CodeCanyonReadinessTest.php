@@ -89,6 +89,43 @@ class CodeCanyonReadinessTest extends TestCase
             ->assertOk()
             ->assertSee('MANUAL-ENT-01');
 
+        // Configure Razorpay, Stripe & WhatsApp API settings from Super Admin UI.
+        $this->get('/admin/settings')
+            ->assertOk()
+            ->assertSee('Payment Gateways');
+
+        $this->put('/admin/settings', [
+            'deployment_mode' => 'saas',
+            'razorpay_key' => 'rzp_live_admin_key',
+            'razorpay_secret' => 'rzp_live_secret_123',
+            'razorpay_webhook_secret' => 'rzp_wh_123',
+            'stripe_key' => 'pk_live_admin_key',
+            'stripe_secret' => 'sk_live_secret_123',
+            'stripe_webhook_secret' => 'whsec_123',
+            'whatsapp_api_url' => 'https://graph.facebook.com/v20.0/999/messages',
+            'whatsapp_api_token' => 'wa_token_123',
+        ])->assertRedirect('/admin/settings');
+
+        $this->assertDatabaseHas('platform_settings', [
+            'key' => 'razorpay_key',
+            'value' => 'rzp_live_admin_key',
+        ]);
+        $this->assertSame('rzp_live_secret_123', config('stitch_clean.gateways.razorpay.secret'));
+
+        // Updating non-secret key with blank secret preserves existing secret.
+        $this->put('/admin/settings', [
+            'deployment_mode' => 'saas',
+            'razorpay_key' => 'rzp_live_updated_key',
+            'razorpay_secret' => '',
+            'stripe_key' => 'pk_live_admin_key',
+            'stripe_secret' => '',
+        ])->assertRedirect('/admin/settings');
+
+        $this->assertDatabaseHas('platform_settings', [
+            'key' => 'razorpay_secret',
+            'value' => 'rzp_live_secret_123',
+        ]);
+
         // Suspending the shop blocks owner dashboard access and login.
         $this->patch("/admin/tenants/{$shop['company']->id}/status")->assertRedirect();
         $this->assertSame('suspended', $shop['company']->fresh()->status);

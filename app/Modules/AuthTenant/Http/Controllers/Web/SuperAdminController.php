@@ -4,6 +4,7 @@ namespace App\Modules\AuthTenant\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
 use App\Modules\AuthTenant\Models\Company;
+use App\Modules\AuthTenant\Services\PlatformSettingsService;
 use App\Modules\OrdersPOS\Models\Order;
 use App\Modules\Subscriptions\Models\Plan;
 use App\Modules\Subscriptions\Models\SaasPayment;
@@ -11,6 +12,7 @@ use App\Modules\Subscriptions\Models\Subscription;
 use App\Modules\Subscriptions\Services\SubscriptionService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -178,5 +180,43 @@ class SuperAdminController extends Controller
                 ->latest('id')
                 ->paginate(25),
         ]);
+    }
+
+    public function settings(PlatformSettingsService $settingsService): View
+    {
+        return view('admin.settings', [
+            'configured' => $settingsService->configuredStatus(),
+            'deploymentMode' => config('stitch_clean.deployment_mode', 'saas'),
+            'selfHostedLicenseKey' => config('stitch_clean.self_hosted_license_key'),
+            'razorpayKey' => config('stitch_clean.gateways.razorpay.key'),
+            'stripeKey' => config('stitch_clean.gateways.stripe.key'),
+            'whatsappApiUrl' => config('stitch_clean.whatsapp.api_url'),
+        ]);
+    }
+
+    public function updateSettings(Request $request, PlatformSettingsService $settingsService): RedirectResponse
+    {
+        if (! Schema::hasTable('platform_settings')) {
+            return redirect()->route('admin.settings.edit')
+                ->withErrors(['settings' => 'Database table platform_settings not found. Run php artisan migrate first.']);
+        }
+
+        $validated = $request->validate([
+            'deployment_mode' => ['required', Rule::in(['saas', 'self_hosted'])],
+            'self_hosted_license_key' => ['nullable', 'string', 'max:255'],
+            'razorpay_key' => ['nullable', 'string', 'max:255'],
+            'razorpay_secret' => ['nullable', 'string', 'max:255'],
+            'razorpay_webhook_secret' => ['nullable', 'string', 'max:255'],
+            'stripe_key' => ['nullable', 'string', 'max:255'],
+            'stripe_secret' => ['nullable', 'string', 'max:255'],
+            'stripe_webhook_secret' => ['nullable', 'string', 'max:255'],
+            'whatsapp_api_url' => ['nullable', 'url', 'max:500'],
+            'whatsapp_api_token' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $settingsService->updateFromInput($validated);
+
+        return redirect()->route('admin.settings.edit')
+            ->with('status', 'Payment gateway & platform settings saved.');
     }
 }
