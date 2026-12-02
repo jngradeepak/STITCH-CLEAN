@@ -1,7 +1,9 @@
 <?php
 
 use App\Http\Controllers\InstallController;
+use App\Modules\OrdersPOS\Http\Controllers\Web\PublicOrderTrackingController;
 use App\Modules\Subscriptions\Models\Plan;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 
@@ -19,6 +21,18 @@ Route::get('/', function () {
         'plans' => $plans,
     ]);
 });
+
+Route::get('/track/{order}/{token}', [PublicOrderTrackingController::class, 'show'])
+    ->name('orders.public-track');
+
+Route::post('/locale', function (Request $request) {
+    $locale = $request->string('locale')->toString();
+    if (in_array($locale, ['en', 'hi'], true)) {
+        $request->session()->put('locale', $locale);
+    }
+
+    return back();
+})->name('locale.switch');
 
 Route::prefix('install')->name('install.')->group(function (): void {
     Route::get('/', [InstallController::class, 'requirements'])->name('requirements');

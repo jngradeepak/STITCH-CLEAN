@@ -54,16 +54,60 @@
                                     <td class="px-4 py-2.5 text-slate-600">{{ $service->turnaround_days }}d</td>
                                     <td class="px-4 py-2.5 text-right">
                                         @can('catalog.manage')
-                                            <form method="POST" action="{{ route('catalog.services.toggle', $service) }}">
-                                                @csrf
-                                                @method('PATCH')
-                                                <button type="submit" class="rounded-lg border border-slate-300 px-2.5 py-1 text-xs {{ $service->status === 'active' ? 'text-blue-700' : 'text-slate-500' }}">
-                                                    {{ ucfirst($service->status) }}
+                                            <div class="flex items-center justify-end gap-1.5">
+                                                <button type="button"
+                                                        onclick="toggleEditService({{ $service->id }})"
+                                                        class="rounded-lg border border-slate-300 px-2.5 py-1 text-xs text-slate-700 hover:bg-slate-100">
+                                                    Edit
                                                 </button>
-                                            </form>
+                                                <form method="POST" action="{{ route('catalog.services.toggle', $service) }}">
+                                                    @csrf
+                                                    @method('PATCH')
+                                                    <button type="submit" class="rounded-lg border border-slate-300 px-2.5 py-1 text-xs {{ $service->status === 'active' ? 'text-blue-700' : 'text-slate-500' }}">
+                                                        {{ ucfirst($service->status) }}
+                                                    </button>
+                                                </form>
+                                                <form method="POST" action="{{ route('catalog.services.destroy', $service) }}"
+                                                      onsubmit="return confirm('Delete service {{ $service->name }}?');">
+                                                    @csrf
+                                                    @method('DELETE')
+                                                    <button type="submit" class="rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs text-rose-700 hover:bg-rose-100">
+                                                        Delete
+                                                    </button>
+                                                </form>
+                                            </div>
                                         @endcan
                                     </td>
                                 </tr>
+                                @can('catalog.manage')
+                                    <tr id="edit-service-{{ $service->id }}" class="hidden bg-slate-50/80">
+                                        <td colspan="6" class="px-4 py-3">
+                                            <form method="POST" action="{{ route('catalog.services.update', $service) }}" class="grid gap-2 sm:grid-cols-6">
+                                                @csrf
+                                                @method('PUT')
+                                                <input type="hidden" name="category_id" value="{{ $category->id }}">
+                                                <input type="text" name="name" value="{{ $service->name }}" required
+                                                       class="sm:col-span-2 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900">
+                                                <input type="number" step="0.01" min="0" name="base_price" value="{{ $service->base_price }}" required
+                                                       placeholder="Base"
+                                                       class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-mono text-xs text-slate-900">
+                                                <input type="number" step="0.01" min="0" name="urgent_price" value="{{ $service->urgent_price }}" required
+                                                       placeholder="Urgent"
+                                                       class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-mono text-xs text-slate-900">
+                                                <input type="number" step="0.01" min="0" name="default_karigar_wage" value="{{ $service->default_karigar_wage }}" required
+                                                       placeholder="Wage"
+                                                       class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-mono text-xs text-slate-900">
+                                                <div class="flex gap-1.5">
+                                                    <input type="number" min="0" name="turnaround_days" value="{{ $service->turnaround_days }}" required
+                                                           class="w-16 rounded-lg border border-slate-300 bg-white px-2 py-1.5 font-mono text-xs text-slate-900">
+                                                    <button type="submit" class="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700">
+                                                        Save
+                                                    </button>
+                                                </div>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                @endcan
                             @empty
                                 <tr>
                                     <td colspan="6" class="px-4 py-4 text-center text-xs text-slate-500">No services in this category yet.</td>
@@ -155,4 +199,13 @@
             </div>
         @endcan
     </div>
+
+    <script>
+        function toggleEditService(id) {
+            const row = document.getElementById('edit-service-' + id);
+            if (row) {
+                row.classList.toggle('hidden');
+            }
+        }
+    </script>
 @endsection

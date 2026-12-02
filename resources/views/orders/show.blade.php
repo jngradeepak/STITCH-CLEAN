@@ -66,6 +66,21 @@
                     WhatsApp (Hinglish)
                 </a>
             @endif
+            <a href="{{ $order->trackingUrl() }}" target="_blank"
+               class="rounded-lg border border-slate-300 px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100">
+                Customer Track Link
+            </a>
+            @can('orders.delete')
+                <form method="POST" action="{{ route('orders.destroy', $order) }}"
+                      onsubmit="return confirm('Delete order {{ $order->order_number }}? This cannot be undone.');">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit"
+                            class="rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-100">
+                        Delete Order
+                    </button>
+                </form>
+            @endcan
         </div>
     </div>
 
@@ -103,8 +118,50 @@
                                 @endforeach
                             </div>
                         @endif
+
+                        @if ($item->photos->isNotEmpty())
+                            <div class="mt-3 border-t border-slate-100 pt-3">
+                                <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Garment &amp; Condition Photos</div>
+                                <div class="mt-2 flex flex-wrap gap-2.5">
+                                    @foreach ($item->photos as $photo)
+                                        <a href="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($photo->file_path) }}"
+                                           target="_blank"
+                                           class="group relative block overflow-hidden rounded-lg border border-slate-200 bg-slate-50">
+                                            <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($photo->file_path) }}"
+                                                 alt="{{ $photo->photo_type }}"
+                                                 class="h-16 w-16 object-cover transition group-hover:scale-105">
+                                            <span class="block bg-slate-900/75 px-1.5 py-0.5 text-center text-[10px] font-medium text-white">
+                                                {{ str_replace('_', ' ', ucfirst($photo->photo_type)) }}
+                                            </span>
+                                        </a>
+                                    @endforeach
+                                </div>
+                            </div>
+                        @endif
                     </div>
                 @endforeach
+            </div>
+
+            {{-- Status History --}}
+            <div class="rounded-2xl border border-slate-200 bg-white shadow-xs p-5">
+                <h2 class="text-base font-semibold text-slate-900">Status Timeline</h2>
+                <div class="mt-3 space-y-2 text-xs">
+                    @forelse ($order->statusLogs as $log)
+                        <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
+                            <div>
+                                <span class="font-semibold text-slate-900">{{ str_replace('_', ' ', ucfirst($log->to_status)) }}</span>
+                                @if ($log->notes)
+                                    <span class="ml-2 text-slate-600">• {{ $log->notes }}</span>
+                                @endif
+                            </div>
+                            <div class="text-slate-500">
+                                {{ $log->changedBy?->name ?? 'System' }} • {{ $log->created_at?->format('d M Y, h:i A') }}
+                            </div>
+                        </div>
+                    @empty
+                        <p class="text-xs text-slate-500">No status history recorded.</p>
+                    @endforelse
+                </div>
             </div>
 
             {{-- Payment History --}}

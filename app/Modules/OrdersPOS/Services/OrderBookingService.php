@@ -373,6 +373,41 @@ class OrderBookingService
         });
     }
 
+    public function delete(Order $order): void
+    {
+        DB::transaction(function () use ($order): void {
+            $lockedOrder = Order::query()->with('items')->lockForUpdate()->findOrFail($order->id);
+            $itemIds = $lockedOrder->items->pluck('id')->all();
+
+            if ($itemIds !== [] && KarigarAssignment::query()->whereIn('order_item_id', $itemIds)->exists()) {
+                throw ValidationException::withMessages([
+                    'order' => ['Cannot delete an order that already has karigar work assigned. Mark it Cancelled instead.'],
+                ]);
+            }
+
+            if ((float) $lockedOrder->paid_amount > 0) {
+                throw ValidationException::withMessages([
+                    'order' => ['Cannot delete an order with recorded payments. Mark it Cancelled instead.'],
+                ]);
+            }
+
+            $photoPaths = $itemIds !== []
+                ? OrderItemPhoto::query()->whereIn('order_item_id', $itemIds)->pluck('file_path')->all()
+                : [];
+
+            $customer = Customer::query()->find($lockedOrder->customer_id);
+            if ($customer && (int) $customer->total_orders > 0) {
+                $customer->decrement('total_orders');
+            }
+
+            $lockedOrder->delete();
+
+            if ($photoPaths !== []) {
+                $this->imageService->deleteMany($photoPaths);
+            }
+        });
+    }
+
     /**
      * @param  array<string, mixed>  $data
      */

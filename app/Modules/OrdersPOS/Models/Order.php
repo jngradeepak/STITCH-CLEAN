@@ -89,6 +89,21 @@ class Order extends Model
         return OrderStatus::tryFrom($this->status) ?? OrderStatus::BOOKED;
     }
 
+    public function trackingToken(): string
+    {
+        $payload = "{$this->company_id}:{$this->id}:{$this->order_number}";
+
+        return substr(hash_hmac('sha256', $payload, (string) config('app.key')), 0, 20);
+    }
+
+    public function trackingUrl(): string
+    {
+        return route('orders.public-track', [
+            'order' => $this->id,
+            'token' => $this->trackingToken(),
+        ]);
+    }
+
     public function scopeSearch(Builder $query, ?string $term): Builder
     {
         $term = trim((string) $term);

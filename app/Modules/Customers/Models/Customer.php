@@ -3,6 +3,7 @@
 namespace App\Modules\Customers\Models;
 
 use App\Modules\Measurements\Models\CustomerMeasurement;
+use App\Modules\OrdersPOS\Models\Order;
 use App\Support\Tenancy\Concerns\BelongsToCompany;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -34,6 +35,11 @@ class Customer extends Model
     public function measurements(): HasMany
     {
         return $this->hasMany(CustomerMeasurement::class);
+    }
+
+    public function orders(): HasMany
+    {
+        return $this->hasMany(Order::class)->latest('id');
     }
 
     public function scopeSearch(Builder $query, ?string $term): Builder

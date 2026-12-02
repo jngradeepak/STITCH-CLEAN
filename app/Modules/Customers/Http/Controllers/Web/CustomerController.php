@@ -7,6 +7,7 @@ use App\Modules\Customers\Http\Requests\StoreCustomerRequest;
 use App\Modules\Customers\Http\Requests\UpdateCustomerRequest;
 use App\Modules\Customers\Models\Customer;
 use App\Modules\Measurements\Models\MeasurementTemplate;
+use App\Support\Media\CompressedImageService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -86,7 +87,10 @@ class CustomerController extends Controller
     {
         abort_unless($request->user()?->can('customers.view'), 403);
 
-        $customer->load(['measurements.template']);
+        $customer->load([
+            'measurements.template',
+            'orders' => fn ($q) => $q->withCount('items')->latest('id')->limit(20),
+        ]);
         $templates = MeasurementTemplate::query()
             ->where('is_active', true)
             ->orderBy('garment_name')
@@ -113,5 +117,33 @@ class CustomerController extends Controller
 
         return redirect()->route('customers.show', $customer)
             ->with('status', 'Customer details updated.');
+    }
+
+    public function destroy(Request $request, Customer $customer, CompressedImageService $imageService): RedirectResponse
+    {
+        abort_unless($request->user()?->can('customers.manage'), 403);
+
+        if ($customer->orders()->exists()) {
+            return back()->withErrors([
+                'customer' => 'Cannot delete a customer with existing orders.',
+            ]);
+        }
+
+        $photoPaths = $customer->measurements()
+            ->pluck('reference_photos_json')
+            ->flatten()
+            ->filter()
+            ->values()
+            ->all();
+
+        $customerName = $customer->name;
+        $customer->delete();
+
+        if ($photoPaths !== []) {
+            $imageService->deleteMany($photoPaths);
+        }
+
+        return redirect()->route('customers.index')
+            ->with('status', "Customer {$customerName} deleted.");
     }
 }

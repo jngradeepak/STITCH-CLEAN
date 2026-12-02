@@ -30,16 +30,72 @@
             <div class="mt-2 text-3xl font-bold text-slate-900">{{ $activeOrdersCount }}</div>
         </div>
         <div class="rounded-2xl border border-slate-200 bg-white shadow-xs p-5">
+            <div class="text-xs font-medium uppercase tracking-wider text-slate-500">Today's Collection ({{ $company->currency }})</div>
+            <div class="mt-2 text-3xl font-bold text-emerald-700">{{ number_format((float) $todayCollection['total_collected'], 2) }}</div>
+            <div class="mt-1 text-xs text-slate-500">
+                Cash: <span class="font-mono">{{ number_format((float) $todayCollection['by_mode']['cash'], 2) }}</span> •
+                UPI: <span class="font-mono">{{ number_format((float) $todayCollection['by_mode']['upi'], 2) }}</span>
+            </div>
+        </div>
+        <div class="rounded-2xl border border-slate-200 bg-white shadow-xs p-5">
             <div class="text-xs font-medium uppercase tracking-wider text-slate-500">Pending Balance ({{ $company->currency }})</div>
             <div class="mt-2 text-3xl font-bold text-amber-700">{{ number_format($dueBalanceTotal, 2) }}</div>
         </div>
         <div class="rounded-2xl border border-slate-200 bg-white shadow-xs p-5">
-            <div class="text-xs font-medium uppercase tracking-wider text-slate-500">Customers</div>
-            <div class="mt-2 text-3xl font-bold text-slate-900">{{ $customerCount }}</div>
+            <div class="text-xs font-medium uppercase tracking-wider text-slate-500">Due Today / Overdue</div>
+            <div class="mt-2 text-3xl font-bold text-slate-900">
+                {{ $dueTodayCount }}
+                <span class="text-base font-semibold {{ $overdueCount > 0 ? 'text-rose-600' : 'text-slate-400' }}">/ {{ $overdueCount }} overdue</span>
+            </div>
+            <div class="mt-1 text-xs text-slate-500">{{ $customerCount }} customers • {{ $staffCount }} staff • {{ $branchCount }} branch(es)</div>
         </div>
-        <div class="rounded-2xl border border-slate-200 bg-white shadow-xs p-5">
-            <div class="text-xs font-medium uppercase tracking-wider text-slate-500">Staff &amp; Branches</div>
-            <div class="mt-2 text-3xl font-bold text-slate-900">{{ $staffCount }} <span class="text-base font-normal text-slate-500">/ {{ $branchCount }}</span></div>
+    </div>
+
+    <div class="mt-6 grid gap-6 lg:grid-cols-2">
+        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+            <div class="flex items-center justify-between">
+                <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-600">Due Today ({{ $dueTodayCount }})</h2>
+                @can('orders.view')
+                    <a href="{{ route('reports.index') }}" class="text-xs font-medium text-blue-600 hover:underline">Full Schedule</a>
+                @endcan
+            </div>
+            <div class="mt-3 space-y-2">
+                @forelse ($dueTodayOrders as $order)
+                    <div class="flex items-center justify-between rounded-lg border border-slate-100 bg-slate-50 px-3 py-2 text-xs">
+                        <div>
+                            <a href="{{ route('orders.show', $order) }}" class="font-mono font-bold text-blue-600 hover:underline">{{ $order->order_number }}</a>
+                            <span class="ml-2 font-medium text-slate-900">{{ $order->customer?->name }}</span>
+                        </div>
+                        <span class="rounded-full px-2 py-0.5 text-[11px] font-medium {{ $order->statusEnum()->badgeClasses() }}">
+                            {{ $order->statusEnum()->label() }}
+                        </span>
+                    </div>
+                @empty
+                    <p class="text-xs text-slate-500">No deliveries scheduled for today.</p>
+                @endforelse
+            </div>
+        </div>
+
+        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+            <div class="flex items-center justify-between">
+                <h2 class="text-sm font-semibold uppercase tracking-wider text-rose-700">Overdue Orders ({{ $overdueCount }})</h2>
+                @can('orders.view')
+                    <a href="{{ route('orders.index') }}" class="text-xs font-medium text-blue-600 hover:underline">View All</a>
+                @endcan
+            </div>
+            <div class="mt-3 space-y-2">
+                @forelse ($overdueOrders as $order)
+                    <div class="flex items-center justify-between rounded-lg border border-rose-100 bg-rose-50/50 px-3 py-2 text-xs">
+                        <div>
+                            <a href="{{ route('orders.show', $order) }}" class="font-mono font-bold text-blue-600 hover:underline">{{ $order->order_number }}</a>
+                            <span class="ml-2 font-medium text-slate-900">{{ $order->customer?->name }}</span>
+                        </div>
+                        <span class="font-mono text-rose-700">Due {{ $order->delivery_date?->format('d M') }}</span>
+                    </div>
+                @empty
+                    <p class="text-xs text-slate-500">No overdue orders. Great job!</p>
+                @endforelse
+            </div>
         </div>
     </div>
 

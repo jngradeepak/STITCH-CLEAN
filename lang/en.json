@@ -2,6 +2,7 @@
     "Dashboard": "Dashboard",
     "Counter POS": "Counter POS",
     "Orders": "Orders",
+    "Deliveries": "Deliveries",
     "Workshop": "Workshop",
     "Karigar Wages": "Karigar Wages",
     "Reports": "Reports",
@@ -14,5 +15,7 @@
     "Staff & Karigars": "Staff & Karigars",
     "Sign Out": "Sign Out",
     "Book Order (POS)": "Book Order (POS)",
-    "Save Changes": "Save Changes"
+    "Save Changes": "Save Changes",
+    "Active Shop": "Active Shop",
+    "Language": "Language"
 }

@@ -98,7 +98,8 @@ class ReportService
             ->whereHas('order', function ($q) use ($fromDate, $toDate, $branchId): void {
                 $q->whereNot('status', OrderStatus::CANCELLED->value)
                     ->when($branchId !== null && $branchId > 0, fn ($bq) => $bq->where('branch_id', $branchId))
-                    ->whereBetween('order_date', [$fromDate, $toDate]);
+                    ->whereDate('order_date', '>=', $fromDate)
+                    ->whereDate('order_date', '<=', $toDate);
             })
             ->get();
 

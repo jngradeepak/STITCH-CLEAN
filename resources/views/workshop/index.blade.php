@@ -18,9 +18,9 @@
     {{-- Fast Barcode Scan Stage Update --}}
     <div class="mt-6 rounded-2xl border border-slate-200 bg-white shadow-xs p-5">
         <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-600">Barcode / Tag Stage Update</h2>
-        <form method="POST" action="{{ route('workshop.scan-stage') }}" class="mt-3 flex flex-wrap gap-3">
+        <form id="scan-stage-form" method="POST" action="{{ route('workshop.scan-stage') }}" class="mt-3 flex flex-wrap gap-3">
             @csrf
-            <input type="text" name="code" placeholder="Scan tag code (e.g. ORD-1001-1/2)" required
+            <input id="scan-code-input" type="text" name="code" placeholder="Scan tag code (e.g. ORD-1001-1/2)" required
                    class="w-full max-w-xs rounded-lg border border-slate-300 bg-white px-3.5 py-2 font-mono text-sm text-slate-900">
             <select name="status" class="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900">
                 @foreach ($statuses as $status)
@@ -30,7 +30,20 @@
             <button type="submit" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-xs hover:bg-blue-700">
                 Update Stage
             </button>
+            <button type="button" id="toggle-camera-scan"
+                    class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:border-blue-500">
+                Scan via Camera
+            </button>
         </form>
+        <div id="camera-scanner-box" class="mt-4 hidden rounded-xl border border-blue-200 bg-slate-950 p-3">
+            <div class="flex items-center justify-between text-xs text-slate-200">
+                <span id="camera-scan-status">Starting camera...</span>
+                <button type="button" id="stop-camera-scan" class="rounded bg-slate-800 px-2.5 py-1 text-xs text-white hover:bg-slate-700">
+                    Close Camera
+                </button>
+            </div>
+            <video id="camera-scan-video" class="mt-2 max-h-64 w-full rounded-lg bg-black object-cover" playsinline muted></video>
+        </div>
     </div>
 
     <div class="mt-8 grid gap-8 lg:grid-cols-3">
@@ -114,4 +127,81 @@
             @endforelse
         </div>
     </div>
+
+    <script>
+        (function () {
+            const toggleBtn = document.getElementById('toggle-camera-scan');
+            const stopBtn = document.getElementById('stop-camera-scan');
+            const box = document.getElementById('camera-scanner-box');
+            const video = document.getElementById('camera-scan-video');
+            const statusEl = document.getElementById('camera-scan-status');
+            const codeInput = document.getElementById('scan-code-input');
+            let stream = null;
+            let rafId = null;
+
+            function stopCamera() {
+                if (rafId) {
+                    cancelAnimationFrame(rafId);
+                    rafId = null;
+                }
+                if (stream) {
+                    stream.getTracks().forEach((t) => t.stop());
+                    stream = null;
+                }
+                box.classList.add('hidden');
+            }
+
+            async function startCamera() {
+                box.classList.remove('hidden');
+
+                if (!('BarcodeDetector' in window)) {
+                    statusEl.textContent = 'Camera BarcodeDetector is not supported in this browser. Use a USB barcode scanner or enter the tag code manually.';
+                    return;
+                }
+
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                    statusEl.textContent = 'Camera access requires HTTPS or localhost.';
+                    return;
+                }
+
+                try {
+                    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+                    video.srcObject = stream;
+                    await video.play();
+                    statusEl.textContent = 'Point camera at garment barcode or QR tag...';
+
+                    const detector = new BarcodeDetector({ formats: ['code_128', 'qr_code', 'ean_13'] });
+
+                    const tick = async () => {
+                        if (!stream) return;
+                        try {
+                            const codes = await detector.detect(video);
+                            if (codes.length > 0 && codes[0].rawValue) {
+                                codeInput.value = codes[0].rawValue.trim();
+                                stopCamera();
+                                codeInput.focus();
+                                return;
+                            }
+                        } catch (e) {
+                            // Ignore transient frame decode errors
+                        }
+                        rafId = requestAnimationFrame(tick);
+                    };
+
+                    rafId = requestAnimationFrame(tick);
+                } catch (err) {
+                    statusEl.textContent = 'Unable to open camera: ' + (err.message || 'Permission denied');
+                }
+            }
+
+            toggleBtn.addEventListener('click', () => {
+                if (stream) {
+                    stopCamera();
+                } else {
+                    startCamera();
+                }
+            });
+            stopBtn.addEventListener('click', stopCamera);
+        })();
+    </script>
 @endsection

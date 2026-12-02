@@ -34,7 +34,7 @@
             </div>
         @elseif ($currentCompany)
             <div class="mt-4 rounded-xl border border-blue-700/70 bg-blue-950/45 p-3">
-                <div class="text-[11px] uppercase tracking-wider text-blue-200/80">Active Shop</div>
+                <div class="text-[11px] uppercase tracking-wider text-blue-200/80">{{ __('Active Shop') }}</div>
                 <div class="mt-0.5 font-semibold text-white">{{ $currentCompany->name }}</div>
                 <div class="mt-1 text-xs text-sky-300">{{ $currentCompany->currency }} • {{ strtoupper($currentCompany->tax_mode) }}</div>
             </div>
@@ -69,76 +69,82 @@
             @else
                 <a href="{{ route('dashboard') }}"
                    class="block rounded-lg px-3 py-2 transition {{ request()->routeIs('dashboard') ? 'bg-white text-blue-900 font-semibold shadow-sm' : 'text-blue-100 hover:bg-blue-800/80 hover:text-white' }}">
-                    Dashboard
+                    {{ __('Dashboard') }}
                 </a>
             @if ($user?->can('orders.create'))
                 <a href="{{ route('pos.create') }}"
                    class="block rounded-lg px-3 py-2 transition {{ request()->routeIs('pos.*') ? 'bg-white text-blue-900 font-semibold shadow-sm' : 'text-blue-100 hover:bg-blue-800/80 hover:text-white' }}">
-                    Counter POS
+                    {{ __('Counter POS') }}
                 </a>
             @endif
             @if ($user?->can('orders.view'))
                 <a href="{{ route('orders.index') }}"
                    class="block rounded-lg px-3 py-2 transition {{ request()->routeIs('orders.*') ? 'bg-white text-blue-900 font-semibold shadow-sm' : 'text-blue-100 hover:bg-blue-800/80 hover:text-white' }}">
-                    Orders
+                    {{ __('Orders') }}
+                </a>
+            @endif
+            @if ($user?->can('delivery.manage'))
+                <a href="{{ route('deliveries.index') }}"
+                   class="block rounded-lg px-3 py-2 transition {{ request()->routeIs('deliveries.*') ? 'bg-white text-blue-900 font-semibold shadow-sm' : 'text-blue-100 hover:bg-blue-800/80 hover:text-white' }}">
+                    {{ __('Deliveries') }}
                 </a>
             @endif
             @if ($user?->can('workshop.view'))
                 <a href="{{ route('workshop.index') }}"
                    class="block rounded-lg px-3 py-2 transition {{ request()->routeIs('workshop.index') ? 'bg-white text-blue-900 font-semibold shadow-sm' : 'text-blue-100 hover:bg-blue-800/80 hover:text-white' }}">
-                    Workshop
+                    {{ __('Workshop') }}
                 </a>
             @endif
             @if ($user?->can('wages.manage'))
                 <a href="{{ route('workshop.wages') }}"
                    class="block rounded-lg px-3 py-2 transition {{ request()->routeIs('workshop.wages') ? 'bg-white text-blue-900 font-semibold shadow-sm' : 'text-blue-100 hover:bg-blue-800/80 hover:text-white' }}">
-                    Karigar Wages
+                    {{ __('Karigar Wages') }}
                 </a>
             @endif
             @if ($user?->can('reports.view'))
                 <a href="{{ route('reports.index') }}"
                    class="block rounded-lg px-3 py-2 transition {{ request()->routeIs('reports.*') ? 'bg-white text-blue-900 font-semibold shadow-sm' : 'text-blue-100 hover:bg-blue-800/80 hover:text-white' }}">
-                    Reports
+                    {{ __('Reports') }}
                 </a>
             @endif
             @if ($user?->can('customers.view'))
                 <a href="{{ route('customers.index') }}"
                    class="block rounded-lg px-3 py-2 transition {{ request()->routeIs('customers.*') ? 'bg-white text-blue-900 font-semibold shadow-sm' : 'text-blue-100 hover:bg-blue-800/80 hover:text-white' }}">
-                    Customers
+                    {{ __('Customers') }}
                 </a>
             @endif
             @if ($user?->can('measurements.manage'))
                 <a href="{{ route('measurements.templates.index') }}"
                    class="block rounded-lg px-3 py-2 transition {{ request()->routeIs('measurements.*') ? 'bg-white text-blue-900 font-semibold shadow-sm' : 'text-blue-100 hover:bg-blue-800/80 hover:text-white' }}">
-                    Measurement Templates
+                    {{ __('Measurement Templates') }}
                 </a>
             @endif
             @if ($user?->can('catalog.manage'))
                 <a href="{{ route('catalog.index') }}"
                    class="block rounded-lg px-3 py-2 transition {{ request()->routeIs('catalog.*') ? 'bg-white text-blue-900 font-semibold shadow-sm' : 'text-blue-100 hover:bg-blue-800/80 hover:text-white' }}">
-                    Service Catalog
+                    {{ __('Service Catalog') }}
                 </a>
             @endif
             @if ($user?->can('shop.manage'))
                 <a href="{{ route('billing.index') }}"
                    class="block rounded-lg px-3 py-2 transition {{ request()->routeIs('billing.*') ? 'bg-white text-blue-900 font-semibold shadow-sm' : 'text-blue-100 hover:bg-blue-800/80 hover:text-white' }}">
-                    Billing &amp; Plan
+                    {{ __('Billing & Plan') }}
                 </a>
                 <a href="{{ route('tenant.shop.edit') }}"
                    class="block rounded-lg px-3 py-2 transition {{ request()->routeIs('tenant.shop.*') ? 'bg-white text-blue-900 font-semibold shadow-sm' : 'text-blue-100 hover:bg-blue-800/80 hover:text-white' }}">
-                    Shop Settings
+                    {{ __('Shop Settings') }}
                 </a>
             @endif
             @if ($user?->can('branches.manage'))
                 <a href="{{ route('tenant.branches.index') }}"
                    class="block rounded-lg px-3 py-2 transition {{ request()->routeIs('tenant.branches.*') ? 'bg-white text-blue-900 font-semibold shadow-sm' : 'text-blue-100 hover:bg-blue-800/80 hover:text-white' }}">
-                    Branches
+                    {{ __('Branches') }}
                 </a>
             @endif
             @if ($user?->can('staff.manage'))
                 <a href="{{ route('tenant.staff.index') }}"
                    class="block rounded-lg px-3 py-2 transition {{ request()->routeIs('tenant.staff.*') ? 'bg-white text-blue-900 font-semibold shadow-sm' : 'text-blue-100 hover:bg-blue-800/80 hover:text-white' }}">
-                    Staff &amp; Karigars
+                    {{ __('Staff & Karigars') }}
                 </a>
             @endif
             @endif
@@ -146,12 +152,31 @@
 
         <div class="mt-auto pt-8">
             <div class="border-t border-blue-800 pt-4 text-xs text-blue-200">
+                <div class="mb-3 flex items-center justify-between gap-2">
+                    <span class="text-[11px] uppercase tracking-wider text-blue-200/80">{{ __('Language') }}</span>
+                    <div class="flex gap-1">
+                        <form method="POST" action="{{ route('locale.switch') }}">
+                            @csrf
+                            <input type="hidden" name="locale" value="en">
+                            <button type="submit" class="rounded px-2 py-0.5 text-[11px] font-semibold {{ app()->getLocale() === 'en' ? 'bg-white text-blue-900' : 'bg-blue-950/40 text-blue-100 hover:bg-blue-800' }}">
+                                EN
+                            </button>
+                        </form>
+                        <form method="POST" action="{{ route('locale.switch') }}">
+                            @csrf
+                            <input type="hidden" name="locale" value="hi">
+                            <button type="submit" class="rounded px-2 py-0.5 text-[11px] font-semibold {{ app()->getLocale() === 'hi' ? 'bg-white text-blue-900' : 'bg-blue-950/40 text-blue-100 hover:bg-blue-800' }}">
+                                हिं
+                            </button>
+                        </form>
+                    </div>
+                </div>
                 <div class="font-semibold text-white">{{ $user?->name }}</div>
                 <div class="truncate text-blue-200/80">{{ $user?->email }}</div>
                 <form method="POST" action="{{ route('logout') }}" class="mt-3">
                     @csrf
                     <button type="submit" class="w-full rounded-lg border border-blue-700 bg-blue-950/35 px-3 py-1.5 text-left text-xs font-medium text-blue-100 transition hover:bg-blue-800 hover:text-white">
-                        Sign Out
+                        {{ __('Sign Out') }}
                     </button>
                 </form>
             </div>

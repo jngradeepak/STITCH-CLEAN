@@ -21,11 +21,27 @@
             @endif
         </div>
 
-        @can('customers.manage')
-            <a href="{{ route('customers.edit', $customer) }}" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100">
-                Edit Customer
-            </a>
-        @endcan
+        <div class="flex flex-wrap gap-2">
+            @can('orders.create')
+                <a href="{{ route('pos.create', ['customer_id' => $customer->id]) }}"
+                   class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-xs hover:bg-blue-700">
+                    + Book Order
+                </a>
+            @endcan
+            @can('customers.manage')
+                <a href="{{ route('customers.edit', $customer) }}" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100">
+                    Edit Customer
+                </a>
+                <form method="POST" action="{{ route('customers.destroy', $customer) }}"
+                      onsubmit="return confirm('Delete customer {{ $customer->name }}?');">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="rounded-lg border border-rose-200 bg-rose-50 px-4 py-2 text-sm font-semibold text-rose-700 hover:bg-rose-100">
+                        Delete
+                    </button>
+                </form>
+            @endcan
+        </div>
     </div>
 
     <div class="mt-8 grid gap-8 lg:grid-cols-3">
@@ -84,6 +100,53 @@
                     No measurements recorded yet for this customer. Use the form on the right to add the first measurement profile.
                 </div>
             @endforelse
+
+            {{-- Repeat Order History --}}
+            <div class="pt-4">
+                <h2 class="text-lg font-semibold text-slate-900">Order History ({{ $customer->orders->count() }})</h2>
+                <div class="mt-3 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+                    <table class="w-full text-left text-sm">
+                        <thead class="border-b border-slate-200 bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
+                            <tr>
+                                <th class="px-4 py-2.5">Order</th>
+                                <th class="px-4 py-2.5">Date</th>
+                                <th class="px-4 py-2.5">Delivery</th>
+                                <th class="px-4 py-2.5">Status</th>
+                                <th class="px-4 py-2.5 text-right">Total</th>
+                                <th class="px-4 py-2.5 text-right">Due</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-200">
+                            @forelse ($customer->orders as $order)
+                                @php $orderStatus = $order->statusEnum(); @endphp
+                                <tr class="hover:bg-slate-50/70">
+                                    <td class="px-4 py-2.5">
+                                        <a href="{{ route('orders.show', $order) }}" class="font-mono font-semibold text-blue-600 hover:underline">
+                                            {{ $order->order_number }}
+                                        </a>
+                                        <span class="ml-1 text-xs text-slate-400">({{ $order->items_count }})</span>
+                                    </td>
+                                    <td class="px-4 py-2.5 text-xs text-slate-600">{{ $order->order_date?->format('d M Y') }}</td>
+                                    <td class="px-4 py-2.5 text-xs text-slate-600">{{ $order->delivery_date?->format('d M Y') ?? '-' }}</td>
+                                    <td class="px-4 py-2.5">
+                                        <span class="rounded-full px-2 py-0.5 text-[11px] font-medium {{ $orderStatus->badgeClasses() }}">
+                                            {{ $orderStatus->label() }}
+                                        </span>
+                                    </td>
+                                    <td class="px-4 py-2.5 text-right font-mono text-slate-900">{{ number_format((float) $order->total_amount, 2) }}</td>
+                                    <td class="px-4 py-2.5 text-right font-mono {{ (float) $order->balance_amount > 0 ? 'font-semibold text-amber-700' : 'text-slate-500' }}">
+                                        {{ number_format((float) $order->balance_amount, 2) }}
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="6" class="px-4 py-6 text-center text-xs text-slate-500">No orders placed by this customer yet.</td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </div>
         </div>
 
         @can('measurements.manage')

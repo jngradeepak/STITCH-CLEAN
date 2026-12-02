@@ -159,6 +159,17 @@ class OrderController extends Controller
             ->with('status', 'Order status updated.');
     }
 
+    public function destroy(Request $request, Order $order, OrderBookingService $bookingService): RedirectResponse
+    {
+        abort_unless($request->user()?->can('orders.delete'), 403);
+
+        $orderNumber = $order->order_number;
+        $bookingService->delete($order);
+
+        return redirect()->route('orders.index')
+            ->with('status', "Order {$orderNumber} deleted.");
+    }
+
     /**
      * @return array<string, mixed>
      */

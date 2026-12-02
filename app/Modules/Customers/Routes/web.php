@@ -11,4 +11,5 @@ Route::middleware(['auth', 'tenant'])->prefix('customers')->name('customers.')->
     Route::get('/{customer}', [CustomerController::class, 'show'])->name('show');
     Route::get('/{customer}/edit', [CustomerController::class, 'edit'])->name('edit');
     Route::put('/{customer}', [CustomerController::class, 'update'])->name('update');
+    Route::delete('/{customer}', [CustomerController::class, 'destroy'])->name('destroy');
 });

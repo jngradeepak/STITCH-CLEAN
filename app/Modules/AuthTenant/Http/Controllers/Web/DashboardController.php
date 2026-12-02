@@ -9,12 +9,13 @@ use App\Modules\AuthTenant\Models\CompanyUser;
 use App\Modules\Customers\Models\Customer;
 use App\Modules\OrdersPOS\Enums\OrderStatus;
 use App\Modules\OrdersPOS\Models\Order;
+use App\Modules\Reports\Services\ReportService;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
-    public function index(TenantContext $tenantContext): View
+    public function index(TenantContext $tenantContext, ReportService $reportService): View
     {
         $company = Company::query()
             ->with(['activeSubscription.plan'])
@@ -23,6 +24,10 @@ class DashboardController extends Controller
         $activeBranch = $tenantContext->branchId()
             ? Branch::query()->find($tenantContext->branchId())
             : Branch::query()->where('is_default', true)->first();
+
+        $today = now()->toDateString();
+        $todayCollection = $reportService->dailyCollection($today, $today);
+        $schedule = $reportService->deliverySchedule($today);
 
         return view('dashboard.index', [
             'company' => $company,
@@ -36,6 +41,11 @@ class DashboardController extends Controller
             'dueBalanceTotal' => (float) Order::query()
                 ->whereNot('status', OrderStatus::CANCELLED->value)
                 ->sum('balance_amount'),
+            'todayCollection' => $todayCollection,
+            'dueTodayOrders' => $schedule['due_today']->take(6),
+            'dueTodayCount' => $schedule['due_today']->count(),
+            'overdueOrders' => $schedule['overdue']->take(6),
+            'overdueCount' => $schedule['overdue']->count(),
         ]);
     }
 }

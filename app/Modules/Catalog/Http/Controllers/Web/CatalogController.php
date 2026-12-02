@@ -8,6 +8,7 @@ use App\Modules\Catalog\Http\Requests\StoreServiceRequest;
 use App\Modules\Catalog\Models\Service;
 use App\Modules\Catalog\Models\ServiceCategory;
 use App\Modules\Catalog\Services\DefaultCatalogSeederService;
+use App\Modules\OrdersPOS\Models\OrderItem;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -52,6 +53,31 @@ class CatalogController extends Controller
 
         return redirect()->route('catalog.index')
             ->with('status', 'Service added to catalog.');
+    }
+
+    public function updateService(StoreServiceRequest $request, Service $service): RedirectResponse
+    {
+        $service->update($request->validated());
+
+        return redirect()->route('catalog.index')
+            ->with('status', "Service {$service->name} updated.");
+    }
+
+    public function destroyService(Request $request, Service $service): RedirectResponse
+    {
+        abort_unless($request->user()?->can('catalog.manage'), 403);
+
+        if (OrderItem::query()->where('service_id', $service->id)->exists()) {
+            return back()->withErrors([
+                'service' => 'Cannot delete a service used in existing orders. Mark it Inactive instead.',
+            ]);
+        }
+
+        $serviceName = $service->name;
+        $service->delete();
+
+        return redirect()->route('catalog.index')
+            ->with('status', "Service {$serviceName} deleted.");
     }
 
     public function toggleService(Request $request, Service $service): RedirectResponse

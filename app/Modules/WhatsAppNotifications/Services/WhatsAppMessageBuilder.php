@@ -38,6 +38,7 @@ class WhatsAppMessageBuilder
                 .($itemsSummary !== '' ? "Items: {$itemsSummary}\n" : '')
                 ."Total: {$currency} {$total} | Balance Due: {$currency} {$balance}\n"
                 ."Delivery Date: {$delivery}\n"
+                ."Track Order: {$order->trackingUrl()}\n"
                 ."Dhanyavaad - {$company->name}"
             );
         }
@@ -54,7 +55,8 @@ class WhatsAppMessageBuilder
             "{$headline}\n"
             .($itemsSummary !== '' ? "Items: {$itemsSummary}\n" : '')
             ."Total: {$currency} {$total} | Balance Due: {$currency} {$balance}\n"
-            ."Delivery Date: {$delivery}"
+            ."Delivery Date: {$delivery}\n"
+            ."Track Order: {$order->trackingUrl()}"
         );
     }
 
