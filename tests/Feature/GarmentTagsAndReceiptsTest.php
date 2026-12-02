@@ -110,7 +110,7 @@ class GarmentTagsAndReceiptsTest extends TestCase
         ], $shopA['user']->id);
 
         $this->get('/tags/scan?code=ORD-1001-1/1')
-            ->assertRedirect("/orders/{$order->id}");
+            ->assertNotFound();
 
         Sanctum::actingAs($shopA['user']);
         $this->getJson('/api/v1/tags/lookup?code=ORD-1001-1/1')

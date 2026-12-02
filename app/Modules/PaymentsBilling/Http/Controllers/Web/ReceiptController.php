@@ -31,7 +31,7 @@ class ReceiptController extends Controller
             'company' => $company,
             'width' => $width,
             'barcodeSvg' => $tagGenerator->barcodeSvg($order->order_number, 1.5, 34),
-            'qrSvg' => $tagGenerator->qrSvg(route('tags.scan', ['code' => $order->order_number]), 76),
+            'qrSvg' => $tagGenerator->qrSvg(route('orders.show', $order), 76),
         ]);
     }
 

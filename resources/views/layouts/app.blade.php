@@ -40,13 +40,6 @@
             </div>
         @endif
 
-        @if (! $isSuperAdmin && ($user?->can('orders.view') || $user?->can('workshop.view')))
-            <form method="GET" action="{{ route('tags.scan') }}" class="mt-4">
-                <input type="text" name="code" placeholder="Scan Tag / Order #..."
-                       class="w-full rounded-lg border border-blue-700 bg-blue-950/50 px-3 py-1.5 font-mono text-xs text-white placeholder-blue-200/70 focus:border-white focus:outline-none">
-            </form>
-        @endif
-
         <nav class="mt-6 space-y-1 text-sm">
             @if ($isSuperAdmin)
                 <a href="{{ route('admin.dashboard') }}"

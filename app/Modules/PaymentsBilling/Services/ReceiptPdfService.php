@@ -22,7 +22,7 @@ class ReceiptPdfService
         $order->loadMissing(['customer', 'branch', 'items', 'payments']);
 
         $format = in_array($format, ['58mm', '80mm', 'a5', 'a4'], true) ? $format : 'a4';
-        $scanUrl = route('tags.scan', ['code' => $order->order_number]);
+        $scanUrl = route('orders.show', $order);
 
         $pdf = Pdf::loadView('receipts.invoice-pdf', [
             'order' => $order,
