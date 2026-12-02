@@ -49,7 +49,9 @@ class ReportController extends Controller
 
         $fromDate = $request->string('from', now()->toDateString())->toString();
         $toDate = $request->string('to', now()->toDateString())->toString();
-        $collection = $reportService->dailyCollection($fromDate, $toDate);
+        $branchId = $request->integer('branch_id');
+        $resolvedBranch = $branchId > 0 ? $branchId : null;
+        $collection = $reportService->dailyCollection($fromDate, $toDate, $resolvedBranch);
 
         return Excel::download(
             new DailySalesExport($collection['payments']),

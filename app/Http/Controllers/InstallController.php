@@ -123,6 +123,8 @@ class InstallController extends Controller
             'APP_ENV' => 'production',
             'APP_DEBUG' => 'false',
             'APP_DEPLOYMENT_MODE' => $validated['deployment_mode'],
+            'SESSION_DRIVER' => 'file',
+            'CACHE_STORE' => 'file',
             'DB_CONNECTION' => $validated['db_connection'],
             'DB_HOST' => $validated['db_host'] ?? '127.0.0.1',
             'DB_PORT' => (string) ($validated['db_port'] ?? '3306'),
@@ -133,6 +135,12 @@ class InstallController extends Controller
 
         if (empty(config('app.key'))) {
             Artisan::call('key:generate', ['--force' => true]);
+        }
+
+        try {
+            Artisan::call('config:clear');
+        } catch (\Throwable) {
+            // Safe fallback on hosts without writable bootstrap/cache.
         }
 
         return redirect()->route('install.setup')
@@ -160,25 +168,39 @@ class InstallController extends Controller
             'load_demo_data' => ['nullable', 'boolean'],
         ]);
 
-        DB::purge();
-        Artisan::call('migrate', ['--force' => true]);
+        try {
+            DB::purge();
+            Artisan::call('migrate', ['--force' => true]);
 
-        if ($request->boolean('load_demo_data')) {
-            Artisan::call('db:seed', ['--class' => DemoDataSeeder::class, '--force' => true]);
-        } else {
-            Artisan::call('db:seed', ['--class' => StitchCleanSeeder::class, '--force' => true]);
+            if ($request->boolean('load_demo_data')) {
+                Artisan::call('db:seed', ['--class' => DemoDataSeeder::class, '--force' => true]);
+            } else {
+                Artisan::call('db:seed', ['--class' => StitchCleanSeeder::class, '--force' => true]);
+            }
+
+            User::query()->updateOrCreate(
+                ['email' => $validated['admin_email']],
+                [
+                    'name' => $validated['admin_name'],
+                    'phone' => $validated['admin_phone'],
+                    'password' => $validated['admin_password'],
+                    'role_type' => UserRole::SUPER_ADMIN->value,
+                    'status' => 'active',
+                ]
+            );
+        } catch (\Throwable $e) {
+            return back()->withInput()->withErrors([
+                'install' => 'Installation failed while migrating or seeding database: '.$e->getMessage(),
+            ]);
         }
 
-        User::query()->updateOrCreate(
-            ['email' => $validated['admin_email']],
-            [
-                'name' => $validated['admin_name'],
-                'phone' => $validated['admin_phone'],
-                'password' => $validated['admin_password'],
-                'role_type' => UserRole::SUPER_ADMIN->value,
-                'status' => 'active',
-            ]
-        );
+        if (empty(config('app.key'))) {
+            try {
+                Artisan::call('key:generate', ['--force' => true]);
+            } catch (\Throwable) {
+                // Keep existing runtime key if .env is read-only.
+            }
+        }
 
         if (! file_exists(public_path('storage'))) {
             try {

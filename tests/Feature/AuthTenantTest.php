@@ -8,7 +8,9 @@ use App\Modules\AuthTenant\Models\Company;
 use App\Modules\AuthTenant\Models\CompanyUser;
 use App\Modules\AuthTenant\Services\ShopOnboardingService;
 use Database\Seeders\StitchCleanSeeder;
+use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -175,5 +177,49 @@ class AuthTenantTest extends TestCase
         Sanctum::actingAs($counter);
 
         $this->getJson('/api/v1/tenant/staff')->assertForbidden();
+    }
+
+    public function test_user_can_request_and_reset_password(): void
+    {
+        Notification::fake();
+
+        $setup = app(ShopOnboardingService::class)->registerShop([
+            'owner_name' => 'Reset Owner',
+            'shop_name' => 'Reset Tailors',
+            'email' => 'reset@tailors.in',
+            'phone' => '9876511122',
+            'password' => 'OldPassword123',
+        ]);
+
+        $this->get('/forgot-password')->assertOk()->assertSee('Reset your password');
+
+        $this->post('/forgot-password', [
+            'email' => 'reset@tailors.in',
+        ])->assertSessionHas('status');
+
+        $resetToken = null;
+        Notification::assertSentTo($setup['user'], ResetPassword::class, function (ResetPassword $notification) use (&$resetToken): bool {
+            $resetToken = $notification->token;
+
+            return true;
+        });
+
+        $this->assertNotNull($resetToken);
+
+        $this->get("/reset-password/{$resetToken}?email=reset@tailors.in")
+            ->assertOk()
+            ->assertSee('Choose a new password');
+
+        $this->post('/reset-password', [
+            'token' => $resetToken,
+            'email' => 'reset@tailors.in',
+            'password' => 'NewPassword123',
+            'password_confirmation' => 'NewPassword123',
+        ])->assertRedirect('/login')->assertSessionHas('status');
+
+        $this->post('/login', [
+            'login' => 'reset@tailors.in',
+            'password' => 'NewPassword123',
+        ])->assertRedirect('/dashboard');
     }
 }

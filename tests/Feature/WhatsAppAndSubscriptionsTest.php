@@ -200,5 +200,53 @@ class WhatsAppAndSubscriptionsTest extends TestCase
         $this->call('POST', '/api/v1/webhooks/stripe', [], [], [], [
             'CONTENT_TYPE' => 'application/json',
         ], json_encode(['data' => ['object' => ['id' => 'cs_123', 'metadata' => ['company_id' => $shop['company']->id, 'plan_slug' => 'growth-monthly']]]]))->assertUnauthorized();
+
+        // Stripe webhook ignores unpaid/non-completed events and deduplicates via payment_intent.
+        config(['stitch_clean.gateways.stripe.webhook_secret' => 'whsec_test_123']);
+        $timestamp = time();
+
+        $expiredPayload = json_encode([
+            'type' => 'checkout.session.expired',
+            'data' => [
+                'object' => [
+                    'id' => 'cs_exp_1',
+                    'payment_status' => 'unpaid',
+                    'metadata' => ['company_id' => $shop['company']->id, 'plan_slug' => 'multi-branch-pro-monthly'],
+                ],
+            ],
+        ]);
+        $expiredSig = hash_hmac('sha256', $timestamp.'.'.$expiredPayload, 'whsec_test_123');
+        $this->call('POST', '/api/v1/webhooks/stripe', [], [], [], [
+            'CONTENT_TYPE' => 'application/json',
+            'HTTP_STRIPE_SIGNATURE' => "t={$timestamp},v1={$expiredSig}",
+        ], $expiredPayload)->assertOk()->assertJsonPath('ignored', true);
+
+        $this->assertDatabaseMissing('saas_payments', ['transaction_id' => 'cs_exp_1']);
+
+        $paidPayload = json_encode([
+            'type' => 'checkout.session.completed',
+            'data' => [
+                'object' => [
+                    'id' => 'cs_paid_1',
+                    'payment_intent' => 'pi_dedup_1',
+                    'payment_status' => 'paid',
+                    'metadata' => ['company_id' => $shop['company']->id, 'plan_slug' => 'multi-branch-pro-monthly'],
+                ],
+            ],
+        ]);
+        $paidSig = hash_hmac('sha256', $timestamp.'.'.$paidPayload, 'whsec_test_123');
+
+        $this->call('POST', '/api/v1/webhooks/stripe', [], [], [], [
+            'CONTENT_TYPE' => 'application/json',
+            'HTTP_STRIPE_SIGNATURE' => "t={$timestamp},v1={$paidSig}",
+        ], $paidPayload)->assertOk();
+
+        $this->call('POST', '/api/v1/webhooks/stripe', [], [], [], [
+            'CONTENT_TYPE' => 'application/json',
+            'HTTP_STRIPE_SIGNATURE' => "t={$timestamp},v1={$paidSig}",
+        ], $paidPayload)->assertOk();
+
+        $this->assertDatabaseCount('saas_payments', 2);
+        $this->assertDatabaseHas('saas_payments', ['transaction_id' => 'pi_dedup_1', 'gateway' => 'stripe']);
     }
 }

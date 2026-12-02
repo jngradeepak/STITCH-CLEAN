@@ -3,6 +3,7 @@
 use App\Modules\AuthTenant\Http\Controllers\Web\AuthController;
 use App\Modules\AuthTenant\Http\Controllers\Web\BranchController;
 use App\Modules\AuthTenant\Http\Controllers\Web\DashboardController;
+use App\Modules\AuthTenant\Http\Controllers\Web\PasswordResetController;
 use App\Modules\AuthTenant\Http\Controllers\Web\ShopSettingsController;
 use App\Modules\AuthTenant\Http\Controllers\Web\StaffController;
 use App\Modules\AuthTenant\Http\Controllers\Web\SuperAdminController;
@@ -14,6 +15,11 @@ Route::middleware('guest')->group(function (): void {
 
     Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
     Route::post('/register', [AuthController::class, 'register'])->name('register.store');
+
+    Route::get('/forgot-password', [PasswordResetController::class, 'showForgotForm'])->name('password.request');
+    Route::post('/forgot-password', [PasswordResetController::class, 'sendResetLink'])->name('password.email');
+    Route::get('/reset-password/{token}', [PasswordResetController::class, 'showResetForm'])->name('password.reset');
+    Route::post('/reset-password', [PasswordResetController::class, 'resetPassword'])->name('password.update');
 });
 
 Route::middleware('auth')->group(function (): void {

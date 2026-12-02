@@ -6,6 +6,12 @@
     <h1 class="text-xl font-semibold text-slate-900">Sign in to your shop</h1>
     <p class="mt-1 text-sm text-slate-500">Use your email or registered mobile number.</p>
 
+    @if (session('status'))
+        <div class="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-700">
+            {{ session('status') }}
+        </div>
+    @endif
+
     @if ($errors->any())
         <div class="mt-4 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
             {{ $errors->first() }}
@@ -27,10 +33,13 @@
                    class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-500 focus:border-blue-600 focus:outline-none">
         </div>
 
-        <label class="flex items-center gap-2 text-sm text-slate-600">
-            <input type="checkbox" name="remember" value="1" class="rounded border-slate-300 bg-white text-blue-600">
-            Keep me signed in
-        </label>
+        <div class="flex items-center justify-between text-sm">
+            <label class="flex items-center gap-2 text-slate-600">
+                <input type="checkbox" name="remember" value="1" class="rounded border-slate-300 bg-white text-blue-600">
+                Keep me signed in
+            </label>
+            <a href="{{ route('password.request') }}" class="font-medium text-blue-600 hover:underline">Forgot password?</a>
+        </div>
 
         <button type="submit"
                 class="w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-blue-700">

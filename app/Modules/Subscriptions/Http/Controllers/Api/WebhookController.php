@@ -17,6 +17,16 @@ class WebhookController extends Controller
             return response()->json(['message' => 'Invalid Razorpay signature.'], 401);
         }
 
+        $event = $request->input('event');
+        if ($event !== null && ! in_array($event, ['payment.captured', 'order.paid'], true)) {
+            return response()->json(['received' => true, 'ignored' => true]);
+        }
+
+        $paymentStatus = $request->input('payload.payment.entity.status');
+        if ($paymentStatus !== null && $paymentStatus !== 'captured') {
+            return response()->json(['received' => true, 'ignored' => true]);
+        }
+
         $notes = $request->input('payload.payment.entity.notes', []);
         $companyId = $notes['company_id'] ?? null;
         $planSlug = $notes['plan_slug'] ?? null;
@@ -40,10 +50,20 @@ class WebhookController extends Controller
             return response()->json(['message' => 'Invalid Stripe signature.'], 401);
         }
 
+        $eventType = $request->input('type');
+        if ($eventType !== null && ! in_array($eventType, ['checkout.session.completed', 'checkout.session.async_payment_succeeded'], true)) {
+            return response()->json(['received' => true, 'ignored' => true]);
+        }
+
+        $paymentStatus = $request->input('data.object.payment_status');
+        if ($paymentStatus !== null && $paymentStatus !== 'paid') {
+            return response()->json(['received' => true, 'ignored' => true]);
+        }
+
         $metadata = $request->input('data.object.metadata', []);
         $companyId = $metadata['company_id'] ?? null;
         $planSlug = $metadata['plan_slug'] ?? null;
-        $txId = $request->input('data.object.id');
+        $txId = $request->input('data.object.payment_intent') ?: $request->input('data.object.id');
 
         if ($companyId && $planSlug) {
             $company = Company::query()->find($companyId);
