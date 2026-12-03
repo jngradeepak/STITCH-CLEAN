@@ -68,6 +68,12 @@ class PendingMvpFeaturesTest extends TestCase
         $photoPath = $order->items->first()->photos->first()->file_path;
         Storage::disk('public')->assertExists($photoPath);
 
+        $this->get('/orders')
+            ->assertOk()
+            ->assertSee($order->order_number)
+            ->assertSee(route('orders.destroy', $order), false)
+            ->assertSeeInOrder(['Open', 'Delete']);
+
         $this->get("/orders/{$order->id}")
             ->assertOk()
             ->assertSee($photoPath)
@@ -96,6 +102,9 @@ class PendingMvpFeaturesTest extends TestCase
         ]);
 
         $this->actingAs($staff->user);
+        $this->get('/orders')
+            ->assertOk()
+            ->assertDontSee('name="_method" value="DELETE"', false);
         $this->delete("/orders/{$order->id}")->assertForbidden();
 
         $this->actingAs($shop['user']);

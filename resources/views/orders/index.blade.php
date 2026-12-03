@@ -92,6 +92,17 @@
                                 <a href="{{ route('orders.show', $order) }}" class="rounded-lg border border-slate-300 px-3 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100">
                                     Open
                                 </a>
+                                @can('orders.delete')
+                                    <form method="POST" action="{{ route('orders.destroy', $order) }}" class="inline-block"
+                                          onsubmit="return confirm('Delete order {{ addslashes($order->order_number) }}? This cannot be undone.');">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit"
+                                                class="rounded-lg border border-rose-200 bg-rose-50 px-3 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-100">
+                                            Delete
+                                        </button>
+                                    </form>
+                                @endcan
                             </div>
                         </td>
                     </tr>
