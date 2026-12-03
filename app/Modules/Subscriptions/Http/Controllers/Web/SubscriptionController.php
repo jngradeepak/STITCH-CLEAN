@@ -7,6 +7,7 @@ use App\Modules\AuthTenant\Models\Company;
 use App\Modules\Subscriptions\Models\Plan;
 use App\Modules\Subscriptions\Models\SaasPayment;
 use App\Modules\Subscriptions\Services\SubscriptionService;
+use App\Support\Pagination\PaginatorHelper;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -26,6 +27,8 @@ class SubscriptionController extends Controller
             ->with('activeSubscription.plan')
             ->findOrFail($tenantContext->companyId());
 
+        $perPage = PaginatorHelper::resolvePerPage($request, 10);
+
         return view('billing.index', [
             'company' => $company,
             'plans' => Plan::query()->where('is_active', true)->orderBy('price_inr')->get(),
@@ -33,12 +36,13 @@ class SubscriptionController extends Controller
             'monthlyOrderCount' => $subscriptionService->monthlyOrderCount($company),
             'razorpayConfigured' => ! empty(config('stitch_clean.gateways.razorpay.key')) && ! empty(config('stitch_clean.gateways.razorpay.secret')),
             'stripeConfigured' => ! empty(config('stitch_clean.gateways.stripe.secret')),
+            'perPage' => $perPage,
             'payments' => SaasPayment::query()
                 ->where('company_id', $company->id)
                 ->with('subscription.plan')
                 ->latest('id')
-                ->limit(10)
-                ->get(),
+                ->paginate($perPage)
+                ->withQueryString(),
         ]);
     }
 

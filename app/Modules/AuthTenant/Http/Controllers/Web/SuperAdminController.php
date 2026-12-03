@@ -10,6 +10,7 @@ use App\Modules\Subscriptions\Models\Plan;
 use App\Modules\Subscriptions\Models\SaasPayment;
 use App\Modules\Subscriptions\Models\Subscription;
 use App\Modules\Subscriptions\Services\SubscriptionService;
+use App\Support\Pagination\PaginatorHelper;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
@@ -66,6 +67,7 @@ class SuperAdminController extends Controller
     {
         $search = trim($request->string('q')->toString());
         $statusFilter = $request->string('status')->toString();
+        $perPage = PaginatorHelper::resolvePerPage($request);
 
         $companies = Company::query()
             ->with('activeSubscription.plan')
@@ -79,7 +81,7 @@ class SuperAdminController extends Controller
             })
             ->when($statusFilter !== '', fn ($q) => $q->where('status', $statusFilter))
             ->latest('id')
-            ->paginate(20)
+            ->paginate($perPage)
             ->withQueryString();
 
         return view('admin.tenants', [
@@ -87,6 +89,7 @@ class SuperAdminController extends Controller
             'plans' => Plan::query()->where('is_active', true)->orderBy('price_inr')->get(),
             'search' => $search,
             'statusFilter' => $statusFilter,
+            'perPage' => $perPage,
         ]);
     }
 
@@ -172,13 +175,17 @@ class SuperAdminController extends Controller
         return back()->with('status', "{$plan->name} is now ".($plan->is_active ? 'active' : 'inactive').'.');
     }
 
-    public function payments(): View
+    public function payments(Request $request): View
     {
+        $perPage = PaginatorHelper::resolvePerPage($request, 25, 'per_page', [10, 20, 25, 50, 100]);
+
         return view('admin.payments', [
+            'perPage' => $perPage,
             'payments' => SaasPayment::query()
                 ->with(['company', 'subscription.plan'])
                 ->latest('id')
-                ->paginate(25),
+                ->paginate($perPage)
+                ->withQueryString(),
         ]);
     }
 

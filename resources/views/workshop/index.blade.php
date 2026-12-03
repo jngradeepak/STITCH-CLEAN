@@ -51,6 +51,14 @@
         <div class="space-y-4 lg:col-span-2">
             <h2 class="text-lg font-semibold text-slate-900">Active Garment Queue</h2>
             @forelse ($pendingItems as $item)
+                @php
+                    $canAssign = auth()->user()?->can('wages.manage') || auth()->user()?->can('orders.update_status');
+                    $canAdvance = auth()->user()?->can('workshop.update') || auth()->user()?->can('orders.update_status');
+                    $activeJob = $item->assignments->firstWhere('status', '!=', 'completed');
+                    $completedJobs = $item->assignments->where('status', 'completed');
+                    $needsPrimaryAssign = $activeJob === null
+                        && ($completedJobs->isEmpty() || $item->status === \App\Modules\OrdersPOS\Enums\OrderStatus::REWORK->value);
+                @endphp
                 <div class="rounded-2xl border border-slate-200 bg-white shadow-xs p-4">
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <div>
@@ -63,31 +71,48 @@
                         </div>
                     </div>
 
-                    @if (auth()->user()?->can('wages.manage') || auth()->user()?->can('orders.update_status'))
-                        <form method="POST" action="{{ route('workshop.items.assign', $item) }}" class="mt-3 flex flex-wrap items-center gap-2">
-                            @csrf
-                            <select name="karigar_id" required class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900">
-                                <option value="">Select Karigar / Worker...</option>
-                                @foreach ($workers as $worker)
-                                    <option value="{{ $worker->user_id }}">{{ $worker->user?->name }} ({{ str_replace('_', ' ', $worker->role_name) }})</option>
-                                @endforeach
-                            </select>
-                            <select name="stage" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900">
-                                <option value="cutting">Cutting</option>
-                                <option value="stitching" selected>Stitching</option>
-                                <option value="washing">Washing / Dry Clean</option>
-                                <option value="stain_treatment">Stain Treatment</option>
-                                <option value="ironing">Steam Ironing</option>
-                                <option value="finishing">Finishing</option>
-                            </select>
-                            <input type="number" step="0.01" min="0" name="wage_amount"
-                                   value="{{ $item->service?->default_karigar_wage ? (float) $item->service->default_karigar_wage * $item->quantity : '' }}"
-                                   placeholder="Wage"
-                                   class="w-24 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-mono text-xs text-slate-900">
-                            <button type="submit" class="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100">
-                                Assign Job
-                            </button>
-                        </form>
+                    @if ($item->assignments->isNotEmpty())
+                        <div class="mt-2.5 flex flex-wrap gap-1.5">
+                            @foreach ($item->assignments as $job)
+                                <span class="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium {{ $job->status === 'completed' ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/20' : 'bg-amber-50 text-amber-700 ring-1 ring-amber-600/20' }}">
+                                    {{ $job->karigar?->name ?? 'Worker' }} • {{ ucfirst(str_replace('_', ' ', $job->stage)) }} ({{ ucfirst($job->status) }})
+                                </span>
+                            @endforeach
+                        </div>
+                    @endif
+
+                    @if ($needsPrimaryAssign && $canAssign)
+                        @include('workshop._assign_form', ['item' => $item, 'workers' => $workers, 'defaultStage' => 'stitching'])
+                    @elseif ($activeJob !== null)
+                        <div class="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50/60 px-3 py-2 text-xs text-amber-800">
+                            <span>Assigned to <strong>{{ $activeJob->karigar?->name }}</strong> for {{ ucfirst(str_replace('_', ' ', $activeJob->stage)) }}.</span>
+                            @if ($canAssign)
+                                <details class="w-full sm:w-auto">
+                                    <summary class="cursor-pointer font-medium text-blue-700 hover:underline">Assign another stage</summary>
+                                    @include('workshop._assign_form', ['item' => $item, 'workers' => $workers, 'defaultStage' => 'finishing'])
+                                </details>
+                            @endif
+                        </div>
+                    @elseif ($completedJobs->isNotEmpty())
+                        <div class="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50/60 px-3 py-2 text-xs text-emerald-800">
+                            <span>Karigar work completed. Ready for finishing / delivery check.</span>
+                            @if ($canAdvance)
+                                <form method="POST" action="{{ route('workshop.scan-stage') }}">
+                                    @csrf
+                                    <input type="hidden" name="code" value="{{ $item->item_tag_code }}">
+                                    <input type="hidden" name="status" value="{{ \App\Modules\OrdersPOS\Enums\OrderStatus::READY_FOR_DELIVERY->value }}">
+                                    <button type="submit" class="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700">
+                                        Mark Ready for Delivery
+                                    </button>
+                                </form>
+                            @endif
+                        </div>
+                        @if ($canAssign)
+                            <details class="mt-2">
+                                <summary class="cursor-pointer text-xs font-medium text-slate-500 hover:text-blue-600">Assign next stage (Ironing / Finishing / Rework)</summary>
+                                @include('workshop._assign_form', ['item' => $item, 'workers' => $workers, 'defaultStage' => 'ironing'])
+                            </details>
+                        @endif
                     @endif
                 </div>
             @empty
@@ -97,22 +122,22 @@
             @endforelse
         </div>
 
-        {{-- Assigned Jobs --}}
-        <div class="space-y-4">
-            <h2 class="text-lg font-semibold text-slate-900">Assigned Jobs</h2>
-            @forelse ($assignments as $assignment)
-                <div class="rounded-2xl border border-slate-200 bg-white shadow-xs p-4 text-sm">
-                    <div class="flex items-center justify-between">
-                        <span class="font-mono text-xs text-blue-600">{{ $assignment->orderItem?->item_tag_code }}</span>
-                        <span class="rounded-full px-2 py-0.5 text-xs {{ $assignment->status === 'completed' ? 'bg-blue-50 text-blue-700' : 'bg-amber-50 text-amber-700' }}">
-                            {{ ucfirst($assignment->status) }}
-                        </span>
-                    </div>
-                    <div class="mt-1 font-medium text-slate-900">{{ $assignment->orderItem?->garment_name }}</div>
-                    <div class="mt-0.5 text-xs text-slate-500">
-                        Worker: {{ $assignment->karigar?->name }} • {{ ucfirst(str_replace('_', ' ', $assignment->stage)) }} • Wage: <span class="font-mono text-slate-700">{{ number_format((float) $assignment->wage_amount, 2) }}</span>
-                    </div>
-                    @if ($assignment->status !== 'completed')
+        {{-- Assigned & Completed Jobs --}}
+        <div class="space-y-6">
+            <div class="space-y-3">
+                <h2 class="text-lg font-semibold text-slate-900">In-Progress Jobs ({{ $activeAssignments->count() }})</h2>
+                @forelse ($activeAssignments as $assignment)
+                    <div class="rounded-2xl border border-slate-200 bg-white shadow-xs p-4 text-sm">
+                        <div class="flex items-center justify-between">
+                            <span class="font-mono text-xs text-blue-600">{{ $assignment->orderItem?->item_tag_code }}</span>
+                            <span class="rounded-full bg-amber-50 px-2 py-0.5 text-xs text-amber-700">
+                                {{ ucfirst($assignment->status) }}
+                            </span>
+                        </div>
+                        <div class="mt-1 font-medium text-slate-900">{{ $assignment->orderItem?->garment_name }}</div>
+                        <div class="mt-0.5 text-xs text-slate-500">
+                            Worker: {{ $assignment->karigar?->name }} • {{ ucfirst(str_replace('_', ' ', $assignment->stage)) }} • Wage: <span class="font-mono text-slate-700">{{ number_format((float) $assignment->wage_amount, 2) }}</span>
+                        </div>
                         <form method="POST" action="{{ route('workshop.assignments.complete', $assignment) }}" class="mt-3">
                             @csrf
                             @method('PATCH')
@@ -120,11 +145,36 @@
                                 Mark Completed
                             </button>
                         </form>
-                    @endif
-                </div>
-            @empty
-                <p class="text-sm text-slate-500">No assignments yet.</p>
-            @endforelse
+                    </div>
+                @empty
+                    <p class="text-sm text-slate-500">No pending karigar jobs right now.</p>
+                @endforelse
+            </div>
+
+            <div class="space-y-3">
+                <h2 class="text-lg font-semibold text-slate-900">Completed Jobs ({{ $completedAssignments->count() }})</h2>
+                @forelse ($completedAssignments as $assignment)
+                    <div class="rounded-2xl border border-emerald-200/70 bg-white shadow-xs p-4 text-sm">
+                        <div class="flex items-center justify-between">
+                            <span class="font-mono text-xs text-blue-600">{{ $assignment->orderItem?->item_tag_code }}</span>
+                            <span class="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700">
+                                Completed
+                            </span>
+                        </div>
+                        <div class="mt-1 font-medium text-slate-900">{{ $assignment->orderItem?->garment_name }}</div>
+                        <div class="mt-0.5 text-xs text-slate-500">
+                            Worker: {{ $assignment->karigar?->name }} • {{ ucfirst(str_replace('_', ' ', $assignment->stage)) }} • Wage: <span class="font-mono text-slate-700">{{ number_format((float) $assignment->wage_amount, 2) }}</span>
+                        </div>
+                        @if ($assignment->completed_at)
+                            <div class="mt-1 text-[11px] text-slate-400">
+                                Done {{ $assignment->completed_at->format('d M, h:i A') }}
+                            </div>
+                        @endif
+                    </div>
+                @empty
+                    <p class="text-sm text-slate-500">No completed jobs yet.</p>
+                @endforelse
+            </div>
         </div>
     </div>
 

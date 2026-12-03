@@ -17,6 +17,7 @@ use App\Modules\OrdersPOS\Services\OrderBookingService;
 use App\Modules\OrdersPOS\Services\OrderStatusAndPaymentService;
 use App\Modules\WhatsAppNotifications\Enums\NotificationEvent;
 use App\Modules\WhatsAppNotifications\Services\WhatsAppMessageBuilder;
+use App\Support\Pagination\PaginatorHelper;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -31,6 +32,7 @@ class OrderController extends Controller
         $search = $request->string('q')->toString();
         $statusFilter = $request->string('status')->toString();
         $branchId = $request->integer('branch_id');
+        $perPage = PaginatorHelper::resolvePerPage($request);
 
         $orders = Order::query()
             ->with(['customer', 'items', 'branch'])
@@ -38,7 +40,7 @@ class OrderController extends Controller
             ->when($statusFilter !== '', fn ($q) => $q->where('status', $statusFilter))
             ->when($branchId > 0, fn ($q) => $q->where('branch_id', $branchId))
             ->latest('id')
-            ->paginate(20)
+            ->paginate($perPage)
             ->withQueryString();
 
         return view('orders.index', [
@@ -46,6 +48,7 @@ class OrderController extends Controller
             'search' => $search,
             'statusFilter' => $statusFilter,
             'branchId' => $branchId,
+            'perPage' => $perPage,
             'branches' => Branch::query()->where('status', 'active')->orderByDesc('is_default')->orderBy('name')->get(),
             'statuses' => OrderStatus::cases(),
         ]);

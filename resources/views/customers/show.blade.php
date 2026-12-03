@@ -103,7 +103,7 @@
 
             {{-- Repeat Order History --}}
             <div class="pt-4">
-                <h2 class="text-lg font-semibold text-slate-900">Order History ({{ $customer->orders->count() }})</h2>
+                <h2 class="text-lg font-semibold text-slate-900">Order History ({{ $customerOrders->total() }})</h2>
                 <div class="mt-3 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
                     <table class="w-full text-left text-sm">
                         <thead class="border-b border-slate-200 bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
@@ -117,7 +117,7 @@
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-200">
-                            @forelse ($customer->orders as $order)
+                            @forelse ($customerOrders as $order)
                                 @php $orderStatus = $order->statusEnum(); @endphp
                                 <tr class="hover:bg-slate-50/70">
                                     <td class="px-4 py-2.5">
@@ -146,6 +146,7 @@
                         </tbody>
                     </table>
                 </div>
+                @include('partials.pagination', ['paginator' => $customerOrders, 'label' => 'orders', 'perPage' => $perPage])
             </div>
         </div>
 

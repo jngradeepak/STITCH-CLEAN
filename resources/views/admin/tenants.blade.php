@@ -11,6 +11,7 @@
     </div>
 
     <form method="GET" action="{{ route('admin.tenants.index') }}" class="mt-6 flex flex-wrap gap-3">
+        <input type="hidden" name="per_page" value="{{ $perPage }}">
         <input type="text" name="q" value="{{ $search }}" placeholder="Search shop name, slug, or phone..."
                class="w-full max-w-sm rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm text-slate-900 placeholder-slate-500 focus:border-blue-600 focus:outline-none">
         <select name="status" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900">
@@ -94,5 +95,5 @@
         </table>
     </div>
 
-    <div class="mt-6">{{ $companies->links() }}</div>
+    @include('partials.pagination', ['paginator' => $companies, 'label' => 'shops', 'perPage' => $perPage])
 @endsection

@@ -43,5 +43,5 @@
         </table>
     </div>
 
-    <div class="mt-6">{{ $payments->links() }}</div>
+    @include('partials.pagination', ['paginator' => $payments, 'label' => 'payments', 'perPage' => $perPage, 'perPageOptions' => [10, 20, 25, 50, 100]])
 @endsection

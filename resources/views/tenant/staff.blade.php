@@ -51,6 +51,7 @@
                     </tbody>
                 </table>
             </div>
+            @include('partials.pagination', ['paginator' => $memberships, 'label' => 'staff members', 'perPage' => $perPage])
         </div>
 
         <div class="rounded-2xl border border-slate-200 bg-white shadow-xs p-6">

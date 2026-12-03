@@ -13,6 +13,7 @@ use App\Modules\WorkshopKarigar\Http\Requests\ScanStageUpdateRequest;
 use App\Modules\WorkshopKarigar\Models\KarigarAssignment;
 use App\Modules\WorkshopKarigar\Models\KarigarPayout;
 use App\Modules\WorkshopKarigar\Services\WorkshopService;
+use App\Support\Pagination\PaginatorHelper;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -28,7 +29,11 @@ class WorkshopController extends Controller
 
         $pendingItems = OrderItem::query()
             ->with(['order.customer', 'service', 'assignments.karigar'])
-            ->whereNotIn('status', [OrderStatus::DELIVERED->value, OrderStatus::CANCELLED->value])
+            ->whereNotIn('status', [
+                OrderStatus::READY_FOR_DELIVERY->value,
+                OrderStatus::DELIVERED->value,
+                OrderStatus::CANCELLED->value,
+            ])
             ->when(
                 $isKarigarOnly,
                 fn ($q) => $q->whereHas('assignments', fn ($aq) => $aq->where('karigar_id', $user->id))
@@ -37,11 +42,21 @@ class WorkshopController extends Controller
             ->limit(50)
             ->get();
 
-        $assignments = KarigarAssignment::query()
+        $activeAssignments = KarigarAssignment::query()
             ->with(['orderItem.order', 'karigar'])
+            ->where('status', '!=', 'completed')
             ->when($isKarigarOnly, fn ($q) => $q->where('karigar_id', $user->id))
             ->latest('id')
             ->limit(40)
+            ->get();
+
+        $completedAssignments = KarigarAssignment::query()
+            ->with(['orderItem.order', 'karigar'])
+            ->where('status', 'completed')
+            ->when($isKarigarOnly, fn ($q) => $q->where('karigar_id', $user->id))
+            ->latest('completed_at')
+            ->latest('id')
+            ->limit(20)
             ->get();
 
         $workers = CompanyUser::query()
@@ -51,7 +66,8 @@ class WorkshopController extends Controller
 
         return view('workshop.index', [
             'pendingItems' => $pendingItems,
-            'assignments' => $assignments,
+            'activeAssignments' => $activeAssignments,
+            'completedAssignments' => $completedAssignments,
             'workers' => $workers,
             'statuses' => OrderStatus::cases(),
         ]);
@@ -98,8 +114,13 @@ class WorkshopController extends Controller
     {
         abort_unless($request->user()?->can('wages.manage'), 403);
 
+        $perPage = PaginatorHelper::resolvePerPage($request);
+        $allWorkers = $workshopService->karigarLedgerSummary();
+
         return view('workshop.wages', [
-            'ledger' => $workshopService->karigarLedgerSummary(),
+            'ledger' => PaginatorHelper::paginateCollection($allWorkers, $perPage, $request),
+            'allWorkers' => $allWorkers,
+            'perPage' => $perPage,
             'recentPayouts' => KarigarPayout::query()->with('karigar')->latest('id')->limit(20)->get(),
         ]);
     }

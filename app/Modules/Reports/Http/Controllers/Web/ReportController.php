@@ -9,6 +9,7 @@ use App\Modules\Reports\Exports\DailySalesExport;
 use App\Modules\Reports\Exports\KarigarLedgerExport;
 use App\Modules\Reports\Services\ReportService;
 use App\Modules\WorkshopKarigar\Services\WorkshopService;
+use App\Support\Pagination\PaginatorHelper;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -29,6 +30,7 @@ class ReportController extends Controller
         $toDate = $request->string('to', now()->toDateString())->toString();
         $branchId = $request->integer('branch_id');
         $resolvedBranch = $branchId > 0 ? $branchId : null;
+        $perPage = PaginatorHelper::resolvePerPage($request);
 
         return view('reports.index', [
             'company' => Company::query()->findOrFail($tenantContext->companyId()),
@@ -36,10 +38,11 @@ class ReportController extends Controller
             'branchId' => $branchId,
             'fromDate' => $fromDate,
             'toDate' => $toDate,
+            'perPage' => $perPage,
             'collection' => $reportService->dailyCollection($fromDate, $toDate, $resolvedBranch),
             'schedule' => $reportService->deliverySchedule(null, $resolvedBranch),
             'serviceRevenue' => $reportService->serviceWiseRevenue($fromDate, $toDate, $resolvedBranch),
-            'karigarLedger' => $workshopService->karigarLedgerSummary(),
+            'karigarLedger' => PaginatorHelper::paginateCollection($workshopService->karigarLedgerSummary(), $perPage, $request),
         ]);
     }
 

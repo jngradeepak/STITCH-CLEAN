@@ -9,6 +9,7 @@ use App\Modules\Catalog\Models\Service;
 use App\Modules\Catalog\Models\ServiceCategory;
 use App\Modules\Catalog\Services\DefaultCatalogSeederService;
 use App\Modules\OrdersPOS\Models\OrderItem;
+use App\Support\Pagination\PaginatorHelper;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -20,14 +21,24 @@ class CatalogController extends Controller
     {
         abort_unless($request->user()?->can('catalog.manage') || $request->user()?->can('orders.create'), 403);
 
+        $perPage = PaginatorHelper::resolvePerPage($request, 10);
+
         $categories = ServiceCategory::query()
             ->with(['services' => fn ($q) => $q->orderBy('name')])
+            ->orderBy('sort_order')
+            ->orderBy('name')
+            ->paginate($perPage)
+            ->withQueryString();
+
+        $allCategories = ServiceCategory::query()
             ->orderBy('sort_order')
             ->orderBy('name')
             ->get();
 
         return view('catalog.index', [
             'categories' => $categories,
+            'allCategories' => $allCategories,
+            'perPage' => $perPage,
         ]);
     }
 

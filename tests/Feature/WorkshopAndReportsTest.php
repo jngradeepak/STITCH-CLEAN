@@ -143,4 +143,76 @@ class WorkshopAndReportsTest extends TestCase
             ->assertOk()
             ->assertJsonCount(0, 'items');
     }
+
+    public function test_workshop_board_hides_completed_and_ready_items_from_primary_assign_queue(): void
+    {
+        $shop = app(ShopOnboardingService::class)->registerShop([
+            'owner_name' => 'Owner',
+            'shop_name' => 'Royal Stitch',
+            'email' => 'owner@royalstitch.in',
+            'phone' => '9876543211',
+            'password' => 'Password123',
+        ]);
+
+        $karigar = app(StaffManagementService::class)->addStaffMember($shop['company']->id, [
+            'name' => 'Master Salim',
+            'email' => 'salim@royalstitch.in',
+            'phone' => '9876501112',
+            'password' => 'Password123',
+            'role_name' => UserRole::MASTER_KARIGAR->value,
+            'wage_type' => 'piece_rate',
+        ]);
+
+        $shirtService = Service::withoutGlobalScopes()
+            ->where('company_id', $shop['company']->id)
+            ->where('name', 'Shirt Stitching')
+            ->firstOrFail();
+
+        $order = app(OrderBookingService::class)->book([
+            'customer_name' => 'Sunita Devi',
+            'customer_phone' => '9812340001',
+            'delivery_date' => now()->toDateString(),
+            'advance_amount' => 100,
+            'payment_mode' => 'cash',
+            'items' => [
+                ['service_id' => $shirtService->id, 'quantity' => 1],
+            ],
+        ], $shop['user']->id);
+
+        $item = $order->items->firstOrFail();
+
+        $this->actingAs($shop['user']);
+        $this->post("/workshop/items/{$item->id}/assign", [
+            'karigar_id' => $karigar->user_id,
+            'stage' => 'stitching',
+        ])->assertRedirect();
+
+        $assignment = KarigarAssignment::withoutGlobalScopes()->firstOrFail();
+
+        $this->get('/workshop')
+            ->assertOk()
+            ->assertSee('In-Progress Jobs (1)')
+            ->assertSee('Completed Jobs (0)')
+            ->assertSee('Assigned to');
+
+        $this->actingAs($karigar->user);
+        $this->patch("/workshop/assignments/{$assignment->id}/complete")->assertRedirect();
+
+        $this->actingAs($shop['user']);
+        $this->get('/workshop')
+            ->assertOk()
+            ->assertSee('In-Progress Jobs (0)')
+            ->assertSee('Completed Jobs (1)')
+            ->assertSee('Karigar work completed')
+            ->assertSee('Mark Ready for Delivery');
+
+        $this->post('/workshop/scan-stage', [
+            'code' => $item->item_tag_code,
+            'status' => OrderStatus::READY_FOR_DELIVERY->value,
+        ])->assertRedirect();
+
+        $this->get('/workshop')
+            ->assertOk()
+            ->assertSee('No active garments in workshop queue.');
+    }
 }

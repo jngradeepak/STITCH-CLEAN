@@ -24,7 +24,7 @@
             <label for="login" class="block text-sm font-medium text-slate-600">Email or Mobile Number</label>
             <input id="login" name="login" type="text" value="{{ old('login') }}" required autofocus
                    class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-500 focus:border-blue-600 focus:outline-none"
-                   placeholder="owner@shop.com or 9876543210">
+                   placeholder="">
         </div>
 
         <div>

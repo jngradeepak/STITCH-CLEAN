@@ -22,6 +22,7 @@
     </div>
 
     <form method="GET" action="{{ route('reports.index') }}" class="mt-6 flex flex-wrap items-end gap-3">
+        <input type="hidden" name="per_page" value="{{ $perPage }}">
         <div>
             <label for="from" class="block text-xs text-slate-500">From Date</label>
             <input id="from" name="from" type="date" value="{{ $fromDate }}" class="mt-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900">
@@ -143,4 +144,5 @@
             </tbody>
         </table>
     </div>
+    @include('partials.pagination', ['paginator' => $karigarLedger, 'label' => 'workers', 'perPage' => $perPage])
 @endsection

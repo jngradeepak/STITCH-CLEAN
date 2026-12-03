@@ -86,7 +86,7 @@
         @endforeach
     </div>
 
-    @if ($payments->isNotEmpty())
+    @if ($payments->total() > 0)
         <div class="mt-8 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
             <div class="border-b border-slate-200 bg-blue-50/50 px-5 py-3">
                 <h2 class="text-base font-semibold text-slate-900">Subscription Payment History</h2>
@@ -114,6 +114,7 @@
                 </tbody>
             </table>
         </div>
+        @include('partials.pagination', ['paginator' => $payments, 'label' => 'payments', 'perPage' => $perPage])
     @endif
 
     @if (! $isSelfHosted && $razorpayConfigured)

@@ -121,6 +121,7 @@
                     No categories yet. Load default services or create a category on the right.
                 </div>
             @endforelse
+            @include('partials.pagination', ['paginator' => $categories, 'label' => 'categories', 'perPage' => $perPage])
         </div>
 
         @can('catalog.manage')
@@ -133,7 +134,7 @@
                             <label for="category_id" class="block text-sm font-medium text-slate-600">Category</label>
                             <select id="category_id" name="category_id" required
                                     class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900">
-                                @foreach ($categories as $category)
+                                @foreach ($allCategories as $category)
                                     <option value="{{ $category->id }}">{{ $category->name }}</option>
                                 @endforeach
                             </select>

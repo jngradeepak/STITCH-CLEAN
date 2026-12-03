@@ -8,6 +8,7 @@ use App\Modules\Customers\Http\Requests\UpdateCustomerRequest;
 use App\Modules\Customers\Models\Customer;
 use App\Modules\Measurements\Models\MeasurementTemplate;
 use App\Support\Media\CompressedImageService;
+use App\Support\Pagination\PaginatorHelper;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -54,17 +55,19 @@ class CustomerController extends Controller
         abort_unless($request->user()?->can('customers.view'), 403);
 
         $search = $request->string('q')->toString();
+        $perPage = PaginatorHelper::resolvePerPage($request);
 
         $customers = Customer::query()
             ->withCount('measurements')
             ->search($search)
-            ->latest()
-            ->paginate(20)
+            ->latest('id')
+            ->paginate($perPage)
             ->withQueryString();
 
         return view('customers.index', [
             'customers' => $customers,
             'search' => $search,
+            'perPage' => $perPage,
         ]);
     }
 
@@ -87,10 +90,12 @@ class CustomerController extends Controller
     {
         abort_unless($request->user()?->can('customers.view'), 403);
 
-        $customer->load([
-            'measurements.template',
-            'orders' => fn ($q) => $q->withCount('items')->latest('id')->limit(20),
-        ]);
+        $perPage = PaginatorHelper::resolvePerPage($request, 10);
+        $customer->load(['measurements.template']);
+        $customerOrders = $customer->orders()
+            ->withCount('items')
+            ->paginate($perPage, ['*'], 'orders_page')
+            ->withQueryString();
         $templates = MeasurementTemplate::query()
             ->where('is_active', true)
             ->orderBy('garment_name')
@@ -98,7 +103,9 @@ class CustomerController extends Controller
 
         return view('customers.show', [
             'customer' => $customer,
+            'customerOrders' => $customerOrders,
             'templates' => $templates,
+            'perPage' => $perPage,
         ]);
     }
 
@@ -114,6 +121,11 @@ class CustomerController extends Controller
     public function update(UpdateCustomerRequest $request, Customer $customer): RedirectResponse
     {
         $customer->update($request->validated());
+
+        if ($request->input('_modal') === 'edit-customer') {
+            return redirect()->route('customers.index')
+                ->with('status', 'Customer details updated.');
+        }
 
         return redirect()->route('customers.show', $customer)
             ->with('status', 'Customer details updated.');

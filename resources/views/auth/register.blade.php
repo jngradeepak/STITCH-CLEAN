@@ -34,8 +34,7 @@
         <div>
             <label for="shop_name" class="block text-sm font-medium text-slate-600">Shop / Boutique Name</label>
             <input id="shop_name" name="shop_name" type="text" value="{{ old('shop_name') }}" required
-                   class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none"
-                   placeholder="Royal Tailors & Dry Cleaners">
+                   class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none">
         </div>
 
         <div class="grid gap-4 sm:grid-cols-2">
@@ -57,8 +56,7 @@
         <div>
             <label for="address" class="block text-sm font-medium text-slate-600">Shop Address (Optional)</label>
             <input id="address" name="address" type="text" value="{{ old('address') }}"
-                   class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none"
-                   placeholder="Main Bazaar, Sirsa, Haryana">
+                   class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none">
         </div>
 
         <div class="grid gap-4 sm:grid-cols-2">

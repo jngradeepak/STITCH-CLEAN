@@ -74,7 +74,38 @@ class CustomersMeasurementsTest extends TestCase
         $this->get('/customers?q=9812312345')
             ->assertOk()
             ->assertSee('Rajesh Kumar')
+            ->assertSee('data-edit-customer', false)
             ->assertDontSee('Rajesh B');
+
+        $this->put("/customers/{$customerA->id}", [
+            '_modal' => 'edit-customer',
+            'name' => 'Rajesh Kumar Updated',
+            'phone' => '9812312345',
+            'address' => 'Hisar',
+        ])->assertRedirect('/customers');
+
+        $this->assertSame('Rajesh Kumar Updated', $customerA->fresh()->name);
+        $this->assertSame('Hisar', $customerA->fresh()->address);
+
+        // Pagination slices customers according to per_page and page.
+        for ($i = 1; $i <= 12; $i++) {
+            Customer::query()->create([
+                'company_id' => $shopA['company']->id,
+                'name' => "Customer {$i}",
+                'phone' => '98000000' . str_pad((string) $i, 2, '0', STR_PAD_LEFT),
+            ]);
+        }
+
+        $this->get('/customers?per_page=10&page=1')
+            ->assertOk()
+            ->assertSee('Showing')
+            ->assertSee('of')
+            ->assertSee('Customer 12')
+            ->assertDontSee('Rajesh Kumar Updated');
+
+        $this->get('/customers?per_page=10&page=2')
+            ->assertOk()
+            ->assertSee('Rajesh Kumar Updated');
     }
 
     public function test_customer_can_store_multiple_measurement_profiles_with_reference_photo(): void
