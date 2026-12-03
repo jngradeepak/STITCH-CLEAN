@@ -222,4 +222,19 @@ class AuthTenantTest extends TestCase
             'password' => 'NewPassword123',
         ])->assertRedirect('/dashboard');
     }
+
+    public function test_login_endpoint_is_rate_limited(): void
+    {
+        for ($i = 0; $i < 10; $i++) {
+            $this->post('/login', [
+                'login' => 'missing@example.com',
+                'password' => 'WrongPassword123',
+            ])->assertStatus(302);
+        }
+
+        $this->post('/login', [
+            'login' => 'missing@example.com',
+            'password' => 'WrongPassword123',
+        ])->assertStatus(429);
+    }
 }

@@ -3,6 +3,8 @@
 namespace App\Modules\AuthTenant\Services;
 
 use App\Modules\AuthTenant\Models\PlatformSetting;
+use Illuminate\Contracts\Encryption\DecryptException;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Schema;
 
 /**
@@ -54,7 +56,11 @@ class PlatformSettingsService
 
             foreach ($stored as $key => $value) {
                 if ($value !== null && $value !== '' && isset(self::CONFIG_MAP[$key])) {
-                    config([self::CONFIG_MAP[$key] => $value]);
+                    $resolvedValue = in_array($key, self::SECRET_KEYS, true)
+                        ? $this->decryptSecret((string) $value)
+                        : $value;
+
+                    config([self::CONFIG_MAP[$key] => $resolvedValue]);
                 }
             }
         } catch (\Throwable) {
@@ -79,9 +85,13 @@ class PlatformSettingsService
                 continue;
             }
 
+            $persistedValue = $rawValue !== ''
+                ? ($isSecret ? Crypt::encryptString($rawValue) : $rawValue)
+                : null;
+
             PlatformSetting::query()->updateOrCreate(
                 ['key' => $key],
-                ['value' => $rawValue !== '' ? $rawValue : null]
+                ['value' => $persistedValue]
             );
 
             if ($rawValue !== '') {
@@ -89,6 +99,16 @@ class PlatformSettingsService
             } elseif (! $isSecret) {
                 config([$configPath => null]);
             }
+        }
+    }
+
+    private function decryptSecret(string $value): string
+    {
+        try {
+            return Crypt::decryptString($value);
+        } catch (DecryptException) {
+            // Preserve compatibility with pre-existing unencrypted rows until re-saved.
+            return $value;
         }
     }
 

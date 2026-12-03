@@ -5,6 +5,8 @@ namespace Tests\Feature;
 use App\Models\User;
 use App\Modules\AuthTenant\Enums\UserRole;
 use App\Modules\AuthTenant\Models\Branch;
+use App\Modules\AuthTenant\Models\PlatformSetting;
+use App\Modules\AuthTenant\Services\PlatformSettingsService;
 use App\Modules\AuthTenant\Services\ShopOnboardingService;
 use App\Modules\Customers\Models\Customer;
 use App\Modules\OrdersPOS\Services\OrderBookingService;
@@ -13,6 +15,7 @@ use Database\Seeders\DemoDataSeeder;
 use Database\Seeders\StitchCleanSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
@@ -121,10 +124,14 @@ class CodeCanyonReadinessTest extends TestCase
             'stripe_secret' => '',
         ])->assertRedirect('/admin/settings');
 
-        $this->assertDatabaseHas('platform_settings', [
-            'key' => 'razorpay_secret',
-            'value' => 'rzp_live_secret_123',
-        ]);
+        $storedSecret = PlatformSetting::query()->where('key', 'razorpay_secret')->value('value');
+        $this->assertNotNull($storedSecret);
+        $this->assertNotSame('rzp_live_secret_123', $storedSecret);
+        $this->assertSame('rzp_live_secret_123', Crypt::decryptString($storedSecret));
+
+        config(['stitch_clean.gateways.razorpay.secret' => null]);
+        app(PlatformSettingsService::class)->applyToConfig();
+        $this->assertSame('rzp_live_secret_123', config('stitch_clean.gateways.razorpay.secret'));
 
         // Suspending the shop blocks owner dashboard access and login.
         $this->patch("/admin/tenants/{$shop['company']->id}/status")->assertRedirect();
@@ -294,6 +301,17 @@ class CodeCanyonReadinessTest extends TestCase
         $this->get('/login')
             ->assertOk()
             ->assertSee('Demo Quick-Fill Accounts');
+
+        // Demo Quick-Fill Accounts must stay hidden when running in production.
+        $previousEnv = app()->environment();
+        app()->detectEnvironment(fn () => 'production');
+        try {
+            $this->get('/login')
+                ->assertOk()
+                ->assertDontSee('Demo Quick-Fill Accounts');
+        } finally {
+            app()->detectEnvironment(fn () => $previousEnv);
+        }
 
         // When lock file exists, installer redirects cleanly and blocks POST.
         file_put_contents($lockFile, 'installed');

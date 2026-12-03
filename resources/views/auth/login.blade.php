@@ -54,11 +54,13 @@
 
     @php
         $showDemoQuickFill = false;
-        try {
-            $showDemoQuickFill = \Illuminate\Support\Facades\Schema::hasTable('users')
-                && \App\Models\User::query()->where('email', 'owner@stitchclean.com')->exists();
-        } catch (\Throwable) {
-            $showDemoQuickFill = false;
+        if (! app()->isProduction()) {
+            try {
+                $showDemoQuickFill = \Illuminate\Support\Facades\Schema::hasTable('users')
+                    && \App\Models\User::query()->where('email', 'owner@stitchclean.com')->exists();
+            } catch (\Throwable) {
+                $showDemoQuickFill = false;
+            }
         }
     @endphp
 

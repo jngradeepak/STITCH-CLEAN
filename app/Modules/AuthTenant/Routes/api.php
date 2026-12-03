@@ -6,8 +6,12 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function (): void {
     Route::prefix('auth')->group(function (): void {
-        Route::post('/register-shop', [AuthApiController::class, 'registerShop'])->name('api.v1.auth.register-shop');
-        Route::post('/login', [AuthApiController::class, 'login'])->name('api.v1.auth.login');
+        Route::post('/register-shop', [AuthApiController::class, 'registerShop'])
+            ->middleware('throttle:5,1')
+            ->name('api.v1.auth.register-shop');
+        Route::post('/login', [AuthApiController::class, 'login'])
+            ->middleware('throttle:10,1')
+            ->name('api.v1.auth.login');
 
         Route::middleware(['auth:sanctum', 'tenant'])->group(function (): void {
             Route::post('/logout', [AuthApiController::class, 'logout'])->name('api.v1.auth.logout');
