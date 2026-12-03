@@ -46,7 +46,7 @@ class User extends Authenticatable
     public function companies(): BelongsToMany
     {
         return $this->belongsToMany(Company::class, 'company_users')
-            ->withPivot(['branch_id', 'role_name', 'wage_type', 'status'])
+            ->withPivot(['branch_id', 'role_name', 'wage_type', 'monthly_salary', 'status'])
             ->withTimestamps();
     }
 

@@ -19,8 +19,26 @@ class CompanyUser extends Model
         'user_id',
         'role_name',
         'wage_type',
+        'monthly_salary',
         'status',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'monthly_salary' => 'decimal:2',
+        ];
+    }
+
+    public function isMonthly(): bool
+    {
+        return $this->wage_type === 'monthly';
+    }
+
+    public function wageLabel(): string
+    {
+        return $this->wage_type === 'piece_rate' ? 'Per Piece' : 'Monthly';
+    }
 
     public function user(): BelongsTo
     {

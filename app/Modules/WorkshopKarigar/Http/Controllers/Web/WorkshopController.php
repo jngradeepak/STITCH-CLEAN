@@ -4,16 +4,20 @@ namespace App\Modules\WorkshopKarigar\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
 use App\Modules\AuthTenant\Enums\UserRole;
+use App\Modules\AuthTenant\Models\Company;
 use App\Modules\AuthTenant\Models\CompanyUser;
 use App\Modules\OrdersPOS\Enums\OrderStatus;
 use App\Modules\OrdersPOS\Models\OrderItem;
 use App\Modules\WorkshopKarigar\Http\Requests\AssignKarigarRequest;
+use App\Modules\WorkshopKarigar\Http\Requests\CreditMonthlySalaryRequest;
 use App\Modules\WorkshopKarigar\Http\Requests\RecordKarigarPayoutRequest;
 use App\Modules\WorkshopKarigar\Http\Requests\ScanStageUpdateRequest;
 use App\Modules\WorkshopKarigar\Models\KarigarAssignment;
 use App\Modules\WorkshopKarigar\Models\KarigarPayout;
+use App\Modules\WorkshopKarigar\Models\StaffSalaryCredit;
 use App\Modules\WorkshopKarigar\Services\WorkshopService;
 use App\Support\Pagination\PaginatorHelper;
+use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -120,9 +124,53 @@ class WorkshopController extends Controller
         return view('workshop.wages', [
             'ledger' => PaginatorHelper::paginateCollection($allWorkers, $perPage, $request),
             'allWorkers' => $allWorkers,
+            'monthlyWorkers' => $allWorkers->where('wage_type', 'monthly')->where('monthly_salary', '>', 0)->values(),
             'perPage' => $perPage,
             'recentPayouts' => KarigarPayout::query()->with('karigar')->latest('id')->limit(20)->get(),
+            'recentSalaryCredits' => StaffSalaryCredit::query()->with('staffUser')->latest('id')->limit(15)->get(),
         ]);
+    }
+
+    public function myWages(Request $request, TenantContext $tenantContext, WorkshopService $workshopService): View
+    {
+        $user = $request->user();
+        $statement = $workshopService->staffWageStatement((int) $user->id);
+        abort_if($statement === null, 403);
+
+        return view('workshop.my-wages', [
+            'statement' => $statement,
+            'currency' => Company::query()->whereKey($tenantContext->companyId())->value('currency') ?? 'INR',
+        ]);
+    }
+
+    public function creditMonthlySalary(CreditMonthlySalaryRequest $request, WorkshopService $workshopService): RedirectResponse
+    {
+        $month = $request->string('salary_month')->toString();
+        $userId = $request->filled('user_id') ? $request->integer('user_id') : null;
+        $absentDays = ($userId !== null && $request->filled('absent_days'))
+            ? (float) $request->input('absent_days')
+            : null;
+
+        $affected = $workshopService->creditMonthlySalary(
+            $month,
+            $userId,
+            $request->input('notes'),
+            $request->user()?->id,
+            $absentDays
+        );
+
+        if ($affected->isEmpty()) {
+            return redirect()->route('workshop.wages')
+                ->with('status', "Monthly salary for {$month} is already credited (or no active monthly staff has salary set).");
+        }
+
+        if ($userId !== null && $absentDays !== null) {
+            return redirect()->route('workshop.wages')
+                ->with('status', "Updated monthly salary for {$month} ({$absentDays} absent day(s)).");
+        }
+
+        return redirect()->route('workshop.wages')
+            ->with('status', "Credited monthly salary for {$month} to {$affected->count()} staff member(s).");
     }
 
     public function storePayout(RecordKarigarPayoutRequest $request, WorkshopService $workshopService): RedirectResponse

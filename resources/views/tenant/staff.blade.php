@@ -29,7 +29,12 @@
                                 </td>
                                 <td class="px-4 py-3 text-slate-600">{{ str_replace('_', ' ', ucfirst($membership->role_name)) }}</td>
                                 <td class="px-4 py-3 text-slate-600">{{ $membership->branch?->name ?? 'All' }}</td>
-                                <td class="px-4 py-3 text-slate-600">{{ str_replace('_', ' ', ucfirst($membership->wage_type)) }}</td>
+                                <td class="px-4 py-3 text-slate-600">
+                                    <div class="font-medium text-slate-800">{{ $membership->wageLabel() }}</div>
+                                    @if ($membership->isMonthly() && (float) $membership->monthly_salary > 0)
+                                        <div class="text-xs font-mono text-slate-500">{{ $currency }} {{ number_format((float) $membership->monthly_salary, 2) }}/mo</div>
+                                    @endif
+                                </td>
                                 <td class="px-4 py-3">
                                     <span class="rounded-full px-2.5 py-0.5 text-xs font-medium {{ $membership->status === 'active' ? 'bg-blue-50 text-blue-700' : 'bg-slate-100 text-slate-500' }}">
                                         {{ ucfirst($membership->status) }}
@@ -45,7 +50,8 @@
                                                 data-email="{{ $membership->user?->email }}"
                                                 data-role-name="{{ $membership->role_name }}"
                                                 data-branch-id="{{ $membership->branch_id ?? '' }}"
-                                                data-wage-type="{{ $membership->wage_type }}"
+                                                data-wage-type="{{ $membership->wage_type === 'piece_rate' ? 'piece_rate' : 'monthly' }}"
+                                                data-monthly-salary="{{ (float) $membership->monthly_salary > 0 ? number_format((float) $membership->monthly_salary, 2, '.', '') : '' }}"
                                                 class="rounded-lg border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700 hover:bg-blue-100">
                                             Edit
                                         </button>
@@ -117,12 +123,22 @@
                         <label for="wage_type" class="block text-sm font-medium text-slate-600">Wage Type</label>
                         <select id="wage_type" name="wage_type"
                                 class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 focus:outline-none">
-                            <option value="fixed" @selected($isCreateErrorRestore && old('wage_type') === 'fixed')>Fixed Salary</option>
-                            <option value="piece_rate" @selected($isCreateErrorRestore && old('wage_type') === 'piece_rate')>Piece Rate (Karigar)</option>
-                            <option value="mixed" @selected($isCreateErrorRestore && old('wage_type') === 'mixed')>Mixed</option>
+                            <option value="monthly" @selected(! $isCreateErrorRestore || old('wage_type', 'monthly') === 'monthly')>Monthly</option>
+                            <option value="piece_rate" @selected($isCreateErrorRestore && old('wage_type') === 'piece_rate')>Per Piece</option>
                         </select>
                     </div>
                 </div>
+                <div id="monthly_salary_wrap">
+                    <label for="monthly_salary" class="block text-sm font-medium text-slate-600">Monthly Salary ({{ $currency }})</label>
+                    <input id="monthly_salary" name="monthly_salary" type="number" step="0.01" min="0"
+                           placeholder="e.g. 15000"
+                           value="{{ $isCreateErrorRestore ? old('monthly_salary') : '' }}"
+                           class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 font-mono text-sm text-slate-900 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 focus:outline-none">
+                    <p class="mt-1 text-xs text-slate-500">Fixed monthly pay; you can credit and pay it from Karigar &amp; Staff Wages.</p>
+                </div>
+                <p id="piece_rate_hint" class="hidden rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600">
+                    Per-piece wage is calculated automatically from each service's default karigar rate (or custom workshop assignment).
+                </p>
                 <div>
                     <label for="password" class="block text-sm font-medium text-slate-600">Password</label>
                     <input id="password" name="password" type="password" required autocomplete="new-password"
@@ -208,11 +224,18 @@
                         <label for="edit_staff_wage" class="block text-sm font-medium text-slate-600">Wage Type</label>
                         <select id="edit_staff_wage" name="wage_type"
                                 class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 focus:outline-none">
-                            <option value="fixed" @selected($openEditModal && old('wage_type') === 'fixed')>Fixed Salary</option>
-                            <option value="piece_rate" @selected($openEditModal && old('wage_type') === 'piece_rate')>Piece Rate (Karigar)</option>
-                            <option value="mixed" @selected($openEditModal && old('wage_type') === 'mixed')>Mixed</option>
+                            <option value="monthly" @selected($openEditModal && old('wage_type') === 'monthly')>Monthly</option>
+                            <option value="piece_rate" @selected($openEditModal && old('wage_type') === 'piece_rate')>Per Piece</option>
                         </select>
                     </div>
+                </div>
+
+                <div id="edit_staff_monthly_salary_wrap">
+                    <label for="edit_staff_monthly_salary" class="block text-sm font-medium text-slate-600">Monthly Salary ({{ $currency }})</label>
+                    <input id="edit_staff_monthly_salary" name="monthly_salary" type="number" step="0.01" min="0"
+                           placeholder="e.g. 15000"
+                           value="{{ $openEditModal ? old('monthly_salary') : '' }}"
+                           class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 font-mono text-sm text-slate-900 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 focus:outline-none">
                 </div>
 
                 <div class="grid gap-4 sm:grid-cols-2">
@@ -250,6 +273,42 @@
 
     <script>
         (function () {
+            const createRoleSelect = document.getElementById('role_name');
+            const createWageSelect = document.getElementById('wage_type');
+            const createSalaryWrap = document.getElementById('monthly_salary_wrap');
+            const createSalaryInput = document.getElementById('monthly_salary');
+            const pieceRateHint = document.getElementById('piece_rate_hint');
+            let userChangedCreateWage = false;
+
+            function syncCreateWageVisibility() {
+                if (!createWageSelect || !createSalaryWrap || !createSalaryInput) return;
+                const isMonthly = createWageSelect.value === 'monthly';
+                createSalaryWrap.classList.toggle('hidden', !isMonthly);
+                if (pieceRateHint) {
+                    pieceRateHint.classList.toggle('hidden', isMonthly);
+                }
+                if (!isMonthly) {
+                    createSalaryInput.value = '';
+                }
+            }
+
+            if (createWageSelect) {
+                createWageSelect.addEventListener('change', () => {
+                    userChangedCreateWage = true;
+                    syncCreateWageVisibility();
+                });
+                syncCreateWageVisibility();
+            }
+
+            if (createRoleSelect && createWageSelect) {
+                createRoleSelect.addEventListener('change', () => {
+                    if (!userChangedCreateWage) {
+                        createWageSelect.value = createRoleSelect.value === 'master_karigar' ? 'piece_rate' : 'monthly';
+                        syncCreateWageVisibility();
+                    }
+                });
+            }
+
             const modal = document.getElementById('staff-edit-modal');
             const form = document.getElementById('staff-edit-form');
             if (!modal || !form) return;
@@ -257,6 +316,7 @@
             const titleEl = document.getElementById('staff-edit-modal-title');
             const actionInput = document.getElementById('staff-edit-action');
             const errorBox = document.getElementById('staff-edit-errors');
+            const editSalaryWrap = document.getElementById('edit_staff_monthly_salary_wrap');
 
             const fields = {
                 name: document.getElementById('edit_staff_name'),
@@ -265,8 +325,23 @@
                 role_name: document.getElementById('edit_staff_role'),
                 branch_id: document.getElementById('edit_staff_branch'),
                 wage_type: document.getElementById('edit_staff_wage'),
+                monthly_salary: document.getElementById('edit_staff_monthly_salary'),
                 password: document.getElementById('edit_staff_password'),
             };
+
+            function syncEditWageVisibility() {
+                if (!fields.wage_type || !editSalaryWrap || !fields.monthly_salary) return;
+                const isMonthly = fields.wage_type.value === 'monthly';
+                editSalaryWrap.classList.toggle('hidden', !isMonthly);
+                if (!isMonthly) {
+                    fields.monthly_salary.value = '';
+                }
+            }
+
+            if (fields.wage_type) {
+                fields.wage_type.addEventListener('change', syncEditWageVisibility);
+                syncEditWageVisibility();
+            }
 
             function openEditModal(btn) {
                 if (errorBox) errorBox.classList.add('hidden');
@@ -281,8 +356,10 @@
                 fields.email.value = btn.dataset.email || '';
                 fields.role_name.value = btn.dataset.roleName || '';
                 fields.branch_id.value = btn.dataset.branchId || '';
-                fields.wage_type.value = btn.dataset.wageType || 'fixed';
+                fields.wage_type.value = btn.dataset.wageType || 'monthly';
+                fields.monthly_salary.value = btn.dataset.monthlySalary || '';
                 fields.password.value = '';
+                syncEditWageVisibility();
 
                 modal.classList.remove('hidden');
                 modal.classList.add('flex');

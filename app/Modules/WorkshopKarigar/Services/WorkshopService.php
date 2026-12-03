@@ -8,6 +8,8 @@ use App\Modules\OrdersPOS\Models\OrderItem;
 use App\Modules\OrdersPOS\Models\OrderStatusLog;
 use App\Modules\WorkshopKarigar\Models\KarigarAssignment;
 use App\Modules\WorkshopKarigar\Models\KarigarPayout;
+use App\Modules\WorkshopKarigar\Models\StaffSalaryCredit;
+use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -35,12 +37,15 @@ class WorkshopService
             ]);
         }
 
-        return DB::transaction(function () use ($item, $karigarId, $stage, $wageAmount, $actorId): KarigarAssignment {
+        return DB::transaction(function () use ($item, $membership, $karigarId, $stage, $wageAmount, $actorId): KarigarAssignment {
             $item->loadMissing(['service', 'order']);
 
-            $resolvedWage = $wageAmount !== null
-                ? round($wageAmount, 2)
-                : round((float) ($item->service?->default_karigar_wage ?? 0) * $item->quantity, 2);
+            $isPieceRate = $membership->wage_type === 'piece_rate';
+            $resolvedWage = $isPieceRate
+                ? ($wageAmount !== null
+                    ? round($wageAmount, 2)
+                    : round((float) ($item->service?->default_karigar_wage ?? 0) * $item->quantity, 2))
+                : 0.0;
 
             $assignment = KarigarAssignment::query()->create([
                 'order_item_id' => $item->id,
@@ -155,13 +160,204 @@ class WorkshopService
     }
 
     /**
+     * Automatically ensures every active Monthly staff member (with monthly_salary > 0)
+     * has a salary credit entry for the current month.
+     *
+     * @return Collection<int, StaffSalaryCredit>
+     */
+    public function ensureCurrentMonthSalariesCredited(?int $actorId = null): Collection
+    {
+        return $this->creditMonthlySalary(now()->format('Y-m'), null, null, $actorId, null);
+    }
+
+    /**
+     * @return array{base_salary: float, working_days: int, absent_days: float, deduction_amount: float, net_amount: float}
+     */
+    public function calculateMonthlySalaryBreakdown(float $baseSalary, string $salaryMonth, float $absentDays = 0.0): array
+    {
+        $workingDays = Carbon::createFromFormat('Y-m', $salaryMonth)->daysInMonth;
+        $clampedAbsent = min((float) $workingDays, max(0.0, round($absentDays, 2)));
+        $deduction = $clampedAbsent > 0
+            ? round(($baseSalary / $workingDays) * $clampedAbsent, 2)
+            : 0.0;
+        $netAmount = round(max(0.0, $baseSalary - $deduction), 2);
+
+        return [
+            'base_salary' => round($baseSalary, 2),
+            'working_days' => $workingDays,
+            'absent_days' => $clampedAbsent,
+            'deduction_amount' => $deduction,
+            'net_amount' => $netAmount,
+        ];
+    }
+
+    /**
+     * @return Collection<int, StaffSalaryCredit>
+     */
+    public function creditMonthlySalary(
+        string $salaryMonth,
+        ?int $userId = null,
+        ?string $notes = null,
+        ?int $actorId = null,
+        ?float $absentDays = null
+    ): Collection {
+        $membersQuery = CompanyUser::query()
+            ->where('status', 'active')
+            ->where('wage_type', 'monthly')
+            ->where('monthly_salary', '>', 0);
+
+        if ($userId !== null) {
+            $member = (clone $membersQuery)->where('user_id', $userId)->first();
+
+            if ($member === null) {
+                throw ValidationException::withMessages([
+                    'user_id' => ['Selected staff member must be active, on Monthly wage mode, and have a monthly salary above 0.'],
+                ]);
+            }
+
+            $members = collect([$member]);
+        } else {
+            $members = $membersQuery->get();
+        }
+
+        if ($members->isEmpty()) {
+            return collect();
+        }
+
+        return DB::transaction(function () use ($members, $userId, $salaryMonth, $notes, $actorId, $absentDays): Collection {
+            $existingByUser = StaffSalaryCredit::query()
+                ->where('salary_month', $salaryMonth)
+                ->whereIn('user_id', $members->pluck('user_id')->all())
+                ->get()
+                ->keyBy('user_id');
+
+            $affected = collect();
+
+            foreach ($members as $member) {
+                /** @var StaffSalaryCredit|null $existing */
+                $existing = $existingByUser->get($member->user_id);
+                $baseSalary = $existing ? (float) $existing->base_salary : (float) $member->monthly_salary;
+
+                if ($existing !== null) {
+                    if ($userId !== null && $absentDays !== null) {
+                        $breakdown = $this->calculateMonthlySalaryBreakdown($baseSalary, $salaryMonth, $absentDays);
+
+                        $existing->update([
+                            'working_days' => $breakdown['working_days'],
+                            'absent_days' => $breakdown['absent_days'],
+                            'deduction_amount' => $breakdown['deduction_amount'],
+                            'amount' => $breakdown['net_amount'],
+                            'notes' => $notes ?: $existing->notes,
+                            'credited_by' => $actorId ?? $existing->credited_by,
+                        ]);
+
+                        $affected->push($existing->fresh('staffUser'));
+                    }
+
+                    continue;
+                }
+
+                $breakdown = $this->calculateMonthlySalaryBreakdown(
+                    (float) $member->monthly_salary,
+                    $salaryMonth,
+                    $userId !== null ? (float) ($absentDays ?? 0.0) : 0.0
+                );
+
+                $credit = StaffSalaryCredit::query()->create([
+                    'user_id' => $member->user_id,
+                    'salary_month' => $salaryMonth,
+                    'base_salary' => $breakdown['base_salary'],
+                    'working_days' => $breakdown['working_days'],
+                    'absent_days' => $breakdown['absent_days'],
+                    'deduction_amount' => $breakdown['deduction_amount'],
+                    'amount' => $breakdown['net_amount'],
+                    'notes' => $notes ?: "Monthly salary for {$salaryMonth}",
+                    'credited_by' => $actorId,
+                    'credited_at' => now(),
+                ]);
+
+                $affected->push($credit->load('staffUser'));
+            }
+
+            return $affected;
+        });
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    public function staffWageStatement(int $userId): ?array
+    {
+        $this->ensureCurrentMonthSalariesCredited();
+
+        $member = CompanyUser::query()
+            ->with(['user', 'branch'])
+            ->where('user_id', $userId)
+            ->where('status', 'active')
+            ->first();
+
+        if ($member === null) {
+            return null;
+        }
+
+        $assignments = KarigarAssignment::query()
+            ->with(['orderItem.order'])
+            ->where('karigar_id', $userId)
+            ->latest('id')
+            ->get();
+
+        $salaryCredits = StaffSalaryCredit::query()
+            ->where('user_id', $userId)
+            ->orderByDesc('salary_month')
+            ->latest('id')
+            ->get();
+
+        $payouts = KarigarPayout::query()
+            ->where('karigar_id', $userId)
+            ->latest('paid_at')
+            ->latest('id')
+            ->get();
+
+        $isPieceRate = $member->wage_type === 'piece_rate';
+        $pendingTasks = $assignments->where('status', '!=', 'completed')->count();
+        $completed = $assignments->where('status', 'completed');
+        $completedPieces = (int) $completed->sum(fn (KarigarAssignment $a): int => $a->orderItem?->quantity ?? 1);
+        $pieceWages = $isPieceRate ? round((float) $completed->sum('wage_amount'), 2) : 0.0;
+        $monthlyCredited = $isPieceRate ? 0.0 : round((float) $salaryCredits->sum('amount'), 2);
+        $earnedWages = $isPieceRate ? $pieceWages : $monthlyCredited;
+        $paidAmount = round((float) $payouts->sum('amount'), 2);
+
+        return [
+            'member' => $member,
+            'wage_type' => $member->wage_type === 'piece_rate' ? 'piece_rate' : 'monthly',
+            'wage_label' => $member->wageLabel(),
+            'monthly_salary' => round((float) $member->monthly_salary, 2),
+            'pending_tasks' => $pendingTasks,
+            'completed_pieces' => $completedPieces,
+            'piece_wages' => $pieceWages,
+            'monthly_credited' => $monthlyCredited,
+            'earned_wages' => $earnedWages,
+            'paid_amount' => $paidAmount,
+            'net_payable' => round($earnedWages - $paidAmount, 2),
+            'salary_credits' => $salaryCredits,
+            'assignments' => $assignments,
+            'payouts' => $payouts,
+        ];
+    }
+
+    /**
      * @return Collection<int, array{
      *     user_id: int,
      *     name: string,
      *     phone: ?string,
      *     role_name: string,
+     *     wage_type: string,
+     *     wage_label: string,
+     *     monthly_salary: float,
      *     pending_tasks: int,
      *     completed_pieces: int,
+     *     piece_wages: float,
+     *     monthly_credited: float,
      *     earned_wages: float,
      *     paid_amount: float,
      *     net_payable: float,
@@ -169,6 +365,8 @@ class WorkshopService
      */
     public function karigarLedgerSummary(): Collection
     {
+        $this->ensureCurrentMonthSalariesCredited();
+
         $workers = CompanyUser::query()
             ->with('user')
             ->where('status', 'active')
@@ -179,18 +377,26 @@ class WorkshopService
             ->get()
             ->groupBy('karigar_id');
 
+        $salaryCredits = StaffSalaryCredit::query()
+            ->get()
+            ->groupBy('user_id');
+
         $payouts = KarigarPayout::query()
             ->get()
             ->groupBy('karigar_id');
 
-        return $workers->map(function (CompanyUser $member) use ($assignments, $payouts): array {
+        return $workers->map(function (CompanyUser $member) use ($assignments, $salaryCredits, $payouts): array {
             $workerAssignments = $assignments->get($member->user_id, collect());
+            $workerCredits = $salaryCredits->get($member->user_id, collect());
             $workerPayouts = $payouts->get($member->user_id, collect());
 
+            $isPieceRate = $member->wage_type === 'piece_rate';
             $pendingTasks = $workerAssignments->where('status', '!=', 'completed')->count();
             $completed = $workerAssignments->where('status', 'completed');
             $completedPieces = (int) $completed->sum(fn (KarigarAssignment $a): int => $a->orderItem?->quantity ?? 1);
-            $earnedWages = round((float) $completed->sum('wage_amount'), 2);
+            $pieceWages = $isPieceRate ? round((float) $completed->sum('wage_amount'), 2) : 0.0;
+            $monthlyCredited = $isPieceRate ? 0.0 : round((float) $workerCredits->sum('amount'), 2);
+            $earnedWages = $isPieceRate ? $pieceWages : $monthlyCredited;
             $paidAmount = round((float) $workerPayouts->sum('amount'), 2);
 
             return [
@@ -198,8 +404,13 @@ class WorkshopService
                 'name' => $member->user?->name ?? 'Worker',
                 'phone' => $member->user?->phone,
                 'role_name' => $member->role_name,
+                'wage_type' => $isPieceRate ? 'piece_rate' : 'monthly',
+                'wage_label' => $member->wageLabel(),
+                'monthly_salary' => round((float) $member->monthly_salary, 2),
                 'pending_tasks' => $pendingTasks,
                 'completed_pieces' => $completedPieces,
+                'piece_wages' => $pieceWages,
+                'monthly_credited' => $monthlyCredited,
                 'earned_wages' => $earnedWages,
                 'paid_amount' => $paidAmount,
                 'net_payable' => round($earnedWages - $paidAmount, 2),

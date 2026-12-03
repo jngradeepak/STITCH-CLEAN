@@ -7,6 +7,7 @@ use App\Modules\AuthTenant\Enums\UserRole;
 use App\Modules\AuthTenant\Http\Requests\StoreStaffRequest;
 use App\Modules\AuthTenant\Http\Requests\UpdateStaffRequest;
 use App\Modules\AuthTenant\Models\Branch;
+use App\Modules\AuthTenant\Models\Company;
 use App\Modules\AuthTenant\Models\CompanyUser;
 use App\Modules\AuthTenant\Services\StaffManagementService;
 use App\Support\Pagination\PaginatorHelper;
@@ -17,7 +18,7 @@ use Illuminate\View\View;
 
 class StaffController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request, TenantContext $tenantContext): View
     {
         abort_unless(auth()->user()?->can('staff.manage'), 403);
 
@@ -27,6 +28,7 @@ class StaffController extends Controller
             'memberships' => CompanyUser::query()->with(['user', 'branch'])->latest()->paginate($perPage)->withQueryString(),
             'branches' => Branch::query()->where('status', 'active')->orderBy('name')->get(),
             'roles' => UserRole::shopAssignable(),
+            'currency' => Company::query()->whereKey($tenantContext->companyId())->value('currency') ?? 'INR',
             'perPage' => $perPage,
         ]);
     }

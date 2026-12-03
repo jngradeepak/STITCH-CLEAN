@@ -84,7 +84,7 @@ class ShopOnboardingService
                 'branch_id' => $branch->id,
                 'user_id' => $user->id,
                 'role_name' => UserRole::SHOP_OWNER->value,
-                'wage_type' => 'fixed',
+                'wage_type' => 'monthly',
                 'status' => 'active',
             ]);
 

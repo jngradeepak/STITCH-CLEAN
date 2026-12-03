@@ -123,6 +123,7 @@
             <thead class="border-b border-slate-200 text-xs uppercase tracking-wider text-slate-500">
                 <tr>
                     <th class="px-4 py-2.5">Worker</th>
+                    <th class="px-4 py-2.5">Wage Mode</th>
                     <th class="px-4 py-2.5">Pending</th>
                     <th class="px-4 py-2.5">Completed Pcs</th>
                     <th class="px-4 py-2.5">Earned</th>
@@ -134,6 +135,12 @@
                 @foreach ($karigarLedger as $row)
                     <tr>
                         <td class="px-4 py-2.5 font-medium text-slate-900">{{ $row['name'] }}</td>
+                        <td class="px-4 py-2.5 text-xs text-slate-600">
+                            {{ $row['wage_label'] }}
+                            @if ($row['wage_type'] === 'monthly' && $row['monthly_salary'] > 0)
+                                ({{ number_format($row['monthly_salary'], 2) }}/mo)
+                            @endif
+                        </td>
                         <td class="px-4 py-2.5 text-slate-600">{{ $row['pending_tasks'] }}</td>
                         <td class="px-4 py-2.5 text-slate-600">{{ $row['completed_pieces'] }}</td>
                         <td class="px-4 py-2.5 font-mono text-slate-700">{{ number_format($row['earned_wages'], 2) }}</td>

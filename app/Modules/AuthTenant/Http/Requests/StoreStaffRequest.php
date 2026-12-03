@@ -36,7 +36,8 @@ class StoreStaffRequest extends FormRequest
                 'integer',
                 Rule::exists('branches', 'id')->where('company_id', $companyId),
             ],
-            'wage_type' => ['required', Rule::in(['fixed', 'piece_rate', 'mixed'])],
+            'wage_type' => ['required', Rule::in(['monthly', 'piece_rate'])],
+            'monthly_salary' => ['nullable', 'numeric', 'min:0', 'max:9999999'],
         ];
     }
 }

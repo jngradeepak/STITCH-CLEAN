@@ -253,5 +253,33 @@
             });
             stopBtn.addEventListener('click', stopCamera);
         })();
+
+        (function () {
+            document.querySelectorAll('[data-assign-form]').forEach((form) => {
+                const workerSelect = form.querySelector('select[name="karigar_id"]');
+                const wageInput = form.querySelector('input[name="wage_amount"]');
+                if (!workerSelect || !wageInput) return;
+
+                const syncAssignWage = () => {
+                    const selected = workerSelect.options[workerSelect.selectedIndex];
+                    const wageType = selected ? selected.dataset.wageType : '';
+                    if (wageType === 'monthly') {
+                        wageInput.value = '0.00';
+                        wageInput.readOnly = true;
+                        wageInput.classList.add('bg-slate-100', 'text-slate-400');
+                        wageInput.title = 'Monthly staff receive fixed monthly salary (no per-piece wage)';
+                    } else {
+                        wageInput.readOnly = false;
+                        wageInput.classList.remove('bg-slate-100', 'text-slate-400');
+                        wageInput.title = '';
+                        if (wageInput.value === '0.00' || wageInput.value === '0') {
+                            wageInput.value = wageInput.dataset.defaultWage || '';
+                        }
+                    }
+                };
+
+                workerSelect.addEventListener('change', syncAssignWage);
+            });
+        })();
     </script>
 @endsection

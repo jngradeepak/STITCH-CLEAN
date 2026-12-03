@@ -27,6 +27,7 @@ class StaffManagementService
      *     role_name: string,
      *     branch_id?: ?int,
      *     wage_type?: string,
+     *     monthly_salary?: numeric-string|float|int|null,
      * }  $data
      */
     public function addStaffMember(int $companyId, array $data): CompanyUser
@@ -40,6 +41,10 @@ class StaffManagementService
                 ->value('id');
 
             $role = UserRole::from($data['role_name']);
+            $wageType = $data['wage_type'] ?? ($role === UserRole::MASTER_KARIGAR ? 'piece_rate' : 'monthly');
+            $monthlySalary = $wageType === 'monthly'
+                ? round((float) ($data['monthly_salary'] ?? 0), 2)
+                : 0.0;
 
             $user = User::query()->create([
                 'name' => $data['name'],
@@ -56,7 +61,8 @@ class StaffManagementService
                 'branch_id' => $branchId,
                 'user_id' => $user->id,
                 'role_name' => $role->value,
-                'wage_type' => $data['wage_type'] ?? ($role === UserRole::MASTER_KARIGAR ? 'piece_rate' : 'fixed'),
+                'wage_type' => $wageType,
+                'monthly_salary' => $monthlySalary,
                 'status' => 'active',
             ]);
 
@@ -83,6 +89,7 @@ class StaffManagementService
      *     role_name: string,
      *     branch_id?: int|string|null,
      *     wage_type: string,
+     *     monthly_salary?: numeric-string|float|int|null,
      * }  $data
      */
     public function updateStaffMember(CompanyUser $membership, array $data): CompanyUser
@@ -108,11 +115,16 @@ class StaffManagementService
             $user->update($userPayload);
 
             $branchId = ! empty($data['branch_id']) ? (int) $data['branch_id'] : null;
+            $wageType = $data['wage_type'];
+            $monthlySalary = $wageType === 'monthly'
+                ? round((float) ($data['monthly_salary'] ?? 0), 2)
+                : 0.0;
 
             $membership->update([
                 'branch_id' => $branchId,
                 'role_name' => $role->value,
-                'wage_type' => $data['wage_type'],
+                'wage_type' => $wageType,
+                'monthly_salary' => $monthlySalary,
             ]);
 
             $registrar = app(PermissionRegistrar::class);

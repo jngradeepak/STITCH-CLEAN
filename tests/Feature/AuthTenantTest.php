@@ -120,6 +120,16 @@ class AuthTenantTest extends TestCase
             'wage_type' => 'piece_rate',
         ])->assertRedirect('/staff');
 
+        $this->post('/staff', [
+            'name' => 'Invalid Mixed Staff',
+            'email' => 'mixed@royalboutique.in',
+            'phone' => '9811122299',
+            'password' => 'Karigar123',
+            'role_name' => UserRole::COUNTER_STAFF->value,
+            'branch_id' => $setup['branch']->id,
+            'wage_type' => 'mixed',
+        ])->assertSessionHasErrors('wage_type');
+
         $karigar = User::query()->where('email', 'ramesh@royalboutique.in')->firstOrFail();
 
         $this->actingAs($karigar);
@@ -144,7 +154,8 @@ class AuthTenantTest extends TestCase
             'phone' => '9811122244',
             'role_name' => UserRole::COUNTER_STAFF->value,
             'branch_id' => $setup['branch']->id,
-            'wage_type' => 'fixed',
+            'wage_type' => 'monthly',
+            'monthly_salary' => 18000,
             'password' => 'UpdatedPass123',
         ])->assertRedirect('/staff')->assertSessionHas('status');
 
@@ -159,7 +170,8 @@ class AuthTenantTest extends TestCase
         $this->assertDatabaseHas('company_users', [
             'id' => $karigarMembership->id,
             'role_name' => UserRole::COUNTER_STAFF->value,
-            'wage_type' => 'fixed',
+            'wage_type' => 'monthly',
+            'monthly_salary' => '18000.00',
         ]);
 
         // Last active Shop Owner cannot demote themselves; if another Shop Owner exists, role change succeeds.
@@ -173,7 +185,7 @@ class AuthTenantTest extends TestCase
             'phone' => '9812345678',
             'role_name' => UserRole::COUNTER_STAFF->value,
             'branch_id' => $setup['branch']->id,
-            'wage_type' => 'fixed',
+            'wage_type' => 'monthly',
         ])->assertSessionHasErrors('role_name');
 
         // Promote the updated staff member to Shop Owner, then the original owner can change their own role.
@@ -183,7 +195,8 @@ class AuthTenantTest extends TestCase
             'phone' => '9811122244',
             'role_name' => UserRole::SHOP_OWNER->value,
             'branch_id' => $setup['branch']->id,
-            'wage_type' => 'fixed',
+            'wage_type' => 'monthly',
+            'monthly_salary' => 18000,
         ])->assertRedirect('/staff');
 
         $this->put("/staff/{$ownerMembership->id}", [
@@ -192,7 +205,7 @@ class AuthTenantTest extends TestCase
             'phone' => '9812345678',
             'role_name' => UserRole::COUNTER_STAFF->value,
             'branch_id' => $setup['branch']->id,
-            'wage_type' => 'fixed',
+            'wage_type' => 'monthly',
         ])->assertRedirect('/dashboard');
 
         // Switch to the newly promoted Shop Owner, restore original owner role, and continue deactivation checks.
@@ -203,7 +216,7 @@ class AuthTenantTest extends TestCase
             'phone' => '9812345678',
             'role_name' => UserRole::SHOP_OWNER->value,
             'branch_id' => $setup['branch']->id,
-            'wage_type' => 'fixed',
+            'wage_type' => 'monthly',
         ])->assertRedirect('/staff');
 
         // Owner deactivates the karigar and verifies access is blocked.
@@ -247,7 +260,8 @@ class AuthTenantTest extends TestCase
                 'phone' => '9000022222',
                 'password' => 'Password123',
                 'role_name' => UserRole::COUNTER_STAFF->value,
-                'wage_type' => 'fixed',
+                'wage_type' => 'monthly',
+                'monthly_salary' => 14000,
             ])
             ->assertCreated()
             ->assertJsonPath('staff.role_name', UserRole::COUNTER_STAFF->value);

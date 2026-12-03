@@ -22,6 +22,7 @@
                     <thead class="border-b border-slate-200 bg-blue-50/50 text-xs uppercase tracking-wider text-slate-500">
                         <tr>
                             <th class="px-4 py-3">Worker</th>
+                            <th class="px-4 py-3">Wage Mode</th>
                             <th class="px-4 py-3">Pending</th>
                             <th class="px-4 py-3">Completed Pcs</th>
                             <th class="px-4 py-3">Earned</th>
@@ -35,6 +36,12 @@
                                 <td class="px-4 py-3">
                                     <div class="font-medium text-slate-900">{{ $row['name'] }}</div>
                                     <div class="text-xs text-slate-500">{{ str_replace('_', ' ', ucfirst($row['role_name'])) }}</div>
+                                </td>
+                                <td class="px-4 py-3">
+                                    <div class="text-xs font-medium text-slate-800">{{ $row['wage_label'] }}</div>
+                                    @if ($row['wage_type'] === 'monthly' && $row['monthly_salary'] > 0)
+                                        <div class="font-mono text-xs text-slate-500">{{ number_format($row['monthly_salary'], 2) }}/mo</div>
+                                    @endif
                                 </td>
                                 <td class="px-4 py-3 text-slate-600">{{ $row['pending_tasks'] }}</td>
                                 <td class="px-4 py-3 text-slate-600">{{ $row['completed_pieces'] }}</td>
@@ -51,14 +58,55 @@
 
         <div class="space-y-6">
             <div class="rounded-2xl border border-slate-200 bg-white shadow-xs p-6">
-                <h2 class="text-base font-semibold text-slate-900">Record Wage Payout</h2>
+                <h2 class="text-base font-semibold text-slate-900">Credit / Adjust Monthly Salary</h2>
+                <p class="mt-1 text-xs text-slate-500">Current month auto-credits on open. Select a staff member to adjust absent days or credit another month.</p>
+                <form method="POST" action="{{ route('workshop.wages.credit-monthly') }}" class="mt-4 space-y-3.5">
+                    @csrf
+                    <div>
+                        <label for="salary_user_id" class="block text-sm font-medium text-slate-600">Monthly Staff</label>
+                        <select id="salary_user_id" name="user_id" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900">
+                            <option value="">All Monthly Staff ({{ $monthlyWorkers->count() }})</option>
+                            @foreach ($monthlyWorkers as $row)
+                                <option value="{{ $row['user_id'] }}">{{ $row['name'] }} ({{ number_format($row['monthly_salary'], 2) }}/mo)</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="grid gap-3 sm:grid-cols-2">
+                        <div>
+                            <label for="salary_month" class="block text-sm font-medium text-slate-600">Salary Month</label>
+                            <input id="salary_month" name="salary_month" type="month" required
+                                   value="{{ now()->format('Y-m') }}"
+                                   class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-sm text-slate-900">
+                        </div>
+                        <div id="absent_days_wrap" class="hidden">
+                            <label for="absent_days" class="block text-sm font-medium text-slate-600">Absent Days</label>
+                            <input id="absent_days" name="absent_days" type="number" step="0.5" min="0" max="31"
+                                   placeholder="0"
+                                   class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-sm text-slate-900">
+                        </div>
+                    </div>
+                    <div>
+                        <label for="salary_notes" class="block text-sm font-medium text-slate-600">Notes (Optional)</label>
+                        <input id="salary_notes" name="notes" type="text" placeholder="e.g. 2 days leave deducted"
+                               class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900">
+                    </div>
+                    <button type="submit"
+                            @disabled($monthlyWorkers->isEmpty())
+                            class="w-full rounded-lg border border-blue-200 bg-blue-50 px-4 py-2 text-sm font-semibold text-blue-700 hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-50">
+                        Save Monthly Salary
+                    </button>
+                </form>
+            </div>
+
+            <div class="rounded-2xl border border-slate-200 bg-white shadow-xs p-6">
+                <h2 class="text-base font-semibold text-slate-900">Record Wage / Salary Payout</h2>
                 <form method="POST" action="{{ route('workshop.payouts.store') }}" class="mt-4 space-y-3.5">
                     @csrf
                     <div>
                         <label for="karigar_id" class="block text-sm font-medium text-slate-600">Worker</label>
                         <select id="karigar_id" name="karigar_id" required class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900">
                             @foreach ($allWorkers as $row)
-                                <option value="{{ $row['user_id'] }}">{{ $row['name'] }} (Due: {{ number_format($row['net_payable'], 2) }})</option>
+                                <option value="{{ $row['user_id'] }}">{{ $row['name'] }} ({{ $row['wage_label'] }} • Due: {{ number_format($row['net_payable'], 2) }})</option>
                             @endforeach
                         </select>
                     </div>
@@ -89,6 +137,27 @@
             </div>
 
             <div class="rounded-2xl border border-slate-200 bg-white shadow-xs p-5">
+                <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-500">Recent Monthly Credits</h2>
+                <div class="mt-3 space-y-2 text-xs">
+                    @forelse ($recentSalaryCredits as $credit)
+                        <div class="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
+                            <div>
+                                <div class="font-medium text-slate-800">{{ $credit->staffUser?->name }} ({{ $credit->salary_month }})</div>
+                                @if ((float) $credit->absent_days > 0)
+                                    <div class="text-[11px] text-rose-600">
+                                        {{ rtrim(rtrim(number_format((float) $credit->absent_days, 2), '0'), '.') }} absent day(s) • -{{ number_format((float) $credit->deduction_amount, 2) }}
+                                    </div>
+                                @endif
+                            </div>
+                            <span class="font-mono text-slate-700">{{ number_format((float) $credit->amount, 2) }}</span>
+                        </div>
+                    @empty
+                        <p class="text-slate-500">No monthly salary credits yet.</p>
+                    @endforelse
+                </div>
+            </div>
+
+            <div class="rounded-2xl border border-slate-200 bg-white shadow-xs p-5">
                 <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-500">Recent Payouts</h2>
                 <div class="mt-3 space-y-2 text-xs">
                     @forelse ($recentPayouts as $payout)
@@ -103,4 +172,24 @@
             </div>
         </div>
     </div>
+
+    <script>
+        (function () {
+            const staffSelect = document.getElementById('salary_user_id');
+            const absentWrap = document.getElementById('absent_days_wrap');
+            const absentInput = document.getElementById('absent_days');
+            if (!staffSelect || !absentWrap || !absentInput) return;
+
+            function syncAbsentVisibility() {
+                const hasSingleStaff = staffSelect.value !== '';
+                absentWrap.classList.toggle('hidden', !hasSingleStaff);
+                if (!hasSingleStaff) {
+                    absentInput.value = '';
+                }
+            }
+
+            staffSelect.addEventListener('change', syncAbsentVisibility);
+            syncAbsentVisibility();
+        })();
+    </script>
 @endsection

@@ -20,7 +20,7 @@ class KarigarLedgerExport implements FromArray, WithHeadings
      */
     public function headings(): array
     {
-        return ['Worker Name', 'Mobile', 'Role', 'Pending Tasks', 'Completed Pieces', 'Earned Wages', 'Paid Amount', 'Net Payable'];
+        return ['Worker Name', 'Mobile', 'Role', 'Wage Mode', 'Monthly Salary', 'Pending Tasks', 'Completed Pieces', 'Earned Wages', 'Paid Amount', 'Net Payable'];
     }
 
     /**
@@ -32,6 +32,8 @@ class KarigarLedgerExport implements FromArray, WithHeadings
             $row['name'],
             $row['phone'] ?? '',
             $row['role_name'],
+            $row['wage_label'] ?? ($row['wage_type'] === 'piece_rate' ? 'Per Piece' : 'Monthly'),
+            $row['monthly_salary'] ?? 0,
             $row['pending_tasks'],
             $row['completed_pieces'],
             $row['earned_wages'],

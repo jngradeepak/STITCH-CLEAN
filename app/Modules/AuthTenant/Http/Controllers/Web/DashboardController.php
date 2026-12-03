@@ -10,13 +10,19 @@ use App\Modules\Customers\Models\Customer;
 use App\Modules\OrdersPOS\Enums\OrderStatus;
 use App\Modules\OrdersPOS\Models\Order;
 use App\Modules\Reports\Services\ReportService;
+use App\Modules\WorkshopKarigar\Services\WorkshopService;
 use App\Support\Tenancy\TenantContext;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
-    public function index(TenantContext $tenantContext, ReportService $reportService): View
-    {
+    public function index(
+        Request $request,
+        TenantContext $tenantContext,
+        ReportService $reportService,
+        WorkshopService $workshopService
+    ): View {
         $company = Company::query()
             ->with(['activeSubscription.plan'])
             ->findOrFail($tenantContext->companyId());
@@ -28,6 +34,9 @@ class DashboardController extends Controller
         $today = now()->toDateString();
         $todayCollection = $reportService->dailyCollection($today, $today);
         $schedule = $reportService->deliverySchedule($today);
+        $myWageStatement = $request->user()
+            ? $workshopService->staffWageStatement((int) $request->user()->id)
+            : null;
 
         return view('dashboard.index', [
             'company' => $company,
@@ -46,6 +55,7 @@ class DashboardController extends Controller
             'dueTodayCount' => $schedule['due_today']->count(),
             'overdueOrders' => $schedule['overdue']->take(6),
             'overdueCount' => $schedule['overdue']->count(),
+            'myWageStatement' => $myWageStatement,
         ]);
     }
 }

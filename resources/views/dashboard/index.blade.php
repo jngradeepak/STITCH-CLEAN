@@ -99,6 +99,39 @@
         </div>
     </div>
 
+    @if (! empty($myWageStatement))
+        <div class="mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-600">My Salary &amp; Wages</h2>
+                    <p class="mt-0.5 text-xs text-slate-500">
+                        Mode: <span class="font-medium text-slate-700">{{ $myWageStatement['wage_label'] }}</span>
+                        @if ($myWageStatement['wage_type'] === 'monthly' && $myWageStatement['monthly_salary'] > 0)
+                            ({{ $company->currency }} {{ number_format($myWageStatement['monthly_salary'], 2) }}/mo)
+                        @endif
+                    </p>
+                </div>
+                <a href="{{ route('workshop.my-wages') }}" class="text-xs font-semibold text-blue-600 hover:underline">
+                    View Full Statement &rarr;
+                </a>
+            </div>
+            <div class="mt-4 grid gap-3 sm:grid-cols-3">
+                <div class="rounded-xl border border-slate-100 bg-slate-50 p-3">
+                    <div class="text-xs text-slate-500">Total Earned</div>
+                    <div class="mt-1 font-mono text-lg font-bold text-slate-900">{{ $company->currency }} {{ number_format($myWageStatement['earned_wages'], 2) }}</div>
+                </div>
+                <div class="rounded-xl border border-slate-100 bg-blue-50/60 p-3">
+                    <div class="text-xs text-slate-500">Total Paid</div>
+                    <div class="mt-1 font-mono text-lg font-bold text-blue-700">{{ $company->currency }} {{ number_format($myWageStatement['paid_amount'], 2) }}</div>
+                </div>
+                <div class="rounded-xl border border-amber-200 bg-amber-50/60 p-3">
+                    <div class="text-xs text-amber-800">Net Payable</div>
+                    <div class="mt-1 font-mono text-lg font-bold text-amber-700">{{ $company->currency }} {{ number_format($myWageStatement['net_payable'], 2) }}</div>
+                </div>
+            </div>
+        </div>
+    @endif
+
     <div class="mt-8 rounded-2xl border border-slate-200 bg-white shadow-xs p-6">
         <h2 class="text-base font-semibold text-slate-900">Quick Actions</h2>
         <div class="mt-4 flex flex-wrap gap-3">

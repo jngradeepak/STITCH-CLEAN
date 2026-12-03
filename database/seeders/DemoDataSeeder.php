@@ -70,7 +70,8 @@ class DemoDataSeeder extends Seeder
             'password' => 'Password123',
             'role_name' => UserRole::COUNTER_STAFF->value,
             'branch_id' => $shop['branch']->id,
-            'wage_type' => 'fixed',
+            'wage_type' => 'monthly',
+            'monthly_salary' => 15000,
         ]);
 
         $karigarMembership = $staffService->addStaffMember($shop['company']->id, [

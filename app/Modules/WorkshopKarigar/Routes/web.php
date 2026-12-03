@@ -9,5 +9,7 @@ Route::middleware(['auth', 'tenant'])->prefix('workshop')->name('workshop.')->gr
     Route::patch('/assignments/{assignment}/complete', [WorkshopController::class, 'complete'])->name('assignments.complete');
     Route::post('/scan-stage', [WorkshopController::class, 'scanStage'])->name('scan-stage');
     Route::get('/wages', [WorkshopController::class, 'wages'])->name('wages');
+    Route::get('/my-wages', [WorkshopController::class, 'myWages'])->name('my-wages');
+    Route::post('/wages/credit-monthly', [WorkshopController::class, 'creditMonthlySalary'])->name('wages.credit-monthly');
     Route::post('/payouts', [WorkshopController::class, 'storePayout'])->name('payouts.store');
 });

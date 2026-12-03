@@ -119,6 +119,10 @@
                     {{ __('Karigar Wages') }}
                 </a>
             @endif
+            <a href="{{ route('workshop.my-wages') }}"
+               class="block rounded-lg px-3 py-2 transition {{ request()->routeIs('workshop.my-wages') ? 'bg-white text-blue-900 font-semibold shadow-sm' : 'text-blue-100 hover:bg-blue-800/80 hover:text-white' }}">
+                {{ __('My Salary / Wages') }}
+            </a>
             @if ($user?->can('reports.view'))
                 <a href="{{ route('reports.index') }}"
                    class="block rounded-lg px-3 py-2 transition {{ request()->routeIs('reports.*') ? 'bg-white text-blue-900 font-semibold shadow-sm' : 'text-blue-100 hover:bg-blue-800/80 hover:text-white' }}">

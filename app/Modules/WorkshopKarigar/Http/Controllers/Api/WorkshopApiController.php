@@ -7,6 +7,7 @@ use App\Modules\AuthTenant\Enums\UserRole;
 use App\Modules\OrdersPOS\Enums\OrderStatus;
 use App\Modules\OrdersPOS\Models\OrderItem;
 use App\Modules\WorkshopKarigar\Http\Requests\AssignKarigarRequest;
+use App\Modules\WorkshopKarigar\Http\Requests\CreditMonthlySalaryRequest;
 use App\Modules\WorkshopKarigar\Http\Requests\RecordKarigarPayoutRequest;
 use App\Modules\WorkshopKarigar\Http\Requests\ScanStageUpdateRequest;
 use App\Modules\WorkshopKarigar\Models\KarigarAssignment;
@@ -92,5 +93,31 @@ class WorkshopApiController extends Controller
         );
 
         return response()->json(['payout' => $payout], 201);
+    }
+
+    public function myWages(Request $request, WorkshopService $workshopService): JsonResponse
+    {
+        $statement = $workshopService->staffWageStatement((int) $request->user()?->id);
+        abort_if($statement === null, 403);
+
+        return response()->json(['statement' => $statement]);
+    }
+
+    public function creditMonthlySalary(CreditMonthlySalaryRequest $request, WorkshopService $workshopService): JsonResponse
+    {
+        $userId = $request->filled('user_id') ? $request->integer('user_id') : null;
+        $absentDays = ($userId !== null && $request->filled('absent_days'))
+            ? (float) $request->input('absent_days')
+            : null;
+
+        $credits = $workshopService->creditMonthlySalary(
+            $request->string('salary_month')->toString(),
+            $userId,
+            $request->input('notes'),
+            $request->user()?->id,
+            $absentDays
+        );
+
+        return response()->json(['credits' => $credits], 201);
     }
 }
