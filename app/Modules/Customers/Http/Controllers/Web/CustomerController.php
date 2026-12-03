@@ -30,24 +30,34 @@ class CustomerController extends Controller
             ->get();
 
         return response()->json([
-            'customers' => $results->map(fn (Customer $c): array => [
-                'id' => $c->id,
-                'name' => $c->name,
-                'phone' => $c->phone,
-                'alternate_phone' => $c->alternate_phone,
-                'total_orders' => (int) ($c->total_orders ?? 0),
-                'notes' => $c->notes,
-                'profile_url' => route('customers.show', $c),
-                'measurements_count' => $c->measurements->count(),
-                'measurements' => $c->measurements->map(fn ($m): array => [
-                    'id' => $m->id,
-                    'label' => ($m->template?->garment_name ?? 'Garment').' — '.$m->profile_label,
-                    'unit' => $m->unit ?? 'in',
-                    'values' => $m->measurements_json ?? [],
-                    'notes' => $m->notes,
-                ])->values(),
-            ])->values(),
+            'customers' => $results->map(fn (Customer $c): array => $this->serializeCustomer($c))->values(),
         ]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function serializeCustomer(Customer $c): array
+    {
+        $measurements = $c->relationLoaded('measurements') ? $c->measurements : collect();
+
+        return [
+            'id' => $c->id,
+            'name' => $c->name,
+            'phone' => $c->phone,
+            'alternate_phone' => $c->alternate_phone,
+            'total_orders' => (int) ($c->total_orders ?? 0),
+            'notes' => $c->notes,
+            'profile_url' => route('customers.show', $c),
+            'measurements_count' => $measurements->count(),
+            'measurements' => $measurements->map(fn ($m): array => [
+                'id' => $m->id,
+                'label' => ($m->template?->garment_name ?? 'Garment').' — '.$m->profile_label,
+                'unit' => $m->unit ?? 'in',
+                'values' => $m->measurements_json ?? [],
+                'notes' => $m->notes,
+            ])->values(),
+        ];
     }
 
     public function index(Request $request): View
@@ -78,9 +88,16 @@ class CustomerController extends Controller
         return view('customers.create');
     }
 
-    public function store(StoreCustomerRequest $request): RedirectResponse
+    public function store(StoreCustomerRequest $request): JsonResponse|RedirectResponse
     {
         $customer = Customer::query()->create($request->validated());
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'message' => 'Customer profile created.',
+                'customer' => $this->serializeCustomer($customer),
+            ], 201);
+        }
 
         return redirect()->route('customers.show', $customer)
             ->with('status', 'Customer profile created.');

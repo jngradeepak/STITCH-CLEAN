@@ -10,7 +10,12 @@ class StoreCustomerRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->can('customers.manage') ?? false;
+        $user = $this->user();
+        if (! $user) {
+            return false;
+        }
+
+        return $user->can('customers.manage') || ($this->expectsJson() && $user->can('orders.create'));
     }
 
     /**

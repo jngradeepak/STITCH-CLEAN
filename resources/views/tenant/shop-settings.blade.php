@@ -3,7 +3,7 @@
 @section('title', 'Shop Settings')
 
 @section('content')
-    <div class="max-w-3xl">
+    <div class="w-full">
         <h1 class="text-2xl font-bold text-slate-900">Shop Settings</h1>
         <p class="mt-1 text-sm text-slate-500">Update business details, tax mode, and invoice numbering.</p>
 

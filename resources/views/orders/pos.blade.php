@@ -7,8 +7,6 @@
         $currency = $company->currency ?: 'INR';
         $isGst = $company->tax_mode === 'gst';
         $defaultCustomerId = old('customer_id', $selectedCustomer?->id);
-        $hasOldWalkIn = old('customer_id') === null && (filled(old('customer_name')) || filled(old('customer_phone')));
-        $startWalkIn = $hasOldWalkIn || ($customers->isEmpty() && ! $defaultCustomerId);
         $oldPaymentMode = old('payment_mode', 'cash');
         $oldIsUrgent = (bool) old('is_urgent', false);
 
@@ -108,55 +106,84 @@
                         </span>
                         <h2 class="text-base font-semibold text-slate-900">Customer &amp; Schedule</h2>
                     </div>
-
-                    {{-- Mode Switcher: Existing vs Walk-in --}}
-                    <div class="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-xs">
-                        <button type="button" id="mode-existing-btn"
-                                class="rounded-md px-3 py-1.5 font-medium transition {{ ! $startWalkIn ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900' }}">
-                            Existing Customer
-                        </button>
-                        <button type="button" id="mode-walkin-btn"
-                                class="rounded-md px-3 py-1.5 font-medium transition {{ $startWalkIn ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900' }}">
-                            + New Walk-in
-                        </button>
-                    </div>
                 </div>
 
-                {{-- Existing Customer Panel --}}
-                <div id="existing-customer-panel" class="mt-4 space-y-3 {{ $startWalkIn ? 'hidden' : '' }}">
-                    <div class="grid gap-3 sm:grid-cols-12">
-                        <div class="sm:col-span-5">
-                            <label for="customer_search" class="block text-xs font-medium text-slate-600">
-                                Quick Search Customer
-                            </label>
-                            <div class="relative mt-1.5">
-                                <input id="customer_search" type="text" autocomplete="off"
-                                       placeholder="Type name or mobile..."
-                                       class="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 placeholder-slate-400 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 focus:outline-none">
-                                <button type="button" id="clear-customer-search"
-                                        class="hidden absolute inset-y-0 right-2.5 items-center text-xs text-slate-500 hover:text-slate-900">
-                                    Clear
-                                </button>
-                            </div>
-                        </div>
+                {{-- Customer Selector Panel --}}
+                <div id="existing-customer-panel" class="mt-4 space-y-3">
+                    <div>
+                        <label id="customer-select-label" for="customer-select-trigger" class="block text-xs font-medium text-slate-600">
+                            Select Customer <span class="text-rose-600">*</span>
+                        </label>
 
-                        <div class="sm:col-span-7">
-                            <label for="customer_id" class="block text-xs font-medium text-slate-600">
-                                Select Customer <span class="text-rose-600">*</span>
-                            </label>
-                            <select id="customer_id" name="customer_id"
-                                    class="mt-1.5 w-full rounded-lg border @error('customer_id') border-rose-500 @else border-slate-300 @enderror bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 focus:outline-none">
-                                <option value="">-- Choose Customer or Switch to Walk-in --</option>
+                        <div id="customer-combobox" class="relative mt-1.5">
+                            <select id="customer_id" name="customer_id" required tabindex="-1" aria-hidden="true"
+                                    class="pointer-events-none absolute bottom-0 left-0 h-px w-full opacity-0">
+                                <option value="">-- Choose Customer --</option>
                                 @foreach ($customers as $c)
                                     <option value="{{ $c->id }}" @selected((string) $defaultCustomerId === (string) $c->id)>
                                         {{ $c->name }} — {{ $c->phone }}
                                     </option>
                                 @endforeach
                             </select>
-                            @error('customer_id')
-                                <p class="mt-1 text-xs text-rose-600">{{ $message }}</p>
-                            @enderror
+
+                            <div class="flex items-stretch">
+                                <div class="relative min-w-0 flex-1">
+                                    <button type="button" id="customer-select-trigger"
+                                            aria-haspopup="listbox" aria-expanded="false" aria-labelledby="customer-select-label"
+                                            class="flex h-full w-full items-center justify-between gap-2 rounded-l-lg border @error('customer_id') border-rose-500 @else border-slate-300 @enderror bg-white py-2 pr-14 pl-3.5 text-left text-sm text-slate-900 transition focus:z-10 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 focus:outline-none">
+                                        <span id="customer-select-display" class="truncate text-slate-500">
+                                            -- Choose Customer --
+                                        </span>
+                                    </button>
+
+                                    <div class="pointer-events-none absolute inset-y-0 right-2.5 flex items-center gap-1">
+                                        <button type="button" id="customer-clear-btn" title="Clear selected customer"
+                                                class="pointer-events-auto hidden rounded px-1.5 py-0.5 text-xs font-medium text-slate-400 hover:bg-slate-100 hover:text-slate-700">
+                                            &times;
+                                        </button>
+                                        <svg id="customer-select-chevron" class="h-4 w-4 text-slate-400 transition-transform" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                                            <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd" />
+                                        </svg>
+                                    </div>
+                                </div>
+
+                                <button type="button" id="open-new-customer-modal-btn"
+                                        title="Create New Customer"
+                                        class="inline-flex shrink-0 items-center gap-1.5 rounded-r-lg border border-l-0 border-blue-600 bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-blue-700 focus:z-10 focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                                    <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                                        <path d="M10.75 4.75a.75.75 0 00-1.5 0v4.5h-4.5a.75.75 0 000 1.5h4.5v4.5a.75.75 0 001.5 0v-4.5h4.5a.75.75 0 000-1.5h-4.5v-4.5z" />
+                                    </svg>
+                                    <span class="hidden sm:inline">New Customer</span>
+                                </button>
+                            </div>
+
+                            <div id="customer-dropdown"
+                                 class="hidden absolute left-0 right-0 z-30 mt-1.5 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg ring-1 ring-slate-900/5">
+                                <div class="border-b border-slate-100 bg-slate-50/80 p-2">
+                                    <div class="relative">
+                                        <svg class="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                                            <path fill-rule="evenodd" d="M9 3.5a5.5 5.5 0 100 11 5.5 5.5 0 000-11zM2 9a7 7 0 1112.452 4.391l3.328 3.329a.75.75 0 11-1.06 1.06l-3.329-3.328A7 7 0 012 9z" clip-rule="evenodd" />
+                                        </svg>
+                                        <input id="customer_dropdown_search" type="text" autocomplete="off"
+                                               placeholder="Search by name or mobile..."
+                                               class="w-full rounded-lg border border-slate-300 bg-white py-2 pr-14 pl-9 text-sm text-slate-900 placeholder-slate-400 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 focus:outline-none">
+                                        <button type="button" id="clear-customer-search"
+                                                class="hidden absolute inset-y-0 right-2.5 items-center text-xs font-medium text-slate-500 hover:text-slate-900">
+                                            Clear
+                                        </button>
+                                    </div>
+                                    <p id="customer-search-status" class="mt-1 hidden px-1 text-[11px] text-slate-500"></p>
+                                </div>
+
+                                <ul id="customer-options-list" role="listbox" aria-labelledby="customer-select-label"
+                                    class="max-h-64 divide-y divide-slate-100 overflow-y-auto py-1 text-sm">
+                                </ul>
+                            </div>
                         </div>
+
+                        @error('customer_id')
+                            <p class="mt-1 text-xs text-rose-600">{{ $message }}</p>
+                        @enderror
                     </div>
 
                     {{-- Selected Customer Context Card --}}
@@ -175,36 +202,6 @@
                             </a>
                         </div>
                         <p id="sc-notes" class="mt-1.5 hidden text-amber-700"></p>
-                    </div>
-                </div>
-
-                {{-- Walk-in Customer Panel --}}
-                <div id="walkin-customer-panel" class="mt-4 grid gap-4 sm:grid-cols-2 {{ $startWalkIn ? '' : 'hidden' }}">
-                    <div>
-                        <label for="customer_name" class="block text-xs font-medium text-slate-600">
-                            Customer Name <span class="text-rose-600">*</span>
-                        </label>
-                        <input id="customer_name" name="customer_name" type="text"
-                               value="{{ old('customer_name') }}"
-                               placeholder="e.g., Harish Sharma"
-                               {{ $startWalkIn ? 'required' : 'disabled' }}
-                               class="mt-1.5 w-full rounded-lg border @error('customer_name') border-rose-500 @else border-slate-300 @enderror bg-white px-3.5 py-2 text-sm text-slate-900 placeholder-slate-400 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 focus:outline-none">
-                        @error('customer_name')
-                            <p class="mt-1 text-xs text-rose-600">{{ $message }}</p>
-                        @enderror
-                    </div>
-                    <div>
-                        <label for="customer_phone" class="block text-xs font-medium text-slate-600">
-                            Mobile Number <span class="text-rose-600">*</span>
-                        </label>
-                        <input id="customer_phone" name="customer_phone" type="tel"
-                               value="{{ old('customer_phone') }}"
-                               placeholder="e.g., 9876543210"
-                               {{ $startWalkIn ? 'required' : 'disabled' }}
-                               class="mt-1.5 w-full rounded-lg border @error('customer_phone') border-rose-500 @else border-slate-300 @enderror bg-white px-3.5 py-2 font-mono text-sm text-slate-900 placeholder-slate-400 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 focus:outline-none">
-                        @error('customer_phone')
-                            <p class="mt-1 text-xs text-rose-600">{{ $message }}</p>
-                        @enderror
                     </div>
                 </div>
 
@@ -508,6 +505,93 @@
         </section>
     </form>
 
+    {{-- Create Customer Popup Modal --}}
+    <div id="pos-customer-modal"
+         class="hidden fixed inset-0 z-50 items-center justify-center bg-slate-900/50 p-4 backdrop-blur-[1px]"
+         role="dialog" aria-modal="true" aria-labelledby="pos-customer-modal-title">
+        <div class="w-full max-w-2xl rounded-2xl border border-slate-200 bg-white shadow-xl">
+            <div class="flex items-center justify-between border-b border-slate-200 px-6 py-4">
+                <div>
+                    <h2 id="pos-customer-modal-title" class="text-lg font-bold text-slate-900">New Customer</h2>
+                    <p class="text-xs text-slate-500">Create a customer profile and auto-select it for this order.</p>
+                </div>
+                <button type="button" data-close-pos-customer-modal
+                        class="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+                        aria-label="Close modal">
+                    <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <form id="pos-customer-modal-form" method="POST" action="{{ route('customers.store') }}" class="space-y-4 p-6">
+                @csrf
+                <div id="pos-customer-modal-errors" class="hidden rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-700"></div>
+
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <div>
+                        <label for="modal_customer_name" class="block text-sm font-medium text-slate-600">
+                            Customer Name <span class="text-rose-600">*</span>
+                        </label>
+                        <input id="modal_customer_name" name="name" type="text" required
+                               class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 focus:outline-none">
+                    </div>
+                    <div>
+                        <label for="modal_customer_phone" class="block text-sm font-medium text-slate-600">
+                            Mobile Number <span class="text-rose-600">*</span>
+                        </label>
+                        <input id="modal_customer_phone" name="phone" type="tel" required
+                               class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 font-mono text-sm text-slate-900 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 focus:outline-none">
+                    </div>
+                </div>
+
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <div>
+                        <label for="modal_customer_alternate_phone" class="block text-sm font-medium text-slate-600">
+                            Alternate Mobile (Optional)
+                        </label>
+                        <input id="modal_customer_alternate_phone" name="alternate_phone" type="tel"
+                               class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 font-mono text-sm text-slate-900 placeholder-slate-400 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 focus:outline-none">
+                    </div>
+                    <div>
+                        <label for="modal_customer_email" class="block text-sm font-medium text-slate-600">
+                            Email (Optional)
+                        </label>
+                        <input id="modal_customer_email" name="email" type="email"
+                               class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 placeholder-slate-400 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 focus:outline-none">
+                    </div>
+                </div>
+
+                <div>
+                    <label for="modal_customer_address" class="block text-sm font-medium text-slate-600">
+                        Address (Optional)
+                    </label>
+                    <textarea id="modal_customer_address" name="address" rows="2"
+                              class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 placeholder-slate-400 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 focus:outline-none"></textarea>
+                </div>
+
+                <div>
+                    <label for="modal_customer_notes" class="block text-sm font-medium text-slate-600">
+                        Customer Preference Notes
+                    </label>
+                    <textarea id="modal_customer_notes" name="notes" rows="2"
+                              class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 focus:outline-none"></textarea>
+                </div>
+
+                <div class="flex items-center justify-end gap-2.5 border-t border-slate-100 pt-4">
+                    <button type="button" data-close-pos-customer-modal
+                            class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100">
+                        Cancel
+                    </button>
+                    <button type="submit" id="pos-customer-modal-submit"
+                            class="rounded-lg bg-blue-600 px-5 py-2 text-sm font-semibold text-white shadow-xs transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60">
+                        Create Customer
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <script>
         (function () {
             const services = @json($servicesPayload);
@@ -521,14 +605,23 @@
             const itemsTable = document.getElementById('items-table');
             const itemsTableFoot = itemsTable.querySelector('tfoot');
             const customerSelect = document.getElementById('customer_id');
-            const customerSearch = document.getElementById('customer_search');
+            const customerCombobox = document.getElementById('customer-combobox');
+            const customerSelectTrigger = document.getElementById('customer-select-trigger');
+            const customerSelectDisplay = document.getElementById('customer-select-display');
+            const customerClearBtn = document.getElementById('customer-clear-btn');
+            const customerSelectChevron = document.getElementById('customer-select-chevron');
+            const customerDropdown = document.getElementById('customer-dropdown');
+            const customerSearch = document.getElementById('customer_dropdown_search');
             const clearCustomerSearch = document.getElementById('clear-customer-search');
-            const existingPanel = document.getElementById('existing-customer-panel');
-            const walkinPanel = document.getElementById('walkin-customer-panel');
-            const modeExistingBtn = document.getElementById('mode-existing-btn');
-            const modeWalkinBtn = document.getElementById('mode-walkin-btn');
-            const walkinNameInput = document.getElementById('customer_name');
-            const walkinPhoneInput = document.getElementById('customer_phone');
+            const customerSearchStatus = document.getElementById('customer-search-status');
+            const customerOptionsList = document.getElementById('customer-options-list');
+            const openNewCustomerModalBtn = document.getElementById('open-new-customer-modal-btn');
+            const customerModal = document.getElementById('pos-customer-modal');
+            const customerModalForm = document.getElementById('pos-customer-modal-form');
+            const customerModalErrors = document.getElementById('pos-customer-modal-errors');
+            const customerModalSubmit = document.getElementById('pos-customer-modal-submit');
+            const modalNameInput = document.getElementById('modal_customer_name');
+            const modalPhoneInput = document.getElementById('modal_customer_phone');
             const selectedCustomerCard = document.getElementById('selected-customer-card');
             const deliveryDateInput = document.getElementById('delivery_date');
             const urgentCheckbox = document.getElementById('is_urgent');
@@ -542,7 +635,6 @@
 
             let itemIdx = 0;
             let currentTotal = 0;
-            let isWalkInMode = @json($startWalkIn);
 
             const serviceTypeLabels = {
                 tailoring: 'Tailoring',
@@ -588,35 +680,47 @@
                 return html;
             }
 
-            function setCustomerMode(walkIn) {
-                isWalkInMode = walkIn;
-                if (walkIn) {
-                    existingPanel.classList.add('hidden');
-                    walkinPanel.classList.remove('hidden');
-                    customerSelect.value = '';
-                    walkinNameInput.disabled = false;
-                    walkinPhoneInput.disabled = false;
-                    walkinNameInput.required = true;
-                    walkinPhoneInput.required = true;
-                    customerSelect.required = false;
-                    modeWalkinBtn.classList.add('bg-blue-600', 'text-white', 'shadow-xs');
-                    modeWalkinBtn.classList.remove('text-slate-600');
-                    modeExistingBtn.classList.remove('bg-blue-600', 'text-white', 'shadow-xs');
-                    modeExistingBtn.classList.add('text-slate-600');
-                    refreshAllMeasurementSelects();
+            let isCustomerDropdownOpen = false;
+            let highlightedCustomerIdx = -1;
+            let filteredCustomers = [];
+
+            function openNewCustomerModal(prefillTerm = '') {
+                closeCustomerDropdown();
+                customerModalForm.reset();
+                customerModalErrors.innerHTML = '';
+                customerModalErrors.classList.add('hidden');
+                const trimmed = (prefillTerm || '').trim();
+                if (trimmed) {
+                    if (/^[\d\s+\-]+$/.test(trimmed)) {
+                        modalPhoneInput.value = trimmed;
+                    } else {
+                        modalNameInput.value = trimmed;
+                    }
+                }
+                customerModal.classList.remove('hidden');
+                customerModal.classList.add('flex');
+                requestAnimationFrame(() => modalNameInput.focus());
+            }
+
+            function closeNewCustomerModal() {
+                customerModal.classList.add('hidden');
+                customerModal.classList.remove('flex');
+            }
+
+            function syncCustomerTriggerDisplay() {
+                const cid = customerSelect.value;
+                const customer = customers.find((c) => String(c.id) === String(cid));
+                if (customer) {
+                    customerSelectDisplay.textContent = `${customer.name} — ${customer.phone}`;
+                    customerSelectDisplay.classList.remove('text-slate-500');
+                    customerSelectDisplay.classList.add('font-medium', 'text-slate-900');
+                    customerClearBtn.classList.remove('hidden');
+                    customerSelectTrigger.classList.remove('border-rose-500');
                 } else {
-                    walkinPanel.classList.add('hidden');
-                    existingPanel.classList.remove('hidden');
-                    walkinNameInput.disabled = true;
-                    walkinPhoneInput.disabled = true;
-                    walkinNameInput.required = false;
-                    walkinPhoneInput.required = false;
-                    customerSelect.required = true;
-                    modeExistingBtn.classList.add('bg-blue-600', 'text-white', 'shadow-xs');
-                    modeExistingBtn.classList.remove('text-slate-600');
-                    modeWalkinBtn.classList.remove('bg-blue-600', 'text-white', 'shadow-xs');
-                    modeWalkinBtn.classList.add('text-slate-600');
-                    updateSelectedCustomerCard();
+                    customerSelectDisplay.textContent = '-- Choose Customer --';
+                    customerSelectDisplay.classList.add('text-slate-500');
+                    customerSelectDisplay.classList.remove('font-medium', 'text-slate-900');
+                    customerClearBtn.classList.add('hidden');
                 }
             }
 
@@ -642,30 +746,131 @@
                 selectedCustomerCard.classList.remove('hidden');
             }
 
-            function filterCustomerSelect() {
+            function getFilteredCustomers() {
                 const term = (customerSearch.value || '').trim().toLowerCase();
+                if (!term) {
+                    return customers;
+                }
+                return customers.filter((c) => {
+                    const haystack = `${c.name || ''} ${c.phone || ''} ${c.alternate_phone || ''}`.toLowerCase();
+                    return haystack.includes(term);
+                });
+            }
+
+            function renderCustomerOptions(preserveHighlight = false) {
+                const term = (customerSearch.value || '').trim();
                 clearCustomerSearch.classList.toggle('hidden', term.length === 0);
                 clearCustomerSearch.classList.toggle('flex', term.length > 0);
 
-                const currentVal = customerSelect.value;
-                let firstMatchVal = '';
-                Array.from(customerSelect.options).forEach((opt) => {
-                    if (!opt.value) {
-                        opt.hidden = false;
-                        return;
-                    }
-                    const matches = !term || opt.textContent.toLowerCase().includes(term);
-                    opt.hidden = !matches;
-                    if (matches && !firstMatchVal) {
-                        firstMatchVal = opt.value;
-                    }
-                });
+                filteredCustomers = getFilteredCustomers();
+                const currentVal = String(customerSelect.value || '');
 
-                if (term && firstMatchVal && (!currentVal || customerSelect.options[customerSelect.selectedIndex]?.hidden)) {
-                    customerSelect.value = firstMatchVal;
-                    updateSelectedCustomerCard();
-                    refreshAllMeasurementSelects();
+                if (!preserveHighlight) {
+                    const selectedIdx = filteredCustomers.findIndex((c) => String(c.id) === currentVal);
+                    highlightedCustomerIdx = selectedIdx >= 0 ? selectedIdx : (filteredCustomers.length > 0 ? 0 : -1);
+                } else if (highlightedCustomerIdx >= filteredCustomers.length) {
+                    highlightedCustomerIdx = filteredCustomers.length - 1;
                 }
+
+                if (filteredCustomers.length === 0) {
+                    customerOptionsList.innerHTML = `
+                        <li class="px-3.5 py-4 text-center text-xs text-slate-500">
+                            <p>No matching customers found${term ? ` for "${escapeHtml(term)}"` : ''}.</p>
+                            <button type="button" data-open-create-customer
+                                    class="mt-2 inline-flex items-center rounded-md border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-700 hover:bg-blue-100">
+                                + Create New Customer
+                            </button>
+                        </li>
+                    `;
+                    customerOptionsList.querySelector('[data-open-create-customer]')?.addEventListener('click', () => {
+                        openNewCustomerModal(term);
+                    });
+                    return;
+                }
+
+                customerOptionsList.innerHTML = filteredCustomers.map((c, idx) => {
+                    const isSelected = String(c.id) === currentVal;
+                    const isHighlighted = idx === highlightedCustomerIdx;
+                    const rowClass = isHighlighted
+                        ? 'bg-blue-50 text-blue-900'
+                        : (isSelected ? 'bg-slate-50 text-slate-900' : 'text-slate-700 hover:bg-slate-50');
+                    const altPhoneHtml = c.alternate_phone
+                        ? `<span class="text-[11px] text-slate-400"> / ${escapeHtml(c.alternate_phone)}</span>`
+                        : '';
+                    const checkHtml = isSelected
+                        ? '<span class="rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-semibold text-blue-700">Selected</span>'
+                        : '';
+
+                    return `
+                        <li role="option"
+                            aria-selected="${isSelected ? 'true' : 'false'}"
+                            data-customer-option="${c.id}"
+                            data-option-index="${idx}"
+                            class="flex cursor-pointer items-center justify-between gap-3 px-3.5 py-2.5 transition ${rowClass}">
+                            <div class="min-w-0">
+                                <div class="truncate font-medium text-slate-900">${escapeHtml(c.name)}</div>
+                                <div class="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
+                                    <span class="font-mono">${escapeHtml(c.phone)}</span>${altPhoneHtml}
+                                    <span>&bull;</span>
+                                    <span>${c.total_orders} order${c.total_orders === 1 ? '' : 's'}</span>
+                                </div>
+                            </div>
+                            <div class="shrink-0">${checkHtml}</div>
+                        </li>
+                    `;
+                }).join('');
+
+                customerOptionsList.querySelectorAll('[data-customer-option]').forEach((li) => {
+                    li.addEventListener('click', () => {
+                        selectCustomerById(li.dataset.customerOption);
+                    });
+                });
+            }
+
+            function scrollHighlightedOptionIntoView() {
+                if (highlightedCustomerIdx < 0) {
+                    return;
+                }
+                const target = customerOptionsList.querySelector(`[data-option-index="${highlightedCustomerIdx}"]`);
+                target?.scrollIntoView({ block: 'nearest' });
+            }
+
+            function openCustomerDropdown() {
+                if (isCustomerDropdownOpen) {
+                    return;
+                }
+                isCustomerDropdownOpen = true;
+                customerDropdown.classList.remove('hidden');
+                customerSelectTrigger.setAttribute('aria-expanded', 'true');
+                customerSelectChevron.classList.add('rotate-180');
+                renderCustomerOptions(false);
+                requestAnimationFrame(() => {
+                    customerSearch.focus();
+                    customerSearch.select();
+                    scrollHighlightedOptionIntoView();
+                });
+            }
+
+            function closeCustomerDropdown(restoreFocus = false) {
+                if (!isCustomerDropdownOpen) {
+                    return;
+                }
+                isCustomerDropdownOpen = false;
+                customerDropdown.classList.add('hidden');
+                customerSelectTrigger.setAttribute('aria-expanded', 'false');
+                customerSelectChevron.classList.remove('rotate-180');
+                customerSearchStatus.classList.add('hidden');
+                if (restoreFocus) {
+                    customerSelectTrigger.focus();
+                }
+            }
+
+            function selectCustomerById(id) {
+                customerSelect.value = id ? String(id) : '';
+                syncCustomerTriggerDisplay();
+                updateSelectedCustomerCard();
+                refreshAllMeasurementSelects();
+                closeCustomerDropdown(true);
             }
 
             function measurementOptionsHtml(selectedMeasurementId) {
@@ -931,13 +1136,14 @@
                                         <option value="design" ${initialPhotoType === 'design' ? 'selected' : ''}>Design Reference</option>
                                         <option value="finished" ${initialPhotoType === 'finished' ? 'selected' : ''}>Finished</option>
                                     </select>
-                                    <label class="cursor-pointer rounded border border-blue-200 bg-blue-50 px-2.5 py-1 text-[11px] font-medium text-blue-700 hover:bg-blue-100">
-                                        <span>Choose Images</span>
-                                        <input name="items[${idx}][photos][]" data-photos type="file" accept="image/*" multiple class="sr-only">
-                                    </label>
+                                    <button type="button" data-choose-photos
+                                            class="cursor-pointer rounded border border-blue-200 bg-blue-50 px-2.5 py-1 text-[11px] font-medium text-blue-700 hover:bg-blue-100">
+                                        Choose Images
+                                    </button>
+                                    <input name="items[${idx}][photos][]" data-photos type="file" accept="image/*" multiple class="hidden">
                                     <span data-photo-count class="text-[11px] text-slate-400">No files</span>
                                 </div>
-                                <div data-photo-previews class="flex flex-wrap gap-1.5"></div>
+                                <div data-photo-previews class="hidden flex-wrap gap-1.5"></div>
                             </div>
                         </td>
                     </tr>
@@ -1030,11 +1236,17 @@
                     recalculate();
                 });
 
+                tbody.querySelector('[data-choose-photos]').addEventListener('click', () => {
+                    photosInput.click();
+                });
+
                 photosInput.addEventListener('change', () => {
                     const previewBox = tbody.querySelector('[data-photo-previews]');
                     const countLabel = tbody.querySelector('[data-photo-count]');
                     previewBox.innerHTML = '';
                     const files = Array.from(photosInput.files || []);
+                    previewBox.classList.toggle('hidden', files.length === 0);
+                    previewBox.classList.toggle('flex', files.length > 0);
                     if (files.length > 4) {
                         countLabel.textContent = `${files.length} selected (max 4 allowed!)`;
                         countLabel.className = 'text-[11px] font-medium text-rose-600';
@@ -1073,15 +1285,82 @@
                 return tbody;
             }
 
-            modeExistingBtn.addEventListener('click', () => setCustomerMode(false));
-            modeWalkinBtn.addEventListener('click', () => setCustomerMode(true));
+            openNewCustomerModalBtn.addEventListener('click', () => openNewCustomerModal(customerSearch.value));
+            customerModal.querySelectorAll('[data-close-pos-customer-modal]').forEach((btn) => {
+                btn.addEventListener('click', closeNewCustomerModal);
+            });
+            customerModal.addEventListener('click', (e) => {
+                if (e.target === customerModal) {
+                    closeNewCustomerModal();
+                }
+            });
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && !customerModal.classList.contains('hidden')) {
+                    closeNewCustomerModal();
+                }
+            });
+
+            customerModalForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                customerModalErrors.innerHTML = '';
+                customerModalErrors.classList.add('hidden');
+                customerModalSubmit.disabled = true;
+                const origLabel = customerModalSubmit.textContent;
+                customerModalSubmit.textContent = 'Creating...';
+
+                try {
+                    const res = await fetch(customerModalForm.action, {
+                        method: 'POST',
+                        headers: {
+                            'Accept': 'application/json',
+                            'X-Requested-With': 'XMLHttpRequest',
+                        },
+                        body: new FormData(customerModalForm),
+                    });
+
+                    const payload = await res.json().catch(() => ({}));
+                    if (!res.ok) {
+                        const fieldErrors = payload.errors ? Object.values(payload.errors).flat() : [];
+                        const messages = fieldErrors.length > 0
+                            ? fieldErrors
+                            : [payload.message || 'Unable to create customer. Please check the details and try again.'];
+                        customerModalErrors.innerHTML = `<ul class="list-disc space-y-1 pl-4">${messages.map((m) => `<li>${escapeHtml(m)}</li>`).join('')}</ul>`;
+                        customerModalErrors.classList.remove('hidden');
+                        return;
+                    }
+
+                    const created = payload.customer;
+                    if (created) {
+                        if (!customers.some((c) => String(c.id) === String(created.id))) {
+                            customers.unshift(created);
+                            const opt = document.createElement('option');
+                            opt.value = created.id;
+                            opt.textContent = `${created.name} — ${created.phone}`;
+                            customerSelect.appendChild(opt);
+                        }
+                        customerMeasurements[created.id] = created.measurements || [];
+                        customerSearch.value = '';
+                        closeNewCustomerModal();
+                        selectCustomerById(created.id);
+                    }
+                } catch (err) {
+                    customerModalErrors.textContent = 'Network error while creating customer. Please try again.';
+                    customerModalErrors.classList.remove('hidden');
+                } finally {
+                    customerModalSubmit.disabled = false;
+                    customerModalSubmit.textContent = origLabel;
+                }
+            });
 
             let customerSearchTimer = null;
 
             async function fetchRemoteCustomers(term) {
                 if (!term || term.length < 2) {
+                    customerSearchStatus.classList.add('hidden');
                     return;
                 }
+                customerSearchStatus.textContent = 'Searching customers...';
+                customerSearchStatus.classList.remove('hidden');
                 try {
                     const res = await fetch(`{{ route('customers.search') }}?q=${encodeURIComponent(term)}`, {
                         headers: { 'Accept': 'application/json' }
@@ -1100,26 +1379,100 @@
                         }
                         customerMeasurements[remote.id] = remote.measurements || [];
                     });
-                    filterCustomerSelect();
+                    renderCustomerOptions(false);
                 } catch (e) {
                     // Ignore transient search errors and fall back to preloaded options.
+                } finally {
+                    customerSearchStatus.classList.add('hidden');
                 }
             }
 
+            customerSelectTrigger.addEventListener('click', () => {
+                if (isCustomerDropdownOpen) {
+                    closeCustomerDropdown();
+                } else {
+                    openCustomerDropdown();
+                }
+            });
+
+            customerSelectTrigger.addEventListener('keydown', (e) => {
+                if (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    openCustomerDropdown();
+                }
+            });
+
+            customerClearBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                customerSelect.value = '';
+                customerSearch.value = '';
+                syncCustomerTriggerDisplay();
+                updateSelectedCustomerCard();
+                refreshAllMeasurementSelects();
+                if (isCustomerDropdownOpen) {
+                    renderCustomerOptions(false);
+                }
+            });
+
             customerSearch.addEventListener('input', () => {
-                filterCustomerSelect();
+                renderCustomerOptions(false);
                 clearTimeout(customerSearchTimer);
                 const term = (customerSearch.value || '').trim();
                 if (term.length >= 2) {
                     customerSearchTimer = setTimeout(() => fetchRemoteCustomers(term), 220);
+                } else {
+                    customerSearchStatus.classList.add('hidden');
                 }
             });
+
+            customerSearch.addEventListener('keydown', (e) => {
+                if (e.key === 'ArrowDown') {
+                    e.preventDefault();
+                    if (filteredCustomers.length > 0) {
+                        highlightedCustomerIdx = (highlightedCustomerIdx + 1) % filteredCustomers.length;
+                        renderCustomerOptions(true);
+                        scrollHighlightedOptionIntoView();
+                    }
+                } else if (e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    if (filteredCustomers.length > 0) {
+                        highlightedCustomerIdx = highlightedCustomerIdx <= 0
+                            ? filteredCustomers.length - 1
+                            : highlightedCustomerIdx - 1;
+                        renderCustomerOptions(true);
+                        scrollHighlightedOptionIntoView();
+                    }
+                } else if (e.key === 'Enter') {
+                    e.preventDefault();
+                    if (highlightedCustomerIdx >= 0 && filteredCustomers[highlightedCustomerIdx]) {
+                        selectCustomerById(filteredCustomers[highlightedCustomerIdx].id);
+                    }
+                } else if (e.key === 'Escape') {
+                    e.preventDefault();
+                    closeCustomerDropdown(true);
+                }
+            });
+
             clearCustomerSearch.addEventListener('click', () => {
                 customerSearch.value = '';
-                filterCustomerSelect();
+                customerSearchStatus.classList.add('hidden');
+                renderCustomerOptions(false);
+                customerSearch.focus();
+            });
+
+            document.addEventListener('click', (e) => {
+                if (isCustomerDropdownOpen && !customerCombobox.contains(e.target)) {
+                    closeCustomerDropdown();
+                }
+            });
+
+            customerSelect.addEventListener('invalid', () => {
+                customerSelectTrigger.classList.add('border-rose-500');
+                openCustomerDropdown();
             });
 
             customerSelect.addEventListener('change', () => {
+                syncCustomerTriggerDisplay();
                 updateSelectedCustomerCard();
                 refreshAllMeasurementSelects();
             });
@@ -1198,7 +1551,8 @@
                 submitBtnText.textContent = 'Booking Order...';
             });
 
-            setCustomerMode(isWalkInMode);
+            syncCustomerTriggerDisplay();
+            updateSelectedCustomerCard();
 
             if (Array.isArray(oldItems) && oldItems.length > 0) {
                 oldItems.forEach((item) => addRow(item));

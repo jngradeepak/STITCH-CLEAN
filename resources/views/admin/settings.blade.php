@@ -3,7 +3,7 @@
 @section('title', 'Payment Gateways & Platform Settings — Super Admin')
 
 @section('content')
-    <div class="max-w-4xl">
+    <div class="w-full">
         <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-6">
             <div>
                 <h1 class="text-2xl font-bold text-slate-900">Payment Gateways &amp; Platform Settings</h1>
