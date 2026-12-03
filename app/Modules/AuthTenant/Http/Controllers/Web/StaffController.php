@@ -5,6 +5,7 @@ namespace App\Modules\AuthTenant\Http\Controllers\Web;
 use App\Http\Controllers\Controller;
 use App\Modules\AuthTenant\Enums\UserRole;
 use App\Modules\AuthTenant\Http\Requests\StoreStaffRequest;
+use App\Modules\AuthTenant\Http\Requests\UpdateStaffRequest;
 use App\Modules\AuthTenant\Models\Branch;
 use App\Modules\AuthTenant\Models\CompanyUser;
 use App\Modules\AuthTenant\Services\StaffManagementService;
@@ -36,6 +37,42 @@ class StaffController extends Controller
 
         return redirect()->route('tenant.staff.index')
             ->with('status', 'Staff member added successfully.');
+    }
+
+    public function update(
+        UpdateStaffRequest $request,
+        CompanyUser $membership,
+        StaffManagementService $staffService
+    ): RedirectResponse {
+        $validated = $request->validated();
+
+        if (
+            $membership->role_name === UserRole::SHOP_OWNER->value
+            && $validated['role_name'] !== UserRole::SHOP_OWNER->value
+        ) {
+            $otherActiveOwners = CompanyUser::query()
+                ->where('id', '!=', $membership->id)
+                ->where('role_name', UserRole::SHOP_OWNER->value)
+                ->where('status', 'active')
+                ->exists();
+
+            if (! $otherActiveOwners) {
+                return back()->withInput()->withErrors([
+                    'role_name' => 'At least one active Shop Owner is required for the shop.',
+                ]);
+            }
+        }
+
+        $isSelf = (int) $membership->user_id === (int) auth()->id();
+        $staffService->updateStaffMember($membership, $validated);
+
+        if ($isSelf && ! $request->user()?->fresh()?->can('staff.manage')) {
+            return redirect()->route('dashboard')
+                ->with('status', 'Your profile and role were updated.');
+        }
+
+        return redirect()->route('tenant.staff.index')
+            ->with('status', 'Staff member updated successfully.');
     }
 
     public function toggleStatus(CompanyUser $membership, StaffManagementService $staffService): RedirectResponse

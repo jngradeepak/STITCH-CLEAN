@@ -64,6 +64,7 @@ Route::middleware(['auth', 'tenant'])->group(function (): void {
     Route::prefix('staff')->name('tenant.staff.')->group(function (): void {
         Route::get('/', [StaffController::class, 'index'])->name('index');
         Route::post('/', [StaffController::class, 'store'])->name('store');
+        Route::put('/{membership}', [StaffController::class, 'update'])->name('update');
         Route::patch('/{membership}/status', [StaffController::class, 'toggleStatus'])->name('toggle-status');
     });
 });

@@ -127,8 +127,87 @@ class AuthTenantTest extends TestCase
         $this->get('/settings/shop')->assertForbidden();
         $this->get('/staff')->assertForbidden();
 
-        // Owner deactivates the karigar and verifies access is blocked.
+        // Owner edits the staff member (details, role, wage type, and password).
         $this->actingAs($setup['user']);
+        $karigarMembership = CompanyUser::withoutGlobalScopes()
+            ->where('user_id', $karigar->id)
+            ->firstOrFail();
+
+        $this->get('/staff')
+            ->assertOk()
+            ->assertSee(route('tenant.staff.update', $karigarMembership), false)
+            ->assertSee('data-edit-staff', false);
+
+        $this->put("/staff/{$karigarMembership->id}", [
+            'name' => 'Ramesh Master Updated',
+            'email' => 'ramesh.updated@royalboutique.in',
+            'phone' => '9811122244',
+            'role_name' => UserRole::COUNTER_STAFF->value,
+            'branch_id' => $setup['branch']->id,
+            'wage_type' => 'fixed',
+            'password' => 'UpdatedPass123',
+        ])->assertRedirect('/staff')->assertSessionHas('status');
+
+        $this->assertDatabaseHas('users', [
+            'id' => $karigar->id,
+            'name' => 'Ramesh Master Updated',
+            'email' => 'ramesh.updated@royalboutique.in',
+            'phone' => '9811122244',
+            'role_type' => UserRole::COUNTER_STAFF->value,
+        ]);
+
+        $this->assertDatabaseHas('company_users', [
+            'id' => $karigarMembership->id,
+            'role_name' => UserRole::COUNTER_STAFF->value,
+            'wage_type' => 'fixed',
+        ]);
+
+        // Last active Shop Owner cannot demote themselves; if another Shop Owner exists, role change succeeds.
+        $ownerMembership = CompanyUser::withoutGlobalScopes()
+            ->where('user_id', $setup['user']->id)
+            ->firstOrFail();
+
+        $this->put("/staff/{$ownerMembership->id}", [
+            'name' => 'Owner One',
+            'email' => 'owner@royalboutique.in',
+            'phone' => '9812345678',
+            'role_name' => UserRole::COUNTER_STAFF->value,
+            'branch_id' => $setup['branch']->id,
+            'wage_type' => 'fixed',
+        ])->assertSessionHasErrors('role_name');
+
+        // Promote the updated staff member to Shop Owner, then the original owner can change their own role.
+        $this->put("/staff/{$karigarMembership->id}", [
+            'name' => 'Ramesh Master Updated',
+            'email' => 'ramesh.updated@royalboutique.in',
+            'phone' => '9811122244',
+            'role_name' => UserRole::SHOP_OWNER->value,
+            'branch_id' => $setup['branch']->id,
+            'wage_type' => 'fixed',
+        ])->assertRedirect('/staff');
+
+        $this->put("/staff/{$ownerMembership->id}", [
+            'name' => 'Owner One',
+            'email' => 'owner@royalboutique.in',
+            'phone' => '9812345678',
+            'role_name' => UserRole::COUNTER_STAFF->value,
+            'branch_id' => $setup['branch']->id,
+            'wage_type' => 'fixed',
+        ])->assertRedirect('/dashboard');
+
+        // Switch to the newly promoted Shop Owner, restore original owner role, and continue deactivation checks.
+        $this->actingAs($karigar->fresh());
+        $this->put("/staff/{$ownerMembership->id}", [
+            'name' => 'Owner One',
+            'email' => 'owner@royalboutique.in',
+            'phone' => '9812345678',
+            'role_name' => UserRole::SHOP_OWNER->value,
+            'branch_id' => $setup['branch']->id,
+            'wage_type' => 'fixed',
+        ])->assertRedirect('/staff');
+
+        // Owner deactivates the karigar and verifies access is blocked.
+        $this->actingAs($setup['user']->fresh());
         $membership = CompanyUser::withoutGlobalScopes()
             ->where('user_id', $karigar->id)
             ->firstOrFail();

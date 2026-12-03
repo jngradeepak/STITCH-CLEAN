@@ -74,6 +74,61 @@ class StaffManagementService
         });
     }
 
+    /**
+     * @param  array{
+     *     name: string,
+     *     email: string,
+     *     phone: string,
+     *     password?: ?string,
+     *     role_name: string,
+     *     branch_id?: int|string|null,
+     *     wage_type: string,
+     * }  $data
+     */
+    public function updateStaffMember(CompanyUser $membership, array $data): CompanyUser
+    {
+        return DB::transaction(function () use ($membership, $data): CompanyUser {
+            $companyId = (int) $membership->company_id;
+            $this->roleSeeder->seedForCompany($companyId);
+
+            $role = UserRole::from($data['role_name']);
+            $user = $membership->user()->firstOrFail();
+
+            $userPayload = [
+                'name' => $data['name'],
+                'email' => $data['email'],
+                'phone' => $data['phone'],
+                'role_type' => $role->value,
+            ];
+
+            if (! empty($data['password'])) {
+                $userPayload['password'] = $data['password'];
+            }
+
+            $user->update($userPayload);
+
+            $branchId = ! empty($data['branch_id']) ? (int) $data['branch_id'] : null;
+
+            $membership->update([
+                'branch_id' => $branchId,
+                'role_name' => $role->value,
+                'wage_type' => $data['wage_type'],
+            ]);
+
+            $registrar = app(PermissionRegistrar::class);
+            $previousTeamId = $registrar->getPermissionsTeamId();
+            $registrar->setPermissionsTeamId($companyId);
+
+            try {
+                $user->syncRoles([$role->value]);
+            } finally {
+                $registrar->setPermissionsTeamId($previousTeamId);
+            }
+
+            return $membership->fresh(['user', 'branch']);
+        });
+    }
+
     public function toggleStatus(CompanyUser $membership): CompanyUser
     {
         $nextStatus = $membership->status === 'active' ? 'inactive' : 'active';
