@@ -2,6 +2,7 @@
 
 namespace App\Modules\WorkshopKarigar\Services;
 
+use App\Modules\AuthTenant\Enums\UserRole;
 use App\Modules\AuthTenant\Models\CompanyUser;
 use App\Modules\OrdersPOS\Enums\OrderStatus;
 use App\Modules\OrdersPOS\Models\OrderItem;
@@ -137,7 +138,7 @@ class WorkshopService
     }
 
     /**
-     * @param  array{amount: numeric-string|float|int, payment_mode: string, notes?: ?string}  $data
+     * @param  array{amount: numeric-string|float|int, payment_mode: string, paid_at?: ?string, notes?: ?string}  $data
      */
     public function recordPayout(int $karigarId, array $data, ?int $actorId = null): KarigarPayout
     {
@@ -149,12 +150,16 @@ class WorkshopService
             ]);
         }
 
+        $paidAt = ! empty($data['paid_at'])
+            ? Carbon::parse((string) $data['paid_at'])->setTimeFrom(now())
+            : now();
+
         return KarigarPayout::query()->create([
             'karigar_id' => $karigarId,
             'amount' => round((float) $data['amount'], 2),
             'payment_mode' => $data['payment_mode'],
             'notes' => $data['notes'] ?? null,
-            'paid_at' => now(),
+            'paid_at' => $paidAt,
             'recorded_by' => $actorId,
         ]);
     }
@@ -361,6 +366,9 @@ class WorkshopService
      *     earned_wages: float,
      *     paid_amount: float,
      *     net_payable: float,
+     *     last_paid_at: ?string,
+     *     last_credit_month: ?string,
+     *     last_completed_at: ?string,
      * }>
      */
     public function karigarLedgerSummary(): Collection
@@ -398,6 +406,9 @@ class WorkshopService
             $monthlyCredited = $isPieceRate ? 0.0 : round((float) $workerCredits->sum('amount'), 2);
             $earnedWages = $isPieceRate ? $pieceWages : $monthlyCredited;
             $paidAmount = round((float) $workerPayouts->sum('amount'), 2);
+            $lastPaidAt = $workerPayouts->sortByDesc('paid_at')->first()?->paid_at?->format('d M Y');
+            $lastCreditMonth = $isPieceRate ? null : $workerCredits->sortByDesc('salary_month')->first()?->salary_month;
+            $lastCompletedAt = $completed->sortByDesc('completed_at')->first()?->completed_at?->format('d M Y');
 
             return [
                 'user_id' => $member->user_id,
@@ -414,7 +425,19 @@ class WorkshopService
                 'earned_wages' => $earnedWages,
                 'paid_amount' => $paidAmount,
                 'net_payable' => round($earnedWages - $paidAmount, 2),
+                'last_paid_at' => $lastPaidAt,
+                'last_credit_month' => $lastCreditMonth,
+                'last_completed_at' => $lastCompletedAt,
             ];
+        })->filter(function (array $row): bool {
+            if ($row['role_name'] !== UserRole::SHOP_OWNER->value) {
+                return true;
+            }
+
+            return $row['monthly_salary'] > 0
+                || $row['earned_wages'] > 0
+                || $row['paid_amount'] > 0
+                || $row['pending_tasks'] > 0;
         })->values();
     }
 

@@ -27,6 +27,7 @@
                             <th class="px-4 py-3">Completed Pcs</th>
                             <th class="px-4 py-3">Earned</th>
                             <th class="px-4 py-3">Paid</th>
+                            <th class="px-4 py-3">Date</th>
                             <th class="px-4 py-3 text-right">Net Payable</th>
                         </tr>
                     </thead>
@@ -47,6 +48,19 @@
                                 <td class="px-4 py-3 text-slate-600">{{ $row['completed_pieces'] }}</td>
                                 <td class="px-4 py-3 font-mono text-slate-700">{{ number_format($row['earned_wages'], 2) }}</td>
                                 <td class="px-4 py-3 font-mono text-blue-700">{{ number_format($row['paid_amount'], 2) }}</td>
+                                <td class="px-4 py-3 text-xs text-slate-600 whitespace-nowrap">
+                                    @if ($row['last_paid_at'])
+                                        <div class="font-medium text-slate-800">Paid: {{ $row['last_paid_at'] }}</div>
+                                    @endif
+                                    @if ($row['last_credit_month'])
+                                        <div class="text-slate-500">Month: {{ $row['last_credit_month'] }}</div>
+                                    @elseif ($row['last_completed_at'])
+                                        <div class="text-slate-500">Work: {{ $row['last_completed_at'] }}</div>
+                                    @endif
+                                    @if (! $row['last_paid_at'] && ! $row['last_credit_month'] && ! $row['last_completed_at'])
+                                        <span class="text-slate-400">—</span>
+                                    @endif
+                                </td>
                                 <td class="px-4 py-3 text-right font-mono font-bold text-amber-700">{{ number_format($row['net_payable'], 2) }}</td>
                             </tr>
                         @endforeach
@@ -73,10 +87,24 @@
                     </div>
                     <div class="grid gap-3 sm:grid-cols-2">
                         <div>
-                            <label for="salary_month" class="block text-sm font-medium text-slate-600">Salary Month</label>
-                            <input id="salary_month" name="salary_month" type="month" required
-                                   value="{{ now()->format('Y-m') }}"
-                                   class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-sm text-slate-900">
+                            <label for="salary_month_part" class="block text-sm font-medium text-slate-600">Salary Month</label>
+                            @php
+                                $currentYear = (int) now()->format('Y');
+                                $currentMonthNum = now()->format('m');
+                            @endphp
+                            <input type="hidden" id="salary_month" name="salary_month" value="{{ now()->format('Y-m') }}">
+                            <div class="mt-1 grid grid-cols-2 gap-1.5">
+                                <select id="salary_month_part" class="rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm text-slate-900">
+                                    @foreach (['01' => 'Jan', '02' => 'Feb', '03' => 'Mar', '04' => 'Apr', '05' => 'May', '06' => 'Jun', '07' => 'Jul', '08' => 'Aug', '09' => 'Sep', '10' => 'Oct', '11' => 'Nov', '12' => 'Dec'] as $num => $label)
+                                        <option value="{{ str_pad((string) $num, 2, '0', STR_PAD_LEFT) }}" @selected(str_pad((string) $num, 2, '0', STR_PAD_LEFT) === $currentMonthNum)>{{ $label }}</option>
+                                    @endforeach
+                                </select>
+                                <select id="salary_year_part" class="rounded-lg border border-slate-300 bg-white px-2.5 py-2 font-mono text-sm text-slate-900">
+                                    @for ($y = $currentYear - 1; $y <= $currentYear + 2; $y++)
+                                        <option value="{{ $y }}" @selected($y === $currentYear)>{{ $y }}</option>
+                                    @endfor
+                                </select>
+                            </div>
                         </div>
                         <div id="absent_days_wrap" class="hidden">
                             <label for="absent_days" class="block text-sm font-medium text-slate-600">Absent Days</label>
@@ -105,8 +133,11 @@
                     <div>
                         <label for="karigar_id" class="block text-sm font-medium text-slate-600">Worker</label>
                         <select id="karigar_id" name="karigar_id" required class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900">
-                            @foreach ($allWorkers as $row)
-                                <option value="{{ $row['user_id'] }}">{{ $row['name'] }} ({{ $row['wage_label'] }} • Due: {{ number_format($row['net_payable'], 2) }})</option>
+                            <option value="">Select Worker...</option>
+                            @foreach ($allWorkers->sortByDesc(fn (array $row): float => (float) $row['net_payable']) as $row)
+                                <option value="{{ $row['user_id'] }}" data-due="{{ number_format(max(0, (float) $row['net_payable']), 2, '.', '') }}">
+                                    {{ $row['name'] }} ({{ $row['wage_label'] }} • {{ $row['net_payable'] > 0 ? 'Due: ' . number_format($row['net_payable'], 2) : 'Settled / Advance' }})
+                                </option>
                             @endforeach
                         </select>
                     </div>
@@ -124,6 +155,12 @@
                                 <option value="bank">Bank</option>
                             </select>
                         </div>
+                    </div>
+                    <div>
+                        <label for="paid_at" class="block text-sm font-medium text-slate-600">Payout Date</label>
+                        <input id="paid_at" name="paid_at" type="date"
+                               value="{{ now()->toDateString() }}"
+                               class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-sm text-slate-900">
                     </div>
                     <div>
                         <label for="notes" class="block text-sm font-medium text-slate-600">Notes (Optional)</label>
@@ -161,8 +198,11 @@
                 <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-500">Recent Payouts</h2>
                 <div class="mt-3 space-y-2 text-xs">
                     @forelse ($recentPayouts as $payout)
-                        <div class="flex justify-between rounded-lg border border-slate-200 bg-blue-50/50 px-3 py-2">
-                            <span>{{ $payout->karigar?->name }} ({{ strtoupper($payout->payment_mode) }})</span>
+                        <div class="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-blue-50/50 px-3 py-2">
+                            <div>
+                                <div class="font-medium text-slate-800">{{ $payout->karigar?->name }} ({{ strtoupper($payout->payment_mode) }})</div>
+                                <div class="text-[11px] text-slate-500">{{ $payout->paid_at?->format('d M Y') }}</div>
+                            </div>
                             <span class="font-mono text-blue-700">{{ number_format((float) $payout->amount, 2) }}</span>
                         </div>
                     @empty
@@ -175,6 +215,18 @@
 
     <script>
         (function () {
+            const monthSelect = document.getElementById('salary_month_part');
+            const yearSelect = document.getElementById('salary_year_part');
+            const salaryMonthInput = document.getElementById('salary_month');
+            if (monthSelect && yearSelect && salaryMonthInput) {
+                const syncSalaryMonth = () => {
+                    salaryMonthInput.value = `${yearSelect.value}-${monthSelect.value}`;
+                };
+                monthSelect.addEventListener('change', syncSalaryMonth);
+                yearSelect.addEventListener('change', syncSalaryMonth);
+                syncSalaryMonth();
+            }
+
             const staffSelect = document.getElementById('salary_user_id');
             const absentWrap = document.getElementById('absent_days_wrap');
             const absentInput = document.getElementById('absent_days');
@@ -190,6 +242,16 @@
 
             staffSelect.addEventListener('change', syncAbsentVisibility);
             syncAbsentVisibility();
+
+            const payoutWorkerSelect = document.getElementById('karigar_id');
+            const payoutAmountInput = document.getElementById('amount');
+            if (payoutWorkerSelect && payoutAmountInput) {
+                payoutWorkerSelect.addEventListener('change', () => {
+                    const selected = payoutWorkerSelect.options[payoutWorkerSelect.selectedIndex];
+                    const due = selected ? parseFloat(selected.dataset.due || '0') : 0;
+                    payoutAmountInput.value = due > 0 ? due.toFixed(2) : '';
+                });
+            }
         })();
     </script>
 @endsection

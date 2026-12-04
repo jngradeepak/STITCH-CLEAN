@@ -99,7 +99,15 @@
         </div>
     </div>
 
-    @if (! empty($myWageStatement))
+    @php
+        $showMyWageCard = ! empty($myWageStatement) && (
+            $myWageStatement['member']->role_name !== \App\Modules\AuthTenant\Enums\UserRole::SHOP_OWNER->value
+            || $myWageStatement['monthly_salary'] > 0
+            || $myWageStatement['earned_wages'] > 0
+            || $myWageStatement['paid_amount'] > 0
+        );
+    @endphp
+    @if ($showMyWageCard)
         <div class="mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>

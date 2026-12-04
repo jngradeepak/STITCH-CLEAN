@@ -255,12 +255,15 @@ class WorkshopAndReportsTest extends TestCase
             'karigar_id' => $counterMembership->user_id,
             'amount' => 5000,
             'payment_mode' => 'upi',
+            'paid_at' => '2026-12-01',
             'notes' => 'Salary advance',
         ])->assertRedirect('/workshop/wages');
 
         $this->get('/workshop/wages')
             ->assertOk()
+            ->assertDontSee('Shop owner')
             ->assertSee('Priya Manager')
+            ->assertSee('01 Dec 2026')
             ->assertSee('Monthly')
             ->assertSee('15,000.00')
             ->assertSee('5,000.00')
