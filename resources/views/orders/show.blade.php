@@ -35,52 +35,62 @@
             </p>
         </div>
 
-        <div class="flex flex-wrap gap-2">
-            @if (auth()->user()?->can('orders.create') || auth()->user()?->can('orders.update_status'))
-                <a href="{{ route('orders.edit', $order) }}"
-                   class="rounded-lg border border-blue-200 bg-blue-50 px-3.5 py-2 text-xs font-semibold text-blue-700 hover:bg-blue-100">
-                    Edit Order
-                </a>
-            @endif
-            <a href="{{ route('orders.tags.print', $order) }}" target="_blank"
-               class="rounded-lg border border-slate-300 px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100">
-                Print Tags (QR + Barcode)
-            </a>
-            <a href="{{ route('orders.receipt.thermal', ['order' => $order, 'width' => '80mm']) }}" target="_blank"
-               class="rounded-lg border border-slate-300 px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100">
-                Thermal Receipt (80mm)
-            </a>
-            <a href="{{ route('orders.receipt.pdf', ['order' => $order, 'format' => 'a4']) }}" target="_blank"
-               class="rounded-lg border border-slate-300 px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100">
-                A4 Invoice PDF
-            </a>
-            @if (!empty($whatsappEnUrl))
-                <a href="{{ $whatsappEnUrl }}" target="_blank"
-                   class="rounded-lg bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white shadow-xs hover:bg-blue-700">
-                    WhatsApp (EN)
-                </a>
-            @endif
-            @if (!empty($whatsappHiUrl))
-                <a href="{{ $whatsappHiUrl }}" target="_blank"
-                   class="rounded-lg border border-blue-200 bg-blue-50 px-3.5 py-2 text-xs font-semibold text-blue-700 hover:bg-blue-100">
-                    WhatsApp (Hinglish)
-                </a>
-            @endif
-            <a href="{{ $order->trackingUrl() }}" target="_blank"
-               class="rounded-lg border border-slate-300 px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100">
-                Customer Track Link
-            </a>
-            @can('orders.delete')
-                <form method="POST" action="{{ route('orders.destroy', $order) }}"
-                      onsubmit="return confirm('Delete order {{ $order->order_number }}? This cannot be undone.');">
-                    @csrf
-                    @method('DELETE')
-                    <button type="submit"
-                            class="rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-100">
-                        Delete Order
-                    </button>
-                </form>
-            @endcan
+        <div class="flex items-center gap-2">
+            <details class="relative" data-topbar-dropdown>
+                <summary class="inline-flex cursor-pointer list-none items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-blue-700">
+                    <span>Order Actions</span>
+                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+                    </svg>
+                </summary>
+
+                <div class="absolute right-0 z-40 mt-2 w-64 rounded-xl border border-slate-200 bg-white py-1.5 text-left shadow-xl">
+                    @if (auth()->user()?->can('orders.create') || auth()->user()?->can('orders.update_status'))
+                        <a href="{{ route('orders.edit', $order) }}"
+                           class="block px-4 py-2 text-xs font-semibold text-blue-700 hover:bg-blue-50">
+                            Edit Order
+                        </a>
+                    @endif
+                    <a href="{{ route('orders.tags.print', $order) }}" target="_blank"
+                       class="block px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50">
+                        Print Tags (QR + Barcode)
+                    </a>
+                    <a href="{{ route('orders.receipt.thermal', ['order' => $order, 'width' => '80mm']) }}" target="_blank"
+                       class="block px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50">
+                        Thermal Receipt (80mm)
+                    </a>
+                    <a href="{{ route('orders.receipt.pdf', ['order' => $order, 'format' => 'a4']) }}" target="_blank"
+                       class="block px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50">
+                        A4 Invoice PDF
+                    </a>
+
+                    <div class="my-1 border-t border-slate-100"></div>
+
+                    @if (!empty($whatsappEnUrl))
+                        <a href="{{ $whatsappEnUrl }}" target="_blank"
+                           class="block px-4 py-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-50">
+                            WhatsApp (EN)
+                        </a>
+                    @endif
+                    <a href="{{ $order->trackingUrl() }}" target="_blank"
+                       class="block px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50">
+                        Customer Track Link
+                    </a>
+
+                    @can('orders.delete')
+                        <div class="my-1 border-t border-slate-100"></div>
+                        <form method="POST" action="{{ route('orders.destroy', $order) }}"
+                              onsubmit="return confirm('Delete order {{ $order->order_number }}? This cannot be undone.');">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit"
+                                    class="block w-full px-4 py-2 text-left text-xs font-semibold text-rose-700 hover:bg-rose-50">
+                                Delete Order
+                            </button>
+                        </form>
+                    @endcan
+                </div>
+            </details>
         </div>
     </div>
 

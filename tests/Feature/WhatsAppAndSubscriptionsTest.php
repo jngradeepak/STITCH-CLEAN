@@ -59,7 +59,7 @@ class WhatsAppAndSubscriptionsTest extends TestCase
         $this->get("/orders/{$order->id}")
             ->assertOk()
             ->assertSee('WhatsApp (EN)')
-            ->assertSee('WhatsApp (Hinglish)');
+            ->assertDontSee('WhatsApp (Hinglish)');
 
         // Upgrade to Multi-Branch Pro via verified Razorpay Checkout and verify automated API send on status Ready.
         config([
