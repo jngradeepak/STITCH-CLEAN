@@ -7,9 +7,10 @@
 - **30-Second Counter POS:** Mixed carts (Tailoring + Dry Cleaning + Alteration), walk-in or existing customer AJAX search, urgent/express pricing, GST & Non-GST billing, advance/split payments.
 - **Digital Measurement Book:** Custom garment measurement templates, multiple profiles per phone number, reference photo compression, and immutable order-time snapshots.
 - **Barcode & QR Garment Tags:** Piece-level Code-128 barcodes & QR codes (`ORD-1001-1/2`) with scan lookup (`/tags/scan`).
-- **Workshop & Karigar Wages:** Task assignment, barcode stage updates, piece-rate wage ledger, advance payouts, and net payable settlement.
+- **Workshop & Karigar Wages:** Unified assignment board, barcode stage updates, strict Monthly vs. Per-Piece wage modes, absent-day salary deductions, advance payouts, and staff self-service `My Salary / Wages` statements.
+- **Unified Delivery & Order Desk:** Single-list order management with staff/rider assignment, role-scoped views, live action logs, and three-dot (`⋮`) action menus for status updates and balance collection.
 - **Thermal & PDF Receipts:** Print-ready 58mm / 80mm thermal receipts and A4 / A5 DomPDF invoices with shop logo.
-- **WhatsApp Alerts:** Zero-cost English & Hinglish Click-to-WhatsApp links plus automated WhatsApp Cloud API mode on Pro plans.
+- **WhatsApp Alerts:** Zero-cost English Click-to-WhatsApp links on order pages plus automated WhatsApp Cloud API mode on Pro plans.
 - **Subscriptions & Gateways:** Verified Razorpay Checkout, Stripe Checkout, and HMAC-verified webhooks.
 - **Reports & Excel Exports:** Daily Cash/UPI/Card/Bank collections, delivery schedule (today/tomorrow/overdue), service-wise revenue, and `.xlsx` exports.
 - **Browser Web Installer:** 3-step `/install` setup wizard for cPanel/shared hosting and VPS deployments.
