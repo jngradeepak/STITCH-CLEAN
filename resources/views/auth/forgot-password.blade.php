@@ -23,12 +23,12 @@
         <div>
             <label for="email" class="block text-sm font-medium text-slate-600">Email Address</label>
             <input id="email" name="email" type="email" value="{{ old('email') }}" required autofocus
-                   class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-500 focus:border-blue-600 focus:outline-none"
+                   class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-500 focus:border-blue-950 focus:outline-none"
                    placeholder="owner@shop.com">
         </div>
 
         <button type="submit"
-                class="w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-blue-700">
+                class="w-full rounded-lg bg-blue-950 px-4 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-blue-900">
             Send Password Reset Link
         </button>
     </form>

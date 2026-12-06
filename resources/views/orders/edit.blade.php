@@ -33,7 +33,7 @@
             'name' => $c->name,
             'phone' => $c->phone,
             'alternate_phone' => $c->alternate_phone,
-            'total_orders' => (int) ($c->total_orders ?? 0),
+            'total_orders' => (int) ($c->orders_count ?? $c->total_orders ?? 0),
             'notes' => $c->notes,
             'profile_url' => route('customers.show', $c),
             'measurements_count' => $c->measurements->count(),
@@ -134,7 +134,7 @@
                         <div class="relative mt-1.5">
                             <input id="customer_search" type="text" autocomplete="off"
                                    placeholder="Type name or mobile..."
-                                   class="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 placeholder-slate-400 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 focus:outline-none">
+                                   class="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 placeholder-slate-400 focus:border-blue-950 focus:ring-1 focus:ring-blue-600 focus:outline-none">
                             <button type="button" id="clear-customer-search"
                                     class="hidden absolute inset-y-0 right-2.5 items-center text-xs text-slate-500 hover:text-slate-900">
                                 Clear
@@ -147,7 +147,7 @@
                             Select Customer <span class="text-rose-600">*</span>
                         </label>
                         <select id="customer_id" name="customer_id" required
-                                class="mt-1.5 w-full rounded-lg border @error('customer_id') border-rose-500 @else border-slate-300 @enderror bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 focus:outline-none">
+                                class="mt-1.5 w-full rounded-lg border @error('customer_id') border-rose-500 @else border-slate-300 @enderror bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-blue-950 focus:ring-1 focus:ring-blue-600 focus:outline-none">
                             <option value="">-- Choose Customer --</option>
                             @foreach ($customers as $c)
                                 <option value="{{ $c->id }}" @selected((string) $selectedCustomerId === (string) $c->id)>
@@ -168,7 +168,7 @@
                         <div class="flex flex-wrap items-center gap-2.5">
                             <span id="sc-name" class="text-sm font-semibold text-slate-900"></span>
                             <span id="sc-phone" class="rounded bg-white px-2 py-0.5 font-mono text-slate-700 ring-1 ring-slate-200"></span>
-                            <span id="sc-orders" class="rounded-full bg-blue-600/10 px-2.5 py-0.5 font-medium text-blue-700"></span>
+                            <span id="sc-orders" class="rounded-full bg-blue-950/10 px-2.5 py-0.5 font-medium text-blue-700"></span>
                             <span id="sc-measurements" class="rounded-full bg-white px-2.5 py-0.5 text-slate-700 ring-1 ring-slate-200"></span>
                         </div>
                         <a id="sc-profile-link" href="#" target="_blank"
@@ -186,7 +186,7 @@
                     <div>
                         <label for="branch_id" class="block text-xs font-medium text-slate-600">Branch</label>
                         <select id="branch_id" name="branch_id"
-                                class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 focus:outline-none">
+                                class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-950 focus:ring-1 focus:ring-blue-600 focus:outline-none">
                             @foreach ($branches as $branch)
                                 <option value="{{ $branch->id }}" @selected((string) old('branch_id', $order->branch_id ?? $activeBranchId) === (string) $branch->id)>
                                     {{ $branch->name }}
@@ -200,7 +200,7 @@
                     <label for="order_date" class="block text-xs font-medium text-slate-600">Order Date</label>
                     <input id="order_date" name="order_date" type="date" required
                            value="{{ old('order_date', $order->order_date?->toDateString()) }}"
-                           class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 focus:outline-none">
+                           class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-950 focus:ring-1 focus:ring-blue-600 focus:outline-none">
                 </div>
 
                 <div>
@@ -209,7 +209,7 @@
                     </label>
                     <input id="trial_date" name="trial_date" type="date"
                            value="{{ old('trial_date', $order->trial_date?->toDateString()) }}"
-                           class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 focus:outline-none">
+                           class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-950 focus:ring-1 focus:ring-blue-600 focus:outline-none">
                 </div>
 
                 <div class="{{ $branches->count() <= 1 ? 'sm:col-span-2 lg:col-span-2' : '' }}">
@@ -226,7 +226,7 @@
                     </div>
                     <input id="delivery_date" name="delivery_date" type="date"
                            value="{{ old('delivery_date', $order->delivery_date?->toDateString()) }}"
-                           class="mt-1.5 w-full rounded-lg border @error('delivery_date') border-rose-500 @else border-slate-300 @enderror bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 focus:outline-none">
+                           class="mt-1.5 w-full rounded-lg border @error('delivery_date') border-rose-500 @else border-slate-300 @enderror bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-950 focus:ring-1 focus:ring-blue-600 focus:outline-none">
                     @error('delivery_date')
                         <p class="mt-1 text-xs text-rose-600">{{ $message }}</p>
                     @enderror
@@ -342,7 +342,7 @@
                             </label>
                             <input id="discount" name="discount" type="number" step="0.01" min="0"
                                    value="{{ old('discount', (float) $order->discount) }}"
-                                   class="mt-1.5 w-full rounded-lg border @error('discount') border-rose-500 @else border-slate-300 @enderror bg-white px-3.5 py-2 font-mono text-sm text-slate-900 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 focus:outline-none">
+                                   class="mt-1.5 w-full rounded-lg border @error('discount') border-rose-500 @else border-slate-300 @enderror bg-white px-3.5 py-2 font-mono text-sm text-slate-900 focus:border-blue-950 focus:ring-1 focus:ring-blue-600 focus:outline-none">
                             @error('discount')
                                 <p class="mt-1 text-xs text-rose-600">{{ $message }}</p>
                             @enderror
@@ -355,7 +355,7 @@
                             <input id="rack_location" name="rack_location" type="text"
                                    value="{{ old('rack_location', $order->rack_location) }}"
                                    placeholder="e.g., R-12"
-                                   class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 font-mono text-sm text-slate-900 placeholder-slate-400 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 focus:outline-none">
+                                   class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 font-mono text-sm text-slate-900 placeholder-slate-400 focus:border-blue-950 focus:ring-1 focus:ring-blue-600 focus:outline-none">
                         </div>
                     </div>
 
@@ -374,7 +374,7 @@
                             </div>
                             <input id="tax_rate" name="tax_rate" type="number" step="0.01" min="0" max="28"
                                    value="{{ old('tax_rate', $inferredTaxRate) }}"
-                                   class="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-mono text-sm text-slate-900 focus:border-blue-600 focus:outline-none">
+                                   class="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-mono text-sm text-slate-900 focus:border-blue-950 focus:outline-none">
                             <div class="flex justify-between text-xs text-slate-500">
                                 <span>Taxable: <span id="summary-taxable" class="font-mono text-slate-800">0.00</span></span>
                                 <span>GST: <span id="summary-tax" class="font-mono text-slate-800">+0.00</span></span>
@@ -423,7 +423,7 @@
                         </div>
 
                         <button type="submit" id="submit-edit-btn"
-                                class="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-3.5 text-sm font-bold text-white shadow-sm transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60">
+                                class="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-950 px-4 py-3.5 text-sm font-bold text-white shadow-sm transition hover:bg-blue-900 disabled:cursor-not-allowed disabled:opacity-60">
                             <span id="submit-btn-text">Save Order Changes</span>
                         </button>
                     </div>
@@ -709,23 +709,23 @@
                         <td class="px-3 py-2.5 align-top">
                             <div class="grid gap-1.5 sm:grid-cols-2">
                                 <select name="items[${idx}][service_id]" data-service aria-label="Service"
-                                        class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-blue-600 focus:outline-none">
+                                        class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-blue-950 focus:outline-none">
                                     ${buildServiceOptionsHtml(defaultServiceId)}
                                 </select>
                                 <input name="items[${idx}][garment_name]" data-garment type="text"
                                        value="${escapeHtml(initialGarment)}"
                                        placeholder="Garment name *"
-                                       class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 placeholder-slate-400 focus:border-blue-600 focus:outline-none">
+                                       class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 placeholder-slate-400 focus:border-blue-950 focus:outline-none">
                             </div>
                             <div class="mt-1.5 grid gap-1.5 sm:grid-cols-2">
                                 <select name="items[${idx}][service_type]" data-service-type aria-label="Work Type"
-                                        class="w-full rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] text-slate-700 focus:border-blue-600 focus:outline-none">
+                                        class="w-full rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] text-slate-700 focus:border-blue-950 focus:outline-none">
                                     <option value="tailoring" ${initialType === 'tailoring' ? 'selected' : ''}>Work: Tailoring</option>
                                     <option value="dry_clean" ${initialType === 'dry_clean' ? 'selected' : ''}>Work: Dry Cleaning</option>
                                     <option value="alteration" ${initialType === 'alteration' ? 'selected' : ''}>Work: Alteration</option>
                                 </select>
                                 <select name="items[${idx}][customer_measurement_id]" data-measurement aria-label="Saved Measurement"
-                                        class="w-full rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] text-slate-700 focus:border-blue-600 focus:outline-none">
+                                        class="w-full rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] text-slate-700 focus:border-blue-950 focus:outline-none">
                                     ${measurementOptionsHtml(data.customer_measurement_id)}
                                 </select>
                             </div>
@@ -743,12 +743,12 @@
                         <td class="px-2 py-2.5 align-top">
                             <input name="items[${idx}][unit_price]" data-unit type="number" step="0.01" min="0"
                                    value="${escapeHtml(initialUnit)}"
-                                   class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-mono text-xs text-slate-900 focus:border-blue-600 focus:outline-none">
+                                   class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-mono text-xs text-slate-900 focus:border-blue-950 focus:outline-none">
                         </td>
                         <td class="px-2 py-2.5 align-top">
                             <input name="items[${idx}][addon_price]" data-addon type="number" step="0.01" min="0"
                                    value="${escapeHtml(initialAddon)}"
-                                   class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-mono text-xs text-slate-900 focus:border-blue-600 focus:outline-none">
+                                   class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-mono text-xs text-slate-900 focus:border-blue-950 focus:outline-none">
                         </td>
                         <td class="whitespace-nowrap px-3 py-3 align-top text-right">
                             <div class="pt-1 font-mono text-xs font-bold text-blue-700">
@@ -784,28 +784,28 @@
                                     <input name="items[${idx}][color_brand]" data-color-brand type="text"
                                            value="${escapeHtml(data.color_brand ?? '')}"
                                            placeholder="e.g., Navy / Raymond"
-                                           class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 placeholder-slate-400 focus:border-blue-600 focus:outline-none">
+                                           class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 placeholder-slate-400 focus:border-blue-950 focus:outline-none">
                                 </div>
                                 <div>
                                     <label class="block text-[11px] font-medium text-slate-600">Pre-wash Stain / Damage Notes</label>
                                     <input name="items[${idx}][stain_notes]" data-stain-notes type="text"
                                            value="${escapeHtml(data.stain_notes ?? '')}"
                                            placeholder="e.g., Tea stain on lapel"
-                                           class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 placeholder-slate-400 focus:border-blue-600 focus:outline-none">
+                                           class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 placeholder-slate-400 focus:border-blue-950 focus:outline-none">
                                 </div>
                                 <div>
                                     <label class="block text-[11px] font-medium text-slate-600">Tailoring / Press Instructions</label>
                                     <input name="items[${idx}][instructions]" data-instructions type="text"
                                            value="${escapeHtml(data.instructions ?? '')}"
                                            placeholder="e.g., Cutaway collar, medium starch"
-                                           class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 placeholder-slate-400 focus:border-blue-600 focus:outline-none">
+                                           class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 placeholder-slate-400 focus:border-blue-950 focus:outline-none">
                                 </div>
                             </div>
                             <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2">
                                 <div class="flex flex-wrap items-center gap-2">
                                     <span class="text-[11px] font-medium text-slate-600">Add Photos (Max 4):</span>
                                     <select name="items[${idx}][photo_type]" data-photo-type
-                                            class="rounded border border-slate-300 bg-white px-2 py-1 text-[11px] text-slate-700 focus:border-blue-600 focus:outline-none">
+                                            class="rounded border border-slate-300 bg-white px-2 py-1 text-[11px] text-slate-700 focus:border-blue-950 focus:outline-none">
                                         <option value="stain_before" ${initialPhotoType === 'stain_before' ? 'selected' : ''}>Stain / Pre-check</option>
                                         <option value="fabric" ${initialPhotoType === 'fabric' ? 'selected' : ''}>Fabric Sample</option>
                                         <option value="design" ${initialPhotoType === 'design' ? 'selected' : ''}>Design Reference</option>

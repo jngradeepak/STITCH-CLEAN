@@ -13,7 +13,7 @@
     <header class="border-b border-slate-200 bg-white/90 backdrop-blur">
         <div class="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
             <a href="{{ url('/') }}" class="flex items-center gap-2.5 text-lg font-bold text-slate-900">
-                <span class="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-blue-600 text-xs font-extrabold text-white shadow-sm">S&amp;C</span>
+                <span class="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-blue-950 text-xs font-extrabold text-white shadow-sm">S&amp;C</span>
                 <span>Stitch &amp; Clean</span>
             </a>
 
@@ -30,14 +30,14 @@
                             ? route('admin.dashboard')
                             : route('dashboard');
                     @endphp
-                    <a href="{{ $dashRoute }}" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-700">
+                    <a href="{{ $dashRoute }}" class="rounded-lg bg-blue-950 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-900">
                         Open Dashboard
                     </a>
                 @else
                     <a href="{{ route('login') }}" class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
                         Sign In
                     </a>
-                    <a href="{{ route('register') }}" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-700">
+                    <a href="{{ route('register') }}" class="rounded-lg bg-blue-950 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-900">
                         Start Free Trial
                     </a>
                 @endauth
@@ -58,7 +58,7 @@
                 Replace paper slips and measurement registers with 30-second Counter POS booking, barcode/QR garment tags, karigar piece-rate wages, thermal receipts, and WhatsApp alerts.
             </p>
             <div class="mt-8 flex flex-wrap items-center justify-center gap-3">
-                <a href="{{ route('register') }}" class="rounded-xl bg-blue-600 px-6 py-3 text-sm font-semibold text-white shadow-sm hover:bg-blue-700">
+                <a href="{{ route('register') }}" class="rounded-xl bg-blue-950 px-6 py-3 text-sm font-semibold text-white shadow-sm hover:bg-blue-900">
                     Register Your Shop (30-Day Trial)
                 </a>
                 <a href="{{ route('login') }}" class="rounded-xl border border-slate-300 bg-white px-6 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50">
@@ -146,7 +146,7 @@
                             <li>Thermal Receipts &amp; Barcode/QR Tags</li>
                         </ul>
                     </div>
-                    <a href="{{ route('register') }}" class="mt-6 block rounded-lg bg-blue-600 px-4 py-2.5 text-center text-sm font-semibold text-white hover:bg-blue-700">
+                    <a href="{{ route('register') }}" class="mt-6 block rounded-lg bg-blue-950 px-4 py-2.5 text-center text-sm font-semibold text-white hover:bg-blue-900">
                         Start 30-Day Trial
                     </a>
                 </div>

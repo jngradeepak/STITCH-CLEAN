@@ -10,7 +10,7 @@
         </div>
         @can('customers.manage')
             <button type="button" id="open-add-customer-modal"
-                    class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-xs hover:bg-blue-700">
+                    class="rounded-lg bg-blue-950 px-4 py-2 text-sm font-semibold text-white shadow-xs hover:bg-blue-900">
                 + Add Customer
             </button>
         @endcan
@@ -18,7 +18,7 @@
 
     <form method="GET" action="{{ route('customers.index') }}" class="mt-6 flex flex-wrap items-center gap-3">
         <input type="text" name="q" value="{{ $search }}" placeholder="Search by mobile number or customer name..."
-               class="w-full max-w-md rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm text-slate-900 placeholder-slate-500 focus:border-blue-600 focus:outline-none">
+               class="w-full max-w-md rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm text-slate-900 placeholder-slate-500 focus:border-blue-950 focus:outline-none">
         <input type="hidden" name="per_page" value="{{ $perPage }}">
         <button type="submit" class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100">
             Search
@@ -52,7 +52,7 @@
                         </td>
                         <td class="px-4 py-3 font-mono text-slate-700">{{ $customer->phone }}</td>
                         <td class="px-4 py-3 text-slate-600">{{ $customer->measurements_count }} profile(s)</td>
-                        <td class="px-4 py-3 text-slate-600">{{ $customer->total_orders }}</td>
+                        <td class="px-4 py-3 text-slate-600">{{ $customer->orders_count }}</td>
                         <td class="px-4 py-3 text-right whitespace-nowrap">
                             <div class="inline-flex items-center gap-1.5">
                                 @can('customers.manage')

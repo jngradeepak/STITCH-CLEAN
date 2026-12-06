@@ -42,7 +42,7 @@
                 </select>
             </div>
         @endif
-        <button type="submit" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-xs hover:bg-blue-700">
+        <button type="submit" class="rounded-lg bg-blue-950 px-4 py-2 text-sm font-semibold text-white shadow-xs hover:bg-blue-900">
             Apply Range
         </button>
     </form>

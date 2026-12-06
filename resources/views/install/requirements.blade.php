@@ -38,7 +38,7 @@
     <div class="mt-6">
         @if ($allPassed)
             <a href="{{ route('install.database') }}"
-               class="block w-full rounded-lg bg-blue-600 px-4 py-2.5 text-center text-sm font-semibold text-white shadow-xs hover:bg-blue-700">
+               class="block w-full rounded-lg bg-blue-950 px-4 py-2.5 text-center text-sm font-semibold text-white shadow-xs hover:bg-blue-900">
                 Continue to Database Setup &rarr;
             </a>
         @else

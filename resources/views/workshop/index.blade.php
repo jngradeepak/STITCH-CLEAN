@@ -33,7 +33,7 @@
             <p class="mt-1 text-sm text-slate-500">Assign garments, see who is working on what, and track every worker action in one table.</p>
         </div>
         @can('wages.manage')
-            <a href="{{ route('workshop.wages') }}" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-xs hover:bg-blue-700">
+            <a href="{{ route('workshop.wages') }}" class="rounded-lg bg-blue-950 px-4 py-2 text-sm font-semibold text-white shadow-xs hover:bg-blue-900">
                 Karigar Wage Ledger
             </a>
         @endcan
@@ -76,7 +76,7 @@
                         <option value="{{ $status->value }}" @selected($status->value === 'ready_for_delivery')>{{ $status->label() }}</option>
                     @endforeach
                 </select>
-                <button type="submit" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-xs hover:bg-blue-700">
+                <button type="submit" class="rounded-lg bg-blue-950 px-4 py-2 text-sm font-semibold text-white shadow-xs hover:bg-blue-900">
                     Update Stage
                 </button>
                 <button type="button" id="toggle-camera-scan"
@@ -296,7 +296,7 @@
                                                 <form method="POST" action="{{ route('workshop.assignments.complete', $activeJob) }}">
                                                     @csrf
                                                     @method('PATCH')
-                                                    <button type="submit" class="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700">
+                                                    <button type="submit" class="rounded-lg bg-blue-950 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-900">
                                                         Mark Completed
                                                     </button>
                                                 </form>

@@ -19,23 +19,23 @@
         <div>
             <label for="email" class="block text-sm font-medium text-slate-600">Email Address</label>
             <input id="email" name="email" type="email" value="{{ old('email', $email) }}" required autofocus
-                   class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-blue-600 focus:outline-none">
+                   class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-blue-950 focus:outline-none">
         </div>
 
         <div>
             <label for="password" class="block text-sm font-medium text-slate-600">New Password</label>
             <input id="password" name="password" type="password" required
-                   class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-blue-600 focus:outline-none">
+                   class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-blue-950 focus:outline-none">
         </div>
 
         <div>
             <label for="password_confirmation" class="block text-sm font-medium text-slate-600">Confirm New Password</label>
             <input id="password_confirmation" name="password_confirmation" type="password" required
-                   class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-blue-600 focus:outline-none">
+                   class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-blue-950 focus:outline-none">
         </div>
 
         <button type="submit"
-                class="w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-blue-700">
+                class="w-full rounded-lg bg-blue-950 px-4 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-blue-900">
             Update Password
         </button>
     </form>

@@ -59,7 +59,7 @@ class OrderController extends Controller
         abort_unless($request->user()?->can('orders.create'), 403);
 
         $selectedCustomer = $request->filled('customer_id')
-            ? Customer::query()->with('measurements.template')->find($request->integer('customer_id'))
+            ? Customer::query()->with('measurements.template')->withCount('orders')->find($request->integer('customer_id'))
             : null;
 
         return view('orders.pos', [
@@ -88,6 +88,7 @@ class OrderController extends Controller
         );
 
         $order->load(['customer.measurements.template', 'branch', 'items.photos']);
+        $order->customer?->loadCount('orders');
 
         return view('orders.edit', [
             ...$this->loadOrderFormContext($tenantContext, $order->customer),
@@ -180,6 +181,7 @@ class OrderController extends Controller
     {
         $customers = Customer::query()
             ->with('measurements.template')
+            ->withCount('orders')
             ->orderBy('name')
             ->limit(250)
             ->get();

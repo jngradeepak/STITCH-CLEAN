@@ -37,7 +37,7 @@
 
         <div class="flex items-center gap-2">
             <details class="relative" data-topbar-dropdown>
-                <summary class="inline-flex cursor-pointer list-none items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-blue-700">
+                <summary class="inline-flex cursor-pointer list-none items-center gap-2 rounded-lg bg-blue-950 px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-blue-900">
                     <span>Order Actions</span>
                     <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
@@ -218,7 +218,7 @@
                             <option value="card">Card</option>
                             <option value="bank">Bank</option>
                         </select>
-                        <button type="submit" class="w-full rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-xs hover:bg-blue-700">
+                        <button type="submit" class="w-full rounded-lg bg-blue-950 px-4 py-2 text-sm font-semibold text-white shadow-xs hover:bg-blue-900">
                             Record Payment
                         </button>
                     </form>

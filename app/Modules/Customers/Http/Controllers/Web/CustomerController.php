@@ -24,6 +24,7 @@ class CustomerController extends Controller
 
         $results = Customer::query()
             ->with('measurements.template')
+            ->withCount('orders')
             ->search($term)
             ->orderBy('name')
             ->limit(30)
@@ -46,7 +47,7 @@ class CustomerController extends Controller
             'name' => $c->name,
             'phone' => $c->phone,
             'alternate_phone' => $c->alternate_phone,
-            'total_orders' => (int) ($c->total_orders ?? 0),
+            'total_orders' => (int) ($c->orders_count ?? $c->total_orders ?? 0),
             'notes' => $c->notes,
             'profile_url' => route('customers.show', $c),
             'measurements_count' => $measurements->count(),
@@ -68,7 +69,7 @@ class CustomerController extends Controller
         $perPage = PaginatorHelper::resolvePerPage($request);
 
         $customers = Customer::query()
-            ->withCount('measurements')
+            ->withCount(['measurements', 'orders'])
             ->search($search)
             ->latest('id')
             ->paginate($perPage)

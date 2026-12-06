@@ -177,7 +177,7 @@
             </section>
 
             <div class="flex justify-end">
-                <button type="submit" class="rounded-lg bg-blue-600 px-6 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-blue-700">
+                <button type="submit" class="rounded-lg bg-blue-950 px-6 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-blue-900">
                     Save Gateway &amp; Platform Settings
                 </button>
             </div>

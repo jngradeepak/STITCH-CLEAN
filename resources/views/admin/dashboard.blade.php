@@ -9,7 +9,7 @@
             <p class="mt-1 text-sm text-slate-500">Manage SaaS shop tenants, subscription plans, and platform revenue.</p>
         </div>
         <div class="flex flex-wrap gap-2">
-            <a href="{{ route('admin.tenants.index') }}" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-xs hover:bg-blue-700">
+            <a href="{{ route('admin.tenants.index') }}" class="rounded-lg bg-blue-950 px-4 py-2 text-sm font-semibold text-white shadow-xs hover:bg-blue-900">
                 Manage Shops
             </a>
             <a href="{{ route('admin.plans.index') }}" class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100">

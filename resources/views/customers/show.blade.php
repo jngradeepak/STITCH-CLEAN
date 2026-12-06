@@ -24,7 +24,7 @@
         <div class="flex flex-wrap gap-2">
             @can('orders.create')
                 <a href="{{ route('pos.create', ['customer_id' => $customer->id]) }}"
-                   class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-xs hover:bg-blue-700">
+                   class="rounded-lg bg-blue-950 px-4 py-2 text-sm font-semibold text-white shadow-xs hover:bg-blue-900">
                     + Book Order
                 </a>
             @endcan
@@ -206,7 +206,7 @@
                                    class="mt-1 block w-full text-xs text-slate-500 file:mr-3 file:rounded-lg file:border-0 file:bg-slate-100 file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-blue-700">
                         </div>
 
-                        <button type="submit" class="w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-blue-700">
+                        <button type="submit" class="w-full rounded-lg bg-blue-950 px-4 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-blue-900">
                             Save Measurement Profile
                         </button>
                     </form>

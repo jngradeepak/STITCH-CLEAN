@@ -67,7 +67,7 @@
                         <button type="button"
                                 data-razorpay-plan="{{ $plan->id }}"
                                 @disabled(! $razorpayConfigured)
-                                class="w-full rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50">
+                                class="w-full rounded-lg bg-blue-950 px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-blue-900 disabled:cursor-not-allowed disabled:opacity-50">
                             Pay &#8377;{{ number_format((float) $plan->price_inr, 0) }} with Razorpay
                         </button>
 

@@ -100,7 +100,7 @@
                                                 <div class="flex gap-1.5">
                                                     <input type="number" min="0" name="turnaround_days" value="{{ $service->turnaround_days }}" required
                                                            class="w-16 rounded-lg border border-slate-300 bg-white px-2 py-1.5 font-mono text-xs text-slate-900">
-                                                    <button type="submit" class="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700">
+                                                    <button type="submit" class="rounded-lg bg-blue-950 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-900">
                                                         Save
                                                     </button>
                                                 </div>
@@ -168,7 +168,7 @@
                                        class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900">
                             </div>
                         </div>
-                        <button type="submit" class="w-full rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-xs hover:bg-blue-700">
+                        <button type="submit" class="w-full rounded-lg bg-blue-950 px-4 py-2 text-sm font-semibold text-white shadow-xs hover:bg-blue-900">
                             Add Service
                         </button>
                     </form>

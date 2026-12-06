@@ -12,7 +12,7 @@
     <div class="mx-auto flex min-h-screen max-w-lg flex-col justify-center px-6 py-10">
         <div class="mb-6 text-center">
             <a href="{{ url('/') }}" class="inline-flex items-center gap-2.5 text-2xl font-bold tracking-tight text-blue-950">
-                <span class="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-blue-600 text-sm font-extrabold text-white shadow-sm">S&amp;C</span>
+                <span class="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-blue-950 text-sm font-extrabold text-white shadow-sm">S&amp;C</span>
                 <span>Stitch &amp; Clean</span>
             </a>
             <p class="mt-1 text-sm text-slate-600">Tailoring, Boutique &amp; Dry Cleaning Platform</p>

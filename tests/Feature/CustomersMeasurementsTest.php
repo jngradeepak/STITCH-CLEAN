@@ -6,6 +6,7 @@ use App\Modules\AuthTenant\Services\ShopOnboardingService;
 use App\Modules\Customers\Models\Customer;
 use App\Modules\Measurements\Models\CustomerMeasurement;
 use App\Modules\Measurements\Models\MeasurementTemplate;
+use App\Modules\OrdersPOS\Services\OrderBookingService;
 use Database\Seeders\StitchCleanSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -201,5 +202,50 @@ class CustomersMeasurementsTest extends TestCase
             ],
         ])->assertCreated()
             ->assertJsonPath('measurement.profile_label', 'Groom');
+    }
+
+    public function test_customer_directory_and_search_show_live_orders_count(): void
+    {
+        $shop = app(ShopOnboardingService::class)->registerShop([
+            'owner_name' => 'Count Check Owner',
+            'shop_name' => 'Count Check Boutique',
+            'email' => 'count@check.in',
+            'phone' => '9888811111',
+            'password' => 'Password123',
+        ]);
+
+        $this->actingAs($shop['user']);
+
+        $customer = Customer::query()->create([
+            'company_id' => $shop['company']->id,
+            'name' => 'Live Count Customer',
+            'phone' => '9812345670',
+            'total_orders' => 5,
+        ]);
+
+        app(OrderBookingService::class)->book([
+            'customer_id' => $customer->id,
+            'items' => [
+                [
+                    'garment_name' => 'Kurti',
+                    'service_type' => 'tailoring',
+                    'quantity' => 1,
+                    'unit_price' => 500,
+                ],
+            ],
+        ], $shop['user']->id);
+
+        // Simulate stale cached column after an out-of-band order deletion.
+        $customer->update(['total_orders' => 5]);
+
+        $this->get('/customers?q=9812345670')
+            ->assertOk()
+            ->assertSee('Live Count Customer')
+            ->assertSee('<td class="px-4 py-3 text-slate-600">1</td>', false)
+            ->assertDontSee('<td class="px-4 py-3 text-slate-600">5</td>', false);
+
+        $this->getJson('/customers/search?q=9812345670')
+            ->assertOk()
+            ->assertJsonPath('customers.0.total_orders', 1);
     }
 }

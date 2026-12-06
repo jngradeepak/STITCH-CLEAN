@@ -9,7 +9,7 @@
             <p class="mt-1 text-sm text-slate-500">Search by order number, garment tag code, customer name, or mobile.</p>
         </div>
         @can('orders.create')
-            <a href="{{ route('pos.create') }}" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-xs hover:bg-blue-700">
+            <a href="{{ route('pos.create') }}" class="rounded-lg bg-blue-950 px-4 py-2 text-sm font-semibold text-white shadow-xs hover:bg-blue-900">
                 + Book Order (POS)
             </a>
         @endcan
@@ -18,7 +18,7 @@
     <form method="GET" action="{{ route('orders.index') }}" class="mt-6 flex flex-wrap gap-3">
         <input type="hidden" name="per_page" value="{{ $perPage }}">
         <input type="text" name="q" value="{{ $search }}" placeholder="ORD-1001, tag code, customer, or mobile..."
-               class="w-full max-w-sm rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm text-slate-900 placeholder-slate-500 focus:border-blue-600 focus:outline-none">
+               class="w-full max-w-sm rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm text-slate-900 placeholder-slate-500 focus:border-blue-950 focus:outline-none">
         <select name="status" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900">
             <option value="">All Statuses</option>
             @foreach ($statuses as $status)

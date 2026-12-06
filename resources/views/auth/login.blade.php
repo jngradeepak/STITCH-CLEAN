@@ -23,14 +23,14 @@
         <div>
             <label for="login" class="block text-sm font-medium text-slate-600">Email or Mobile Number</label>
             <input id="login" name="login" type="text" value="{{ old('login') }}" required autofocus
-                   class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-500 focus:border-blue-600 focus:outline-none"
+                   class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-500 focus:border-blue-950 focus:outline-none"
                    placeholder="">
         </div>
 
         <div>
             <label for="password" class="block text-sm font-medium text-slate-600">Password</label>
             <input id="password" name="password" type="password" required
-                   class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-500 focus:border-blue-600 focus:outline-none">
+                   class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-500 focus:border-blue-950 focus:outline-none">
         </div>
 
         <div class="flex items-center justify-between text-sm">
@@ -42,7 +42,7 @@
         </div>
 
         <button type="submit"
-                class="w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-blue-700">
+                class="w-full rounded-lg bg-blue-950 px-4 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-blue-900">
             Sign In
         </button>
     </form>

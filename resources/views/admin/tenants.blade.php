@@ -13,13 +13,13 @@
     <form method="GET" action="{{ route('admin.tenants.index') }}" class="mt-6 flex flex-wrap gap-3">
         <input type="hidden" name="per_page" value="{{ $perPage }}">
         <input type="text" name="q" value="{{ $search }}" placeholder="Search shop name, slug, or phone..."
-               class="w-full max-w-sm rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm text-slate-900 placeholder-slate-500 focus:border-blue-600 focus:outline-none">
+               class="w-full max-w-sm rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm text-slate-900 placeholder-slate-500 focus:border-blue-950 focus:outline-none">
         <select name="status" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900">
             <option value="">All Statuses</option>
             <option value="active" @selected($statusFilter === 'active')>Active</option>
             <option value="suspended" @selected($statusFilter === 'suspended')>Suspended</option>
         </select>
-        <button type="submit" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-xs hover:bg-blue-700">
+        <button type="submit" class="rounded-lg bg-blue-950 px-4 py-2 text-sm font-semibold text-white shadow-xs hover:bg-blue-900">
             Filter
         </button>
     </form>

@@ -86,7 +86,7 @@
                     <input type="checkbox" name="whatsapp_api_enabled" value="1" class="rounded border-slate-300 text-blue-600">
                     Enable Automated WhatsApp API
                 </label>
-                <button type="submit" class="w-full rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-xs hover:bg-blue-700">
+                <button type="submit" class="w-full rounded-lg bg-blue-950 px-4 py-2 text-sm font-semibold text-white shadow-xs hover:bg-blue-900">
                     Create Plan
                 </button>
             </form>

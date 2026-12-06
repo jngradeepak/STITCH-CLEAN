@@ -278,7 +278,7 @@
                 </div>
                 <div class="flex justify-end gap-2 border-t border-slate-100 pt-3">
                     <button type="button" data-close-modal="assign-order-modal" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Cancel</button>
-                    <button type="submit" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">Save Assignment</button>
+                    <button type="submit" class="rounded-lg bg-blue-950 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-900">Save Assignment</button>
                 </div>
             </form>
         </div>
@@ -320,7 +320,7 @@
                 </div>
                 <div class="flex justify-end gap-2 border-t border-slate-100 pt-3">
                     <button type="button" data-close-modal="status-order-modal" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Cancel</button>
-                    <button type="submit" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">Update Status</button>
+                    <button type="submit" class="rounded-lg bg-blue-950 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-900">Update Status</button>
                 </div>
             </form>
         </div>

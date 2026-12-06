@@ -42,7 +42,7 @@
                             $isCurrent = $currentIndex !== false && $idx === $currentIndex;
                         @endphp
                         <div class="flex items-center gap-3 text-xs">
-                            <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-bold {{ $completed ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-400' }}">
+                            <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-bold {{ $completed ? 'bg-blue-950 text-white' : 'bg-slate-100 text-slate-400' }}">
                                 {{ $completed ? '✓' : $idx + 1 }}
                             </span>
                             <span class="{{ $isCurrent ? 'font-bold text-blue-700' : ($completed ? 'font-medium text-slate-800' : 'text-slate-400') }}">

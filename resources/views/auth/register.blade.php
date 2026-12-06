@@ -22,31 +22,31 @@
             <div>
                 <label for="owner_name" class="block text-sm font-medium text-slate-600">Your Name</label>
                 <input id="owner_name" name="owner_name" type="text" value="{{ old('owner_name') }}" required
-                       class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none">
+                       class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-blue-950 focus:outline-none">
             </div>
             <div>
                 <label for="phone" class="block text-sm font-medium text-slate-600">Mobile Number</label>
                 <input id="phone" name="phone" type="text" value="{{ old('phone') }}" required
-                       class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none">
+                       class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-blue-950 focus:outline-none">
             </div>
         </div>
 
         <div>
             <label for="shop_name" class="block text-sm font-medium text-slate-600">Shop / Boutique Name</label>
             <input id="shop_name" name="shop_name" type="text" value="{{ old('shop_name') }}" required
-                   class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none">
+                   class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-blue-950 focus:outline-none">
         </div>
 
         <div class="grid gap-4 sm:grid-cols-2">
             <div>
                 <label for="email" class="block text-sm font-medium text-slate-600">Email</label>
                 <input id="email" name="email" type="email" value="{{ old('email') }}" required
-                       class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none">
+                       class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-blue-950 focus:outline-none">
             </div>
             <div>
                 <label for="tax_mode" class="block text-sm font-medium text-slate-600">Billing Mode</label>
                 <select id="tax_mode" name="tax_mode"
-                        class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none">
+                        class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-blue-950 focus:outline-none">
                     <option value="non_gst" @selected(old('tax_mode', 'non_gst') === 'non_gst')>Non-GST (Estimate)</option>
                     <option value="gst" @selected(old('tax_mode') === 'gst')>GST Invoice</option>
                 </select>
@@ -56,24 +56,24 @@
         <div>
             <label for="address" class="block text-sm font-medium text-slate-600">Shop Address (Optional)</label>
             <input id="address" name="address" type="text" value="{{ old('address') }}"
-                   class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none">
+                   class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-blue-950 focus:outline-none">
         </div>
 
         <div class="grid gap-4 sm:grid-cols-2">
             <div>
                 <label for="password" class="block text-sm font-medium text-slate-600">Password</label>
                 <input id="password" name="password" type="password" required
-                       class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none">
+                       class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-blue-950 focus:outline-none">
             </div>
             <div>
                 <label for="password_confirmation" class="block text-sm font-medium text-slate-600">Confirm Password</label>
                 <input id="password_confirmation" name="password_confirmation" type="password" required
-                       class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none">
+                       class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-blue-950 focus:outline-none">
             </div>
         </div>
 
         <button type="submit"
-                class="w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-blue-700">
+                class="w-full rounded-lg bg-blue-950 px-4 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-blue-900">
             Create Shop &amp; Launch Dashboard
         </button>
     </form>

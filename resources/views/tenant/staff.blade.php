@@ -86,24 +86,24 @@
                     <label for="name" class="block text-sm font-medium text-slate-600">Full Name</label>
                     <input id="name" name="name" type="text" required
                            value="{{ $isCreateErrorRestore ? old('name') : '' }}"
-                           class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 focus:outline-none">
+                           class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-blue-950 focus:ring-1 focus:ring-blue-600 focus:outline-none">
                 </div>
                 <div>
                     <label for="phone" class="block text-sm font-medium text-slate-600">Mobile Number</label>
                     <input id="phone" name="phone" type="text" required
                            value="{{ $isCreateErrorRestore ? old('phone') : '' }}"
-                           class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 focus:outline-none">
+                           class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-blue-950 focus:ring-1 focus:ring-blue-600 focus:outline-none">
                 </div>
                 <div>
                     <label for="email" class="block text-sm font-medium text-slate-600">Email</label>
                     <input id="email" name="email" type="email" required autocomplete="off"
                            value="{{ $isCreateErrorRestore ? old('email') : '' }}"
-                           class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 focus:outline-none">
+                           class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-blue-950 focus:ring-1 focus:ring-blue-600 focus:outline-none">
                 </div>
                 <div>
                     <label for="role_name" class="block text-sm font-medium text-slate-600">Role</label>
                     <select id="role_name" name="role_name"
-                            class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 focus:outline-none">
+                            class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-blue-950 focus:ring-1 focus:ring-blue-600 focus:outline-none">
                         @foreach ($roles as $role)
                             <option value="{{ $role->value }}" @selected($isCreateErrorRestore && old('role_name') === $role->value)>{{ $role->label() }}</option>
                         @endforeach
@@ -113,7 +113,7 @@
                     <div>
                         <label for="branch_id" class="block text-sm font-medium text-slate-600">Branch</label>
                         <select id="branch_id" name="branch_id"
-                                class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 focus:outline-none">
+                                class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-blue-950 focus:ring-1 focus:ring-blue-600 focus:outline-none">
                             @foreach ($branches as $branch)
                                 <option value="{{ $branch->id }}" @selected($isCreateErrorRestore && (string) old('branch_id') === (string) $branch->id)>{{ $branch->name }}</option>
                             @endforeach
@@ -122,7 +122,7 @@
                     <div>
                         <label for="wage_type" class="block text-sm font-medium text-slate-600">Wage Type</label>
                         <select id="wage_type" name="wage_type"
-                                class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 focus:outline-none">
+                                class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-blue-950 focus:ring-1 focus:ring-blue-600 focus:outline-none">
                             <option value="monthly" @selected(! $isCreateErrorRestore || old('wage_type', 'monthly') === 'monthly')>Monthly</option>
                             <option value="piece_rate" @selected($isCreateErrorRestore && old('wage_type') === 'piece_rate')>Per Piece</option>
                         </select>
@@ -133,7 +133,7 @@
                     <input id="monthly_salary" name="monthly_salary" type="number" step="0.01" min="0"
                            placeholder="e.g. 15000"
                            value="{{ $isCreateErrorRestore ? old('monthly_salary') : '' }}"
-                           class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 font-mono text-sm text-slate-900 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 focus:outline-none">
+                           class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 font-mono text-sm text-slate-900 focus:border-blue-950 focus:ring-1 focus:ring-blue-600 focus:outline-none">
                     <p class="mt-1 text-xs text-slate-500">Fixed monthly pay; you can credit and pay it from Karigar &amp; Staff Wages.</p>
                 </div>
                 <p id="piece_rate_hint" class="hidden rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600">
@@ -142,9 +142,9 @@
                 <div>
                     <label for="password" class="block text-sm font-medium text-slate-600">Password</label>
                     <input id="password" name="password" type="password" required autocomplete="new-password"
-                           class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 focus:outline-none">
+                           class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-blue-950 focus:ring-1 focus:ring-blue-600 focus:outline-none">
                 </div>
-                <button type="submit" class="w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-blue-700">
+                <button type="submit" class="w-full rounded-lg bg-blue-950 px-4 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-blue-900">
                     Add Member
                 </button>
             </form>
@@ -192,7 +192,7 @@
                     <label for="edit_staff_name" class="block text-sm font-medium text-slate-600">Full Name</label>
                     <input id="edit_staff_name" name="name" type="text" required
                            value="{{ $openEditModal ? old('name') : '' }}"
-                           class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 focus:outline-none">
+                           class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-blue-950 focus:ring-1 focus:ring-blue-600 focus:outline-none">
                 </div>
 
                 <div class="grid gap-4 sm:grid-cols-2">
@@ -200,13 +200,13 @@
                         <label for="edit_staff_phone" class="block text-sm font-medium text-slate-600">Mobile Number</label>
                         <input id="edit_staff_phone" name="phone" type="text" required
                                value="{{ $openEditModal ? old('phone') : '' }}"
-                               class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 focus:outline-none">
+                               class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-blue-950 focus:ring-1 focus:ring-blue-600 focus:outline-none">
                     </div>
                     <div>
                         <label for="edit_staff_email" class="block text-sm font-medium text-slate-600">Email</label>
                         <input id="edit_staff_email" name="email" type="email" required autocomplete="off"
                                value="{{ $openEditModal ? old('email') : '' }}"
-                               class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 focus:outline-none">
+                               class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-blue-950 focus:ring-1 focus:ring-blue-600 focus:outline-none">
                     </div>
                 </div>
 
@@ -214,7 +214,7 @@
                     <div>
                         <label for="edit_staff_role" class="block text-sm font-medium text-slate-600">Role</label>
                         <select id="edit_staff_role" name="role_name"
-                                class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 focus:outline-none">
+                                class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-blue-950 focus:ring-1 focus:ring-blue-600 focus:outline-none">
                             @foreach ($roles as $role)
                                 <option value="{{ $role->value }}" @selected($openEditModal && old('role_name') === $role->value)>{{ $role->label() }}</option>
                             @endforeach
@@ -223,7 +223,7 @@
                     <div>
                         <label for="edit_staff_wage" class="block text-sm font-medium text-slate-600">Wage Type</label>
                         <select id="edit_staff_wage" name="wage_type"
-                                class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 focus:outline-none">
+                                class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-blue-950 focus:ring-1 focus:ring-blue-600 focus:outline-none">
                             <option value="monthly" @selected($openEditModal && old('wage_type') === 'monthly')>Monthly</option>
                             <option value="piece_rate" @selected($openEditModal && old('wage_type') === 'piece_rate')>Per Piece</option>
                         </select>
@@ -235,14 +235,14 @@
                     <input id="edit_staff_monthly_salary" name="monthly_salary" type="number" step="0.01" min="0"
                            placeholder="e.g. 15000"
                            value="{{ $openEditModal ? old('monthly_salary') : '' }}"
-                           class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 font-mono text-sm text-slate-900 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 focus:outline-none">
+                           class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 font-mono text-sm text-slate-900 focus:border-blue-950 focus:ring-1 focus:ring-blue-600 focus:outline-none">
                 </div>
 
                 <div class="grid gap-4 sm:grid-cols-2">
                     <div>
                         <label for="edit_staff_branch" class="block text-sm font-medium text-slate-600">Branch</label>
                         <select id="edit_staff_branch" name="branch_id"
-                                class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 focus:outline-none">
+                                class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-blue-950 focus:ring-1 focus:ring-blue-600 focus:outline-none">
                             <option value="" @selected($openEditModal && (string) old('branch_id') === '')>All Branches</option>
                             @foreach ($branches as $branch)
                                 <option value="{{ $branch->id }}" @selected($openEditModal && (string) old('branch_id') === (string) $branch->id)>{{ $branch->name }}</option>
@@ -253,7 +253,7 @@
                         <label for="edit_staff_password" class="block text-sm font-medium text-slate-600">New Password (Optional)</label>
                         <input id="edit_staff_password" name="password" type="password" autocomplete="new-password"
                                placeholder="Leave blank to keep current"
-                               class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 focus:outline-none">
+                               class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-blue-950 focus:ring-1 focus:ring-blue-600 focus:outline-none">
                     </div>
                 </div>
 
@@ -263,7 +263,7 @@
                         Cancel
                     </button>
                     <button type="submit"
-                            class="rounded-lg bg-blue-600 px-5 py-2 text-sm font-semibold text-white shadow-xs hover:bg-blue-700">
+                            class="rounded-lg bg-blue-950 px-5 py-2 text-sm font-semibold text-white shadow-xs hover:bg-blue-900">
                         Save Changes
                     </button>
                 </div>

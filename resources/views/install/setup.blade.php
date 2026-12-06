@@ -62,7 +62,7 @@
             Load sample demo shop, customers, measurements &amp; orders
         </label>
 
-        <button type="submit" class="w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-blue-700">
+        <button type="submit" class="w-full rounded-lg bg-blue-950 px-4 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-blue-900">
             Run Migrations &amp; Finish Install
         </button>
     </form>

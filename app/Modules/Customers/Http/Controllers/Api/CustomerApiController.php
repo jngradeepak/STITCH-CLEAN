@@ -16,7 +16,7 @@ class CustomerApiController extends Controller
         abort_unless($request->user()?->can('customers.view'), 403);
 
         $customers = Customer::query()
-            ->withCount('measurements')
+            ->withCount(['measurements', 'orders'])
             ->search($request->string('q')->toString())
             ->latest()
             ->paginate(25);

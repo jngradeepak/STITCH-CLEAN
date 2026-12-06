@@ -85,7 +85,7 @@
                 </div>
             </div>
 
-            <button type="submit" class="rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-blue-700">
+            <button type="submit" class="rounded-lg bg-blue-950 px-5 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-blue-900">
                 Save Changes
             </button>
         </form>
