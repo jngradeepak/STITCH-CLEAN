@@ -36,6 +36,8 @@ class Order extends Model
         'rack_location',
         'status',
         'created_by',
+        'assigned_to',
+        'assigned_at',
     ];
 
     protected function casts(): array
@@ -44,6 +46,7 @@ class Order extends Model
             'order_date' => 'date',
             'trial_date' => 'date',
             'delivery_date' => 'date',
+            'assigned_at' => 'datetime',
             'is_urgent' => 'boolean',
             'subtotal' => 'decimal:2',
             'discount' => 'decimal:2',
@@ -67,6 +70,11 @@ class Order extends Model
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function assignedTo(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'assigned_to');
     }
 
     public function items(): HasMany

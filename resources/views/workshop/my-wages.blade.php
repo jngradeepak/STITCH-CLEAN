@@ -41,6 +41,7 @@
                 <div class="border-b border-slate-200 bg-blue-50/50 px-5 py-3">
                     <h2 class="text-base font-semibold text-slate-900">Monthly Salary Breakdown</h2>
                 </div>
+                <div class="overflow-x-auto">
                 <table class="w-full text-left text-sm">
                     <thead class="border-b border-slate-200 text-xs uppercase tracking-wider text-slate-500">
                         <tr>
@@ -67,6 +68,7 @@
                         @endforelse
                     </tbody>
                 </table>
+                </div>
             </div>
         @endif
 
@@ -75,6 +77,7 @@
                 <div class="border-b border-slate-200 bg-blue-50/50 px-5 py-3">
                     <h2 class="text-base font-semibold text-slate-900">Per-Piece Workshop Jobs</h2>
                 </div>
+                <div class="overflow-x-auto">
                 <table class="w-full text-left text-sm">
                     <thead class="border-b border-slate-200 text-xs uppercase tracking-wider text-slate-500">
                         <tr>
@@ -106,6 +109,7 @@
                         @endforelse
                     </tbody>
                 </table>
+                </div>
             </div>
         @endif
 
@@ -113,6 +117,7 @@
             <div class="border-b border-slate-200 bg-blue-50/50 px-5 py-3">
                 <h2 class="text-base font-semibold text-slate-900">Payouts &amp; Advances Received</h2>
             </div>
+            <div class="overflow-x-auto">
             <table class="w-full text-left text-sm">
                 <thead class="border-b border-slate-200 text-xs uppercase tracking-wider text-slate-500">
                     <tr>
@@ -137,6 +142,7 @@
                     @endforelse
                 </tbody>
             </table>
+            </div>
         </div>
     </div>
 @endsection

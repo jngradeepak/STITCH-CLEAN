@@ -271,4 +271,108 @@ class PendingMvpFeaturesTest extends TestCase
         $this->assertSame(OrderStatus::DELIVERED->value, $freshOrder->status);
         $this->assertSame('0.00', (string) $freshOrder->balance_amount);
     }
+
+    public function test_unified_delivery_order_list_assign_and_assigned_user_status_updates_work(): void
+    {
+        $shop = app(ShopOnboardingService::class)->registerShop([
+            'owner_name' => 'Owner',
+            'shop_name' => 'Unified Delivery Desk',
+            'email' => 'owner@unifieddesk.in',
+            'phone' => '9876540011',
+            'password' => 'Password123',
+        ]);
+
+        $riderOne = app(StaffManagementService::class)->addStaffMember($shop['company']->id, [
+            'name' => 'Rider Arjun',
+            'email' => 'arjun@unifieddesk.in',
+            'phone' => '9876540022',
+            'password' => 'Password123',
+            'role_name' => UserRole::DELIVERY_STAFF->value,
+            'wage_type' => 'monthly',
+            'monthly_salary' => 12000,
+        ]);
+
+        $counterStaff = app(StaffManagementService::class)->addStaffMember($shop['company']->id, [
+            'name' => 'Counter Meera',
+            'email' => 'meera@unifieddesk.in',
+            'phone' => '9876540033',
+            'password' => 'Password123',
+            'role_name' => UserRole::COUNTER_STAFF->value,
+            'wage_type' => 'monthly',
+            'monthly_salary' => 14000,
+        ]);
+
+        $orderOne = app(OrderBookingService::class)->book([
+            'customer_name' => 'Vikram Rao',
+            'customer_phone' => '9812341111',
+            'delivery_date' => now()->toDateString(),
+            'advance_amount' => 100,
+            'payment_mode' => 'cash',
+            'items' => [
+                ['garment_name' => 'Kurta', 'service_type' => 'tailoring', 'quantity' => 1, 'unit_price' => 600],
+            ],
+        ], $shop['user']->id);
+
+        $orderTwo = app(OrderBookingService::class)->book([
+            'customer_name' => 'Pooja Nair',
+            'customer_phone' => '9812342222',
+            'delivery_date' => now()->toDateString(),
+            'advance_amount' => 100,
+            'payment_mode' => 'cash',
+            'items' => [
+                ['garment_name' => 'Saree', 'service_type' => 'dry_clean', 'quantity' => 1, 'unit_price' => 400],
+            ],
+        ], $shop['user']->id);
+
+        $this->actingAs($shop['user']);
+        $this->get('/deliveries')
+            ->assertOk()
+            ->assertSee($orderOne->order_number)
+            ->assertSee($orderTwo->order_number)
+            ->assertSee('data-action-menu-toggle', false);
+
+        // Assign Order 1 to Counter Meera and Order 2 to Rider Arjun.
+        $this->post("/deliveries/{$orderOne->id}/assign", [
+            'assigned_to' => $counterStaff->user_id,
+            'notes' => 'Follow up on fitting',
+        ])->assertRedirect('/deliveries');
+
+        $this->post("/deliveries/{$orderTwo->id}/assign", [
+            'assigned_to' => $riderOne->user_id,
+            'notes' => 'Pickup ready',
+        ])->assertRedirect('/deliveries');
+
+        // Counter Meera opens /deliveries and sees only Order 1, then updates its status.
+        session()->forget('status');
+        $this->actingAs($counterStaff->user);
+        $this->get('/deliveries')
+            ->assertOk()
+            ->assertSee($orderOne->order_number)
+            ->assertSee('Vikram Rao')
+            ->assertDontSee('Pooja Nair');
+
+        $this->patch("/deliveries/{$orderOne->id}/status", [
+            'status' => OrderStatus::READY_FOR_DELIVERY->value,
+            'rack_location' => 'R-9',
+            'notes' => 'Pressed and packed by Meera',
+        ])->assertRedirect('/deliveries');
+
+        // Rider Arjun sees Order 2 only (since Order 1 is assigned to Meera).
+        session()->forget('status');
+        $this->actingAs($riderOne->user);
+        $this->get('/deliveries')
+            ->assertOk()
+            ->assertSee($orderTwo->order_number)
+            ->assertSee('Pooja Nair')
+            ->assertDontSee('Vikram Rao');
+
+        // Owner sees the updated status, rack, and Meera's action note right in the same table.
+        $this->actingAs($shop['user']);
+        $this->get('/deliveries')
+            ->assertOk()
+            ->assertSee('Ready for Delivery')
+            ->assertSee('R-9')
+            ->assertSee('Pressed and packed by Meera')
+            ->assertSee('Counter Meera');
+    }
 }

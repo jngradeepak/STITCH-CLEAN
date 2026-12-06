@@ -73,7 +73,7 @@
         <div class="space-y-6">
             <div class="rounded-2xl border border-slate-200 bg-white shadow-xs p-6">
                 <h2 class="text-base font-semibold text-slate-900">Credit / Adjust Monthly Salary</h2>
-                <p class="mt-1 text-xs text-slate-500">Current month auto-credits on open. Select a staff member to adjust absent days or credit another month.</p>
+                <p class="mt-1 text-xs text-slate-500">Credit monthly salary for all or selected Monthly staff, and optionally deduct absent days.</p>
                 <form method="POST" action="{{ route('workshop.wages.credit-monthly') }}" class="mt-4 space-y-3.5">
                     @csrf
                     <div>

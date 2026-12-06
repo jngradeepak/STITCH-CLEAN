@@ -295,7 +295,10 @@ class WorkshopAndReportsTest extends TestCase
             'monthly_salary' => 15000,
         ]);
 
-        // Staff member logs in and opens My Salary / Wages: current month auto-credits automatically.
+        // Scheduled monthly salary command credits the current month cleanly without duplicating on page views.
+        $this->artisan('wages:credit-monthly')->assertExitCode(0);
+
+        // Staff member logs in and opens My Salary / Wages.
         $this->actingAs($counterMembership->user);
         $this->get('/dashboard')
             ->assertOk()
@@ -393,5 +396,102 @@ class WorkshopAndReportsTest extends TestCase
             ->assertOk()
             ->assertJsonPath('statement.piece_wages', 0)
             ->assertJsonPath('statement.earned_wages', 29500);
+    }
+
+    public function test_workshop_board_displays_assignment_action_history_and_filters(): void
+    {
+        $shop = app(ShopOnboardingService::class)->registerShop([
+            'owner_name' => 'Owner',
+            'shop_name' => 'Action Tracker Boutique',
+            'email' => 'owner@actiontracker.in',
+            'phone' => '9876543277',
+            'password' => 'Password123',
+        ]);
+
+        $karigarOne = app(StaffManagementService::class)->addStaffMember($shop['company']->id, [
+            'name' => 'Karigar Imran',
+            'email' => 'imran@actiontracker.in',
+            'phone' => '9876505555',
+            'password' => 'Password123',
+            'role_name' => UserRole::MASTER_KARIGAR->value,
+            'wage_type' => 'piece_rate',
+        ]);
+
+        $karigarTwo = app(StaffManagementService::class)->addStaffMember($shop['company']->id, [
+            'name' => 'Karigar Bilal',
+            'email' => 'bilal@actiontracker.in',
+            'phone' => '9876506666',
+            'password' => 'Password123',
+            'role_name' => UserRole::MASTER_KARIGAR->value,
+            'wage_type' => 'piece_rate',
+        ]);
+
+        $shirtService = Service::withoutGlobalScopes()
+            ->where('company_id', $shop['company']->id)
+            ->where('name', 'Shirt Stitching')
+            ->firstOrFail();
+
+        $orderOne = app(OrderBookingService::class)->book([
+            'customer_name' => 'Rohan Mehta',
+            'customer_phone' => '9812347777',
+            'delivery_date' => now()->toDateString(),
+            'advance_amount' => 200,
+            'payment_mode' => 'cash',
+            'items' => [
+                ['service_id' => $shirtService->id, 'quantity' => 1],
+            ],
+        ], $shop['user']->id);
+
+        $orderTwo = app(OrderBookingService::class)->book([
+            'customer_name' => 'Sonia Kapoor',
+            'customer_phone' => '9812348888',
+            'delivery_date' => now()->toDateString(),
+            'advance_amount' => 200,
+            'payment_mode' => 'cash',
+            'items' => [
+                ['service_id' => $shirtService->id, 'quantity' => 1],
+            ],
+        ], $shop['user']->id);
+
+        $itemOne = $orderOne->items->firstOrFail();
+        $itemTwo = $orderTwo->items->firstOrFail();
+
+        $this->actingAs($shop['user']);
+        $this->post("/workshop/items/{$itemOne->id}/assign", [
+            'karigar_id' => $karigarOne->user_id,
+            'stage' => 'stitching',
+        ])->assertRedirect();
+
+        $this->post("/workshop/items/{$itemTwo->id}/assign", [
+            'karigar_id' => $karigarTwo->user_id,
+            'stage' => 'cutting',
+        ])->assertRedirect();
+
+        $assignmentOne = KarigarAssignment::withoutGlobalScopes()
+            ->where('karigar_id', $karigarOne->user_id)
+            ->firstOrFail();
+
+        $this->actingAs($karigarOne->user);
+        $this->patch("/workshop/assignments/{$assignmentOne->id}/complete")->assertRedirect();
+
+        $this->actingAs($shop['user']);
+        $this->get('/workshop')
+            ->assertOk()
+            ->assertSee('Workshop Garments &amp; Assigned Jobs', false)
+            ->assertSee('Karigar Imran')
+            ->assertSee('Completed by Worker')
+            ->assertSee('Karigar completed stitching.')
+            ->assertSee('Karigar Bilal')
+            ->assertSee('In Progress');
+
+        $this->get('/workshop?worker_id='.$karigarOne->user_id.'&job_status=completed')
+            ->assertOk()
+            ->assertSeeText('Rohan Mehta')
+            ->assertDontSeeText('Sonia Kapoor');
+
+        $this->get('/workshop?q='.urlencode($itemTwo->item_tag_code))
+            ->assertOk()
+            ->assertSeeText('Sonia Kapoor')
+            ->assertDontSeeText('Rohan Mehta');
     }
 }

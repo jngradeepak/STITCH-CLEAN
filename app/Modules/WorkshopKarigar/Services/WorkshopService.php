@@ -70,6 +70,15 @@ class WorkshopService
                     'changed_by' => $actorId,
                     'notes' => "Assigned for {$stage}.",
                 ]);
+            } else {
+                OrderStatusLog::query()->create([
+                    'order_id' => $item->order_id,
+                    'order_item_id' => $item->id,
+                    'from_status' => $item->status,
+                    'to_status' => $item->status,
+                    'changed_by' => $actorId,
+                    'notes' => "Assigned for {$stage}.",
+                ]);
             }
 
             return $assignment->load(['karigar', 'orderItem.order']);
@@ -100,6 +109,15 @@ class WorkshopService
                     'order_item_id' => $item->id,
                     'from_status' => $previous,
                     'to_status' => OrderStatus::FINISHING_IRONING->value,
+                    'changed_by' => $actorId,
+                    'notes' => "Karigar completed {$assignment->stage}.",
+                ]);
+            } else {
+                OrderStatusLog::query()->create([
+                    'order_id' => $item->order_id,
+                    'order_item_id' => $item->id,
+                    'from_status' => $previous,
+                    'to_status' => $previous,
                     'changed_by' => $actorId,
                     'notes' => "Karigar completed {$assignment->stage}.",
                 ]);
@@ -293,8 +311,6 @@ class WorkshopService
      */
     public function staffWageStatement(int $userId): ?array
     {
-        $this->ensureCurrentMonthSalariesCredited();
-
         $member = CompanyUser::query()
             ->with(['user', 'branch'])
             ->where('user_id', $userId)
@@ -373,8 +389,6 @@ class WorkshopService
      */
     public function karigarLedgerSummary(): Collection
     {
-        $this->ensureCurrentMonthSalariesCredited();
-
         $workers = CompanyUser::query()
             ->with('user')
             ->where('status', 'active')

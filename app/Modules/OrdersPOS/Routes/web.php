@@ -20,6 +20,8 @@ Route::middleware(['auth', 'tenant'])->group(function (): void {
 
     Route::prefix('deliveries')->name('deliveries.')->group(function (): void {
         Route::get('/', [DeliveryController::class, 'index'])->name('index');
+        Route::post('/{order}/assign', [DeliveryController::class, 'assign'])->name('assign');
+        Route::patch('/{order}/status', [DeliveryController::class, 'updateStatus'])->name('status.update');
         Route::post('/{order}/complete', [DeliveryController::class, 'completeDelivery'])->name('complete');
     });
 });

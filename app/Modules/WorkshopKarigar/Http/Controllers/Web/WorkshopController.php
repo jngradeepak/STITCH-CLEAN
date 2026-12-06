@@ -24,56 +24,97 @@ use Illuminate\View\View;
 
 class WorkshopController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request, TenantContext $tenantContext): View
     {
         abort_unless($request->user()?->can('workshop.view'), 403);
 
         $user = $request->user();
         $isKarigarOnly = $user->role_type === UserRole::MASTER_KARIGAR->value && ! $user->can('wages.manage');
+        $filterWorkerId = $request->filled('worker_id') ? $request->integer('worker_id') : null;
+        $filterStatus = $request->string('job_status')->toString();
+        $search = trim($request->string('q')->toString());
 
-        $pendingItems = OrderItem::query()
-            ->with(['order.customer', 'service', 'assignments.karigar'])
-            ->whereNotIn('status', [
-                OrderStatus::READY_FOR_DELIVERY->value,
-                OrderStatus::DELIVERED->value,
-                OrderStatus::CANCELLED->value,
-            ])
+        $includeClosedHistory = in_array($filterStatus, ['completed', 'all'], true);
+
+        $workshopItems = OrderItem::query()
+            ->with(['order.customer', 'service', 'assignments.karigar', 'statusLogs.changedBy'])
+            ->when(
+                ! $includeClosedHistory,
+                fn ($q) => $q->whereNotIn('status', [
+                    OrderStatus::READY_FOR_DELIVERY->value,
+                    OrderStatus::DELIVERED->value,
+                    OrderStatus::CANCELLED->value,
+                ]),
+                fn ($q) => $q->where('status', '!=', OrderStatus::CANCELLED->value)
+            )
             ->when(
                 $isKarigarOnly,
                 fn ($q) => $q->whereHas('assignments', fn ($aq) => $aq->where('karigar_id', $user->id))
             )
+            ->when(
+                ! $isKarigarOnly && $filterWorkerId !== null,
+                fn ($q) => $q->whereHas('assignments', fn ($aq) => $aq->where('karigar_id', $filterWorkerId))
+            )
+            ->when($filterStatus === 'unassigned', function ($q): void {
+                $q->whereDoesntHave('assignments')
+                    ->orWhere('status', OrderStatus::REWORK->value);
+            })
+            ->when($filterStatus === 'assigned', function ($q): void {
+                $q->whereHas('assignments', fn ($aq) => $aq->where('status', '!=', 'completed'));
+            })
+            ->when($filterStatus === 'completed', function ($q): void {
+                $q->whereHas('assignments', fn ($aq) => $aq->where('status', 'completed'))
+                    ->whereDoesntHave('assignments', fn ($aq) => $aq->where('status', '!=', 'completed'));
+            })
+            ->when($search !== '', function ($q) use ($search): void {
+                $q->where(function ($sub) use ($search): void {
+                    $sub->where('item_tag_code', 'like', "%{$search}%")
+                        ->orWhere('garment_name', 'like', "%{$search}%")
+                        ->orWhereHas('order', function ($oq) use ($search): void {
+                            $oq->where('order_number', 'like', "%{$search}%")
+                                ->orWhereHas('customer', fn ($cq) => $cq->where('name', 'like', "%{$search}%"));
+                        });
+                });
+            })
             ->latest('id')
-            ->limit(50)
+            ->limit(60)
             ->get();
 
-        $activeAssignments = KarigarAssignment::query()
-            ->with(['orderItem.order', 'karigar'])
+        $activeAssignmentsCount = KarigarAssignment::query()
             ->where('status', '!=', 'completed')
             ->when($isKarigarOnly, fn ($q) => $q->where('karigar_id', $user->id))
-            ->latest('id')
-            ->limit(40)
-            ->get();
+            ->when(! $isKarigarOnly && $filterWorkerId !== null, fn ($q) => $q->where('karigar_id', $filterWorkerId))
+            ->count();
 
-        $completedAssignments = KarigarAssignment::query()
-            ->with(['orderItem.order', 'karigar'])
+        $completedAssignmentsCount = KarigarAssignment::query()
             ->where('status', 'completed')
             ->when($isKarigarOnly, fn ($q) => $q->where('karigar_id', $user->id))
-            ->latest('completed_at')
-            ->latest('id')
-            ->limit(20)
-            ->get();
+            ->when(! $isKarigarOnly && $filterWorkerId !== null, fn ($q) => $q->where('karigar_id', $filterWorkerId))
+            ->count();
 
         $workers = CompanyUser::query()
             ->with('user')
             ->where('status', 'active')
             ->get();
 
+        $workerWageTypes = $workers->mapWithKeys(fn (CompanyUser $w): array => [
+            $w->user_id => $w->wage_type === 'piece_rate' ? 'Per Piece' : 'Monthly',
+        ]);
+
         return view('workshop.index', [
-            'pendingItems' => $pendingItems,
-            'activeAssignments' => $activeAssignments,
-            'completedAssignments' => $completedAssignments,
+            'workshopItems' => $workshopItems,
+            'activeAssignmentsCount' => $activeAssignmentsCount,
+            'completedAssignmentsCount' => $completedAssignmentsCount,
             'workers' => $workers,
+            'workerWageTypes' => $workerWageTypes,
             'statuses' => OrderStatus::cases(),
+            'currency' => Company::query()->whereKey($tenantContext->companyId())->value('currency') ?? 'INR',
+            'isKarigarOnly' => $isKarigarOnly,
+            'filters' => [
+                'worker_id' => $filterWorkerId,
+                'job_status' => $filterStatus,
+                'q' => $search,
+            ],
         ]);
     }
 

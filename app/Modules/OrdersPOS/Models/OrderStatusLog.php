@@ -28,6 +28,11 @@ class OrderStatusLog extends Model
         return $this->belongsTo(Order::class);
     }
 
+    public function orderItem(): BelongsTo
+    {
+        return $this->belongsTo(OrderItem::class);
+    }
+
     public function changedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'changed_by');

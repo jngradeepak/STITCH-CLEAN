@@ -62,4 +62,9 @@ class OrderItem extends Model
     {
         return $this->hasMany(KarigarAssignment::class);
     }
+
+    public function statusLogs(): HasMany
+    {
+        return $this->hasMany(OrderStatusLog::class)->latest('id');
+    }
 }

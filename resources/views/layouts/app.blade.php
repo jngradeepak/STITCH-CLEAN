@@ -101,7 +101,7 @@
                     {{ __('Orders') }}
                 </a>
             @endif
-            @if ($user?->can('delivery.manage'))
+            @if ($user?->can('delivery.manage') || (! $isSuperAdmin && $currentCompany && \App\Modules\OrdersPOS\Models\Order::query()->where('assigned_to', $user?->id)->exists()))
                 <a href="{{ route('deliveries.index') }}"
                    class="block rounded-lg px-3 py-2 transition {{ request()->routeIs('deliveries.*') ? 'bg-white text-blue-900 font-semibold shadow-sm' : 'text-blue-100 hover:bg-blue-800/80 hover:text-white' }}">
                     {{ __('Deliveries') }}
