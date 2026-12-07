@@ -50,7 +50,7 @@ class AuthController extends Controller
         $request->session()->regenerate();
 
         return redirect()->route('dashboard')
-            ->with('status', 'Welcome to Stitch & Clean! Your shop has been created.');
+            ->with('status', 'Welcome to '.config('app.name', 'Stitch & Clean').'! Your shop has been created.');
     }
 
     public function logout(Request $request): RedirectResponse

@@ -1,10 +1,10 @@
 @extends('layouts.guest')
 
-@section('title', 'Set New Password — Stitch & Clean')
+@section('title', 'Set New Password — ' . config('app.name', 'Stitch & Clean'))
 
 @section('content')
     <h1 class="text-xl font-semibold text-slate-900">Choose a new password</h1>
-    <p class="mt-1 text-sm text-slate-500">Set a new password for your Stitch &amp; Clean account.</p>
+    <p class="mt-1 text-sm text-slate-500">Set a new password for your {{ config('app.name', 'Stitch & Clean') }} account.</p>
 
     @if ($errors->any())
         <div class="mt-4 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">

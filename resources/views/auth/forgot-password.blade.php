@@ -1,6 +1,6 @@
 @extends('layouts.guest')
 
-@section('title', 'Forgot Password — Stitch & Clean')
+@section('title', 'Forgot Password — ' . config('app.name', 'Stitch & Clean'))
 
 @section('content')
     <h1 class="text-xl font-semibold text-slate-900">Reset your password</h1>

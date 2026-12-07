@@ -1,6 +1,6 @@
 @extends('layouts.guest')
 
-@section('title', 'Register Shop — Stitch & Clean')
+@section('title', 'Register Shop — ' . config('app.name', 'Stitch & Clean'))
 
 @section('content')
     <h1 class="text-xl font-semibold text-slate-900">Create your shop account</h1>

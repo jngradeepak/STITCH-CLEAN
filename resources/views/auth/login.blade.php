@@ -1,6 +1,6 @@
 @extends('layouts.guest')
 
-@section('title', 'Sign In — Stitch & Clean')
+@section('title', 'Sign In — ' . config('app.name', 'Stitch & Clean'))
 
 @section('content')
     <h1 class="text-xl font-semibold text-slate-900">Sign in to your shop</h1>

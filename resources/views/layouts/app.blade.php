@@ -4,12 +4,17 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@yield('title', 'Dashboard') — {{ config('app.name', 'Stitch & Clean') }}</title>
+    @php $headWebsite = app(\App\Modules\AuthTenant\Services\PlatformSettingsService::class)->website(); @endphp
+    @if ($headWebsite['site_favicon_path'])
+        <link rel="icon" href="{{ asset('storage/' . $headWebsite['site_favicon_path']) }}">
+    @endif
     @if (file_exists(public_path('build/manifest.json')) || file_exists(public_path('hot')))
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     @endif
 </head>
 <body class="min-h-screen bg-slate-50 text-slate-900 antialiased">
 @php
+    $website = app(\App\Modules\AuthTenant\Services\PlatformSettingsService::class)->website();
     $user = auth()->user();
     $isSuperAdmin = $user?->role_type === \App\Modules\AuthTenant\Enums\UserRole::SUPER_ADMIN->value;
     $currentCompany = $isSuperAdmin ? null : $user?->currentCompany;
@@ -71,6 +76,18 @@
                         'href' => route('admin.settings.edit'),
                         'active' => request()->routeIs('admin.settings.*'),
                         'icon' => 'settings',
+                    ],
+                    [
+                        'label' => 'Website Settings',
+                        'href' => route('admin.website-settings.edit'),
+                        'active' => request()->routeIs('admin.website-settings.*'),
+                        'icon' => 'globe',
+                    ],
+                    [
+                        'label' => 'SMTP Settings',
+                        'href' => route('admin.smtp-settings.edit'),
+                        'active' => request()->routeIs('admin.smtp-settings.*'),
+                        'icon' => 'mail',
                     ],
                     [
                         'label' => 'Public Storefront',
@@ -208,12 +225,15 @@
                     @if ($currentCompany?->logo_path)
                         <img src="{{ asset('storage/' . $currentCompany->logo_path) }}" alt="{{ $currentCompany->name }}"
                              class="h-9 w-9 rounded-xl bg-white object-cover shadow-md shadow-black/25 ring-2 ring-white/15">
+                    @elseif ($website['site_logo_path'])
+                        <img src="{{ asset('storage/' . $website['site_logo_path']) }}" alt="{{ $website['site_name'] }}"
+                             class="h-9 w-9 rounded-xl bg-white object-contain p-0.5 shadow-md shadow-black/25 ring-2 ring-white/15">
                     @else
-                        <span class="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-white text-xs font-extrabold tracking-tight text-blue-700 shadow-md shadow-black/25 ring-2 ring-white/15 transition group-hover:scale-[1.03]">S&amp;C</span>
+                        <span class="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-white text-xs font-extrabold tracking-tight text-blue-700 shadow-md shadow-black/25 ring-2 ring-white/15 transition group-hover:scale-[1.03]">{{ $website['site_logo_text'] }}</span>
                     @endif
-                    <div>
-                        <div class="text-[15px] font-bold tracking-tight text-white">Stitch &amp; Clean</div>
-                        <div class="text-[10px] font-medium tracking-wide text-blue-200/70">Tailoring &amp; Laundry POS</div>
+                    <div class="min-w-0">
+                        <div class="truncate text-[15px] font-bold tracking-tight text-white">{{ $website['site_name'] }}</div>
+                        <div class="truncate text-[10px] font-medium tracking-wide text-blue-200/70">{{ $website['site_tagline'] }}</div>
                     </div>
                 </a>
 

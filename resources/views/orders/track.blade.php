@@ -1,6 +1,6 @@
 @extends('layouts.guest')
 
-@section('title', 'Track Order ' . $order->order_number . ' — ' . ($company?->name ?? 'Stitch & Clean'))
+@section('title', 'Track Order ' . $order->order_number . ' — ' . ($company?->name ?? config('app.name', 'Stitch & Clean')))
 
 @section('content')
     @php

@@ -49,6 +49,11 @@ Route::middleware(['auth', 'super_admin'])->prefix('admin')->name('admin.')->gro
     Route::get('/payments', [SuperAdminController::class, 'payments'])->name('payments.index');
     Route::get('/settings', [SuperAdminController::class, 'settings'])->name('settings.edit');
     Route::put('/settings', [SuperAdminController::class, 'updateSettings'])->name('settings.update');
+    Route::get('/website-settings', [SuperAdminController::class, 'websiteSettings'])->name('website-settings.edit');
+    Route::put('/website-settings', [SuperAdminController::class, 'updateWebsiteSettings'])->name('website-settings.update');
+    Route::get('/smtp-settings', [SuperAdminController::class, 'smtpSettings'])->name('smtp-settings.edit');
+    Route::put('/smtp-settings', [SuperAdminController::class, 'updateSmtpSettings'])->name('smtp-settings.update');
+    Route::post('/smtp-settings/test', [SuperAdminController::class, 'sendTestEmail'])->name('smtp-settings.test');
 });
 
 Route::middleware(['auth', 'tenant'])->group(function (): void {

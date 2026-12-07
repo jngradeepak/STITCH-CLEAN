@@ -13,6 +13,7 @@ use App\Modules\Subscriptions\Services\SubscriptionService;
 use App\Support\Pagination\PaginatorHelper;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -225,5 +226,317 @@ class SuperAdminController extends Controller
 
         return redirect()->route('admin.settings.edit')
             ->with('status', 'Payment gateway & platform settings saved.');
+    }
+
+    public function websiteSettings(PlatformSettingsService $settingsService): View
+    {
+        return view('admin.website-settings', [
+            'website' => $settingsService->website(),
+        ]);
+    }
+
+    public function updateWebsiteSettings(Request $request, PlatformSettingsService $settingsService): RedirectResponse
+    {
+        if (! Schema::hasTable('platform_settings')) {
+            return redirect()->route('admin.website-settings.edit')
+                ->withErrors(['settings' => 'Database table platform_settings not found. Run php artisan migrate first.']);
+        }
+
+        $validated = $request->validate([
+            'site_name' => ['required', 'string', 'max:100'],
+            'site_tagline' => ['nullable', 'string', 'max:200'],
+            'site_logo_text' => ['nullable', 'string', 'max:10'],
+            'site_logo' => ['nullable', 'file', 'mimes:png,jpg,jpeg,webp,svg', 'max:2048'],
+            'site_favicon' => ['nullable', 'file', 'mimes:png,jpg,jpeg,webp,svg,ico', 'max:1024'],
+            'remove_site_logo' => ['nullable', 'boolean'],
+            'remove_site_favicon' => ['nullable', 'boolean'],
+            'website_announcement_enabled' => ['nullable', 'boolean'],
+            'website_announcement_text' => ['nullable', 'string', 'max:300'],
+            'website_announcement_link_text' => ['nullable', 'string', 'max:80'],
+            'website_announcement_link_url' => ['nullable', 'string', 'max:500'],
+            'header_links' => ['nullable', 'array', 'max:12'],
+            'header_links.*.label' => ['nullable', 'string', 'max:60'],
+            'header_links.*.url' => ['nullable', 'string', 'max:500'],
+            'website_header_login_text' => ['nullable', 'string', 'max:60'],
+            'website_header_cta_text' => ['nullable', 'string', 'max:60'],
+            'website_header_show_locale' => ['nullable', 'boolean'],
+            'website_hero_badge' => ['nullable', 'string', 'max:200'],
+            'website_hero_title' => ['required', 'string', 'max:255'],
+            'website_hero_subtitle' => ['nullable', 'string', 'max:1000'],
+            'website_hero_primary_cta_text' => ['nullable', 'string', 'max:80'],
+            'website_hero_primary_cta_url' => ['nullable', 'string', 'max:500'],
+            'website_hero_secondary_cta_text' => ['nullable', 'string', 'max:80'],
+            'website_hero_secondary_cta_url' => ['nullable', 'string', 'max:500'],
+            'website_auth_notice' => ['nullable', 'string', 'max:500'],
+            'website_show_features' => ['nullable', 'boolean'],
+            'website_features_title' => ['nullable', 'string', 'max:200'],
+            'website_features_subtitle' => ['nullable', 'string', 'max:500'],
+            'feature_items' => ['nullable', 'array', 'max:12'],
+            'feature_items.*.badge' => ['nullable', 'string', 'max:60'],
+            'feature_items.*.title' => ['nullable', 'string', 'max:120'],
+            'feature_items.*.description' => ['nullable', 'string', 'max:500'],
+            'website_show_workflows' => ['nullable', 'boolean'],
+            'website_workflow_1_title' => ['nullable', 'string', 'max:150'],
+            'website_workflow_1_description' => ['nullable', 'string', 'max:500'],
+            'website_workflow_2_title' => ['nullable', 'string', 'max:150'],
+            'website_workflow_2_description' => ['nullable', 'string', 'max:500'],
+            'website_show_pricing' => ['nullable', 'boolean'],
+            'website_pricing_title' => ['nullable', 'string', 'max:200'],
+            'website_pricing_subtitle' => ['nullable', 'string', 'max:500'],
+            'website_pricing_cta_text' => ['nullable', 'string', 'max:80'],
+            'website_footer_description' => ['nullable', 'string', 'max:500'],
+            'footer_links' => ['nullable', 'array', 'max:16'],
+            'footer_links.*.label' => ['nullable', 'string', 'max:60'],
+            'footer_links.*.url' => ['nullable', 'string', 'max:500'],
+            'website_contact_email' => ['nullable', 'email', 'max:150'],
+            'website_contact_phone' => ['nullable', 'string', 'max:60'],
+            'website_contact_address' => ['nullable', 'string', 'max:300'],
+            'website_footer_copyright' => ['nullable', 'string', 'max:255'],
+            'website_footer_bottom_note' => ['nullable', 'string', 'max:200'],
+            'website_meta_description' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $currentWebsite = $settingsService->website();
+        $payload = [
+            'site_name' => $validated['site_name'],
+            'site_tagline' => $validated['site_tagline'] ?? '',
+            'site_logo_text' => $validated['site_logo_text'] ?? 'S&C',
+            'website_announcement_enabled' => $request->boolean('website_announcement_enabled') ? '1' : '0',
+            'website_announcement_text' => $validated['website_announcement_text'] ?? '',
+            'website_announcement_link_text' => $validated['website_announcement_link_text'] ?? '',
+            'website_announcement_link_url' => $this->sanitizeUrl($validated['website_announcement_link_url'] ?? ''),
+            'website_header_nav_links' => json_encode($this->normalizeLinkRows($request->input('header_links', [])), JSON_UNESCAPED_UNICODE),
+            'website_header_login_text' => $validated['website_header_login_text'] ?? '',
+            'website_header_cta_text' => $validated['website_header_cta_text'] ?? '',
+            'website_header_show_locale' => $request->boolean('website_header_show_locale') ? '1' : '0',
+            'website_hero_badge' => $validated['website_hero_badge'] ?? '',
+            'website_hero_title' => $validated['website_hero_title'],
+            'website_hero_subtitle' => $validated['website_hero_subtitle'] ?? '',
+            'website_hero_primary_cta_text' => $validated['website_hero_primary_cta_text'] ?? '',
+            'website_hero_primary_cta_url' => $this->sanitizeUrl($validated['website_hero_primary_cta_url'] ?? ''),
+            'website_hero_secondary_cta_text' => $validated['website_hero_secondary_cta_text'] ?? '',
+            'website_hero_secondary_cta_url' => $this->sanitizeUrl($validated['website_hero_secondary_cta_url'] ?? ''),
+            'website_auth_notice' => $validated['website_auth_notice'] ?? '',
+            'website_show_features' => $request->boolean('website_show_features') ? '1' : '0',
+            'website_features_title' => $validated['website_features_title'] ?? '',
+            'website_features_subtitle' => $validated['website_features_subtitle'] ?? '',
+            'website_features_items' => json_encode($this->normalizeFeatureRows($request->input('feature_items', [])), JSON_UNESCAPED_UNICODE),
+            'website_show_workflows' => $request->boolean('website_show_workflows') ? '1' : '0',
+            'website_workflow_1_title' => $validated['website_workflow_1_title'] ?? '',
+            'website_workflow_1_description' => $validated['website_workflow_1_description'] ?? '',
+            'website_workflow_2_title' => $validated['website_workflow_2_title'] ?? '',
+            'website_workflow_2_description' => $validated['website_workflow_2_description'] ?? '',
+            'website_show_pricing' => $request->boolean('website_show_pricing') ? '1' : '0',
+            'website_pricing_title' => $validated['website_pricing_title'] ?? '',
+            'website_pricing_subtitle' => $validated['website_pricing_subtitle'] ?? '',
+            'website_pricing_cta_text' => $validated['website_pricing_cta_text'] ?? '',
+            'website_footer_description' => $validated['website_footer_description'] ?? '',
+            'website_footer_links' => json_encode($this->normalizeLinkRows($request->input('footer_links', [])), JSON_UNESCAPED_UNICODE),
+            'website_contact_email' => $validated['website_contact_email'] ?? '',
+            'website_contact_phone' => $validated['website_contact_phone'] ?? '',
+            'website_contact_address' => $validated['website_contact_address'] ?? '',
+            'website_footer_copyright' => $validated['website_footer_copyright'] ?? '',
+            'website_footer_bottom_note' => $validated['website_footer_bottom_note'] ?? '',
+            'website_meta_description' => $validated['website_meta_description'] ?? '',
+        ];
+
+        if ($request->boolean('remove_site_logo') && ! $request->hasFile('site_logo')) {
+            $settingsService->deleteBrandingAsset($currentWebsite['site_logo_path']);
+            $payload['site_logo_path'] = '';
+        }
+
+        if ($request->hasFile('site_logo')) {
+            $newLogoPath = $settingsService->storeBrandingAsset($request->file('site_logo'), 'logo');
+            $settingsService->deleteBrandingAsset($currentWebsite['site_logo_path']);
+            $payload['site_logo_path'] = $newLogoPath;
+        }
+
+        if ($request->boolean('remove_site_favicon') && ! $request->hasFile('site_favicon')) {
+            $settingsService->deleteBrandingAsset($currentWebsite['site_favicon_path']);
+            $payload['site_favicon_path'] = '';
+        }
+
+        if ($request->hasFile('site_favicon')) {
+            $newFaviconPath = $settingsService->storeBrandingAsset($request->file('site_favicon'), 'favicon');
+            $settingsService->deleteBrandingAsset($currentWebsite['site_favicon_path']);
+            $payload['site_favicon_path'] = $newFaviconPath;
+        }
+
+        $settingsService->updateFromInput($payload);
+
+        return redirect()->route('admin.website-settings.edit')
+            ->with('status', 'Website settings updated successfully.');
+    }
+
+    public function smtpSettings(PlatformSettingsService $settingsService): View
+    {
+        return view('admin.smtp-settings', [
+            'configured' => $settingsService->configuredStatus(),
+            'mailMailer' => (string) config('mail.default', 'log'),
+            'mailHost' => (string) (config('mail.mailers.smtp.host') ?? ''),
+            'mailPort' => (string) (config('mail.mailers.smtp.port') ?? '587'),
+            'mailEncryption' => $this->resolveCurrentEncryption(),
+            'mailUsername' => (string) (config('mail.mailers.smtp.username') ?? ''),
+            'mailFromAddress' => (string) (config('mail.from.address') ?? ''),
+            'mailFromName' => (string) (config('mail.from.name') ?? config('app.name', 'Stitch & Clean')),
+            'mailEhloDomain' => (string) (config('mail.mailers.smtp.local_domain') ?? ''),
+        ]);
+    }
+
+    public function updateSmtpSettings(Request $request, PlatformSettingsService $settingsService): RedirectResponse
+    {
+        if (! Schema::hasTable('platform_settings')) {
+            return redirect()->route('admin.smtp-settings.edit')
+                ->withErrors(['settings' => 'Database table platform_settings not found. Run php artisan migrate first.']);
+        }
+
+        $validated = $request->validate([
+            'mail_mailer' => ['required', Rule::in(['smtp', 'log', 'sendmail'])],
+            'mail_host' => ['nullable', 'required_if:mail_mailer,smtp', 'string', 'max:255'],
+            'mail_port' => ['nullable', 'required_if:mail_mailer,smtp', 'integer', 'min:1', 'max:65535'],
+            'mail_encryption' => ['nullable', Rule::in(['', 'tls', 'smtps', 'none'])],
+            'mail_username' => ['nullable', 'string', 'max:255'],
+            'mail_password' => ['nullable', 'string', 'max:500'],
+            'mail_from_address' => ['required', 'email', 'max:255'],
+            'mail_from_name' => ['required', 'string', 'max:150'],
+            'mail_ehlo_domain' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $settingsService->updateFromInput([
+            'mail_mailer' => $validated['mail_mailer'],
+            'mail_host' => $validated['mail_host'] ?? '',
+            'mail_port' => isset($validated['mail_port']) ? (string) $validated['mail_port'] : '',
+            'mail_encryption' => $validated['mail_encryption'] ?? '',
+            'mail_username' => $validated['mail_username'] ?? '',
+            'mail_password' => $validated['mail_password'] ?? '',
+            'mail_from_address' => $validated['mail_from_address'],
+            'mail_from_name' => $validated['mail_from_name'],
+            'mail_ehlo_domain' => $validated['mail_ehlo_domain'] ?? '',
+        ]);
+
+        return redirect()->route('admin.smtp-settings.edit')
+            ->with('status', 'SMTP & mail settings saved.');
+    }
+
+    public function sendTestEmail(Request $request, PlatformSettingsService $settingsService): RedirectResponse
+    {
+        $validated = $request->validate([
+            'test_email' => ['required', 'email', 'max:255'],
+        ]);
+
+        $settingsService->applyToConfig();
+        $settingsService->purgeMailer();
+
+        $website = $settingsService->website();
+        $siteName = $website['site_name'];
+        $mailer = (string) config('mail.default', 'log');
+
+        try {
+            Mail::raw(
+                "This is a test email from {$siteName}.\n\nMailer: {$mailer}\nHost: ".(config('mail.mailers.smtp.host') ?: 'N/A')."\nSent at: ".now()->toDateTimeString(),
+                function ($message) use ($validated, $siteName): void {
+                    $message->to($validated['test_email'])
+                        ->subject("{$siteName} — SMTP Test Email");
+                }
+            );
+        } catch (\Throwable $e) {
+            return redirect()->route('admin.smtp-settings.edit')
+                ->withInput()
+                ->withErrors(['smtp_test' => 'Failed to send test email: '.$e->getMessage()]);
+        }
+
+        return redirect()->route('admin.smtp-settings.edit')
+            ->with('status', "Test email sent to {$validated['test_email']} using ".strtoupper($mailer).' mailer.');
+    }
+
+    private function resolveCurrentEncryption(): string
+    {
+        $configured = config('stitch_clean.mail_encryption');
+        if (is_string($configured) && $configured !== '') {
+            return $configured;
+        }
+
+        $scheme = config('mail.mailers.smtp.scheme');
+        if ($scheme === 'smtps') {
+            return 'smtps';
+        }
+
+        if ($scheme === 'smtp') {
+            return config('mail.mailers.smtp.auto_tls', true) === false ? 'none' : 'tls';
+        }
+
+        return '';
+    }
+
+    /**
+     * @param  mixed  $rows
+     * @return array<int, array{label: string, url: string}>
+     */
+    private function normalizeLinkRows(mixed $rows): array
+    {
+        if (! is_array($rows)) {
+            return [];
+        }
+
+        $normalized = [];
+        foreach ($rows as $row) {
+            if (! is_array($row)) {
+                continue;
+            }
+            $label = trim((string) ($row['label'] ?? ''));
+            $url = $this->sanitizeUrl((string) ($row['url'] ?? ''));
+            if ($label !== '' && $url !== '') {
+                $normalized[] = [
+                    'label' => $label,
+                    'url' => $url,
+                ];
+            }
+        }
+
+        return $normalized;
+    }
+
+    /**
+     * @param  mixed  $rows
+     * @return array<int, array{badge: string, title: string, description: string}>
+     */
+    private function normalizeFeatureRows(mixed $rows): array
+    {
+        if (! is_array($rows)) {
+            return [];
+        }
+
+        $normalized = [];
+        foreach ($rows as $row) {
+            if (! is_array($row)) {
+                continue;
+            }
+            $badge = trim((string) ($row['badge'] ?? ''));
+            $title = trim((string) ($row['title'] ?? ''));
+            $description = trim((string) ($row['description'] ?? ''));
+            if ($title !== '') {
+                $normalized[] = [
+                    'badge' => $badge,
+                    'title' => $title,
+                    'description' => $description,
+                ];
+            }
+        }
+
+        return $normalized;
+    }
+
+    private function sanitizeUrl(string $url): string
+    {
+        $trimmed = trim($url);
+        if ($trimmed === '') {
+            return '';
+        }
+
+        if (preg_match('/^\s*(javascript|data|vbscript):/i', $trimmed)) {
+            return '';
+        }
+
+        return $trimmed;
     }
 }

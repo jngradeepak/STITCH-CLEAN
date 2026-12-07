@@ -10,6 +10,7 @@
                 <p class="mt-1 text-sm text-slate-500">
                     Configure Razorpay, Stripe, WhatsApp Cloud API, and SaaS/Self-Hosted deployment mode. Secrets stay masked and keep their existing value if left blank.
                 </p>
+                @include('admin._settings-nav')
             </div>
         </div>
 
