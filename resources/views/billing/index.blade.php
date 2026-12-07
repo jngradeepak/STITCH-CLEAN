@@ -1,15 +1,15 @@
 @extends('layouts.app')
 
-@section('title', 'Billing & Subscription')
+@section('title', __('Billing & Subscription'))
 
 @section('content')
     <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-6">
         <div>
-            <h1 class="text-2xl font-bold text-slate-900">Billing &amp; Subscription</h1>
+            <h1 class="text-2xl font-bold text-slate-900">{{ __('Billing & Subscription') }}</h1>
             <p class="mt-1 text-sm text-slate-500">
-                Deployment Mode:
+                {{ __('Deployment Mode:') }}
                 <span class="font-mono font-semibold text-blue-700">
-                    {{ $isSelfHosted ? 'Self-Hosted Standalone License' : 'Multi-Tenant SaaS' }}
+                    {{ $isSelfHosted ? __('Self-Hosted Standalone License') : __('Multi-Tenant SaaS') }}
                 </span>
             </p>
         </div>
@@ -17,16 +17,16 @@
         @if ($company->activeSubscription)
             <div class="rounded-xl border border-blue-200 bg-blue-50 px-4 py-2.5 text-right">
                 <div class="text-sm font-semibold text-blue-700">
-                    {{ $company->activeSubscription->plan?->name }} ({{ ucfirst($company->activeSubscription->status) }})
+                    {{ $company->activeSubscription->plan?->name }} ({{ __(ucfirst($company->activeSubscription->status)) }})
                 </div>
                 <div class="text-xs text-slate-600">
-                    Monthly Orders: <span class="font-mono">{{ $monthlyOrderCount }}</span>
+                    {{ __('Monthly Orders:') }} <span class="font-mono">{{ $monthlyOrderCount }}</span>
                     @if ($company->activeSubscription->plan?->max_monthly_orders)
                         / {{ $company->activeSubscription->plan->max_monthly_orders }}
                     @else
-                        / Unlimited
+                        / {{ __('Unlimited') }}
                     @endif
-                    • Expires {{ $company->activeSubscription->ends_at?->format('d M Y') ?? 'Never' }}
+                    • {{ __('Expires') }} {{ $company->activeSubscription->ends_at?->format('d M Y') ?? __('Never') }}
                 </div>
             </div>
         @endif
@@ -89,16 +89,16 @@
     @if ($payments->total() > 0)
         <div class="mt-8 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
             <div class="border-b border-slate-200 bg-blue-50/50 px-5 py-3">
-                <h2 class="text-base font-semibold text-slate-900">Subscription Payment History</h2>
+                <h2 class="text-base font-semibold text-slate-900">{{ __('Subscription Payment History') }}</h2>
             </div>
             <table class="w-full text-left text-sm">
                 <thead class="border-b border-slate-200 text-xs uppercase tracking-wider text-slate-500">
                     <tr>
-                        <th class="px-4 py-2.5">Plan</th>
-                        <th class="px-4 py-2.5">Gateway</th>
-                        <th class="px-4 py-2.5">Transaction ID</th>
-                        <th class="px-4 py-2.5">Status</th>
-                        <th class="px-4 py-2.5 text-right">Amount</th>
+                        <th class="px-4 py-2.5">{{ __('Plan') }}</th>
+                        <th class="px-4 py-2.5">{{ __('Gateway') }}</th>
+                        <th class="px-4 py-2.5">{{ __('Transaction ID') }}</th>
+                        <th class="px-4 py-2.5">{{ __('Status') }}</th>
+                        <th class="px-4 py-2.5 text-right">{{ __('Amount') }}</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-200">

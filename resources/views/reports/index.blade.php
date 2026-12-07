@@ -1,22 +1,22 @@
 @extends('layouts.app')
 
-@section('title', 'Reports & Analytics')
+@section('title', __('Reports & Analytics'))
 
 @section('content')
     <div class="flex flex-wrap items-center justify-between gap-4">
         <div>
-            <h1 class="text-2xl font-bold text-slate-900">Reports &amp; Analytics</h1>
-            <p class="mt-1 text-sm text-slate-500">Daily collections, delivery schedule, service revenue, and karigar ledger.</p>
+            <h1 class="text-2xl font-bold text-slate-900">{{ __('Reports & Analytics') }}</h1>
+            <p class="mt-1 text-sm text-slate-500">{{ __('Daily collections, delivery schedule, service revenue, and karigar ledger.') }}</p>
         </div>
 
         <div class="flex flex-wrap gap-2">
             <a href="{{ route('reports.export.sales', ['from' => $fromDate, 'to' => $toDate]) }}"
                class="rounded-lg border border-slate-300 px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100">
-                Export Sales (.xlsx)
+                {{ __('Export Sales (.xlsx)') }}
             </a>
             <a href="{{ route('reports.export.karigars') }}"
                class="rounded-lg border border-slate-300 px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100">
-                Export Karigar Ledger (.xlsx)
+                {{ __('Export Karigar Ledger (.xlsx)') }}
             </a>
         </div>
     </div>
@@ -24,18 +24,18 @@
     <form method="GET" action="{{ route('reports.index') }}" class="mt-6 flex flex-wrap items-end gap-3">
         <input type="hidden" name="per_page" value="{{ $perPage }}">
         <div>
-            <label for="from" class="block text-xs text-slate-500">From Date</label>
+            <label for="from" class="block text-xs text-slate-500">{{ __('From Date') }}</label>
             <input id="from" name="from" type="date" value="{{ $fromDate }}" class="mt-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900">
         </div>
         <div>
-            <label for="to" class="block text-xs text-slate-500">To Date</label>
+            <label for="to" class="block text-xs text-slate-500">{{ __('To Date') }}</label>
             <input id="to" name="to" type="date" value="{{ $toDate }}" class="mt-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900">
         </div>
         @if (isset($branches) && $branches->count() > 1)
             <div>
-                <label for="branch_id" class="block text-xs text-slate-500">Branch</label>
+                <label for="branch_id" class="block text-xs text-slate-500">{{ __('Branch') }}</label>
                 <select id="branch_id" name="branch_id" class="mt-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900">
-                    <option value="">All Branches</option>
+                    <option value="">{{ __('All Branches') }}</option>
                     @foreach ($branches as $branch)
                         <option value="{{ $branch->id }}" @selected(($branchId ?? 0) === $branch->id)>{{ $branch->name }}</option>
                     @endforeach
@@ -43,14 +43,14 @@
             </div>
         @endif
         <button type="submit" class="rounded-lg bg-blue-950 px-4 py-2 text-sm font-semibold text-white shadow-xs hover:bg-blue-900">
-            Apply Range
+            {{ __('Apply Range') }}
         </button>
     </form>
 
     {{-- Daily Collection Breakdown --}}
     <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         <div class="rounded-2xl border border-slate-200 bg-white shadow-xs p-4">
-            <div class="text-xs uppercase text-slate-500">Total Collected</div>
+            <div class="text-xs uppercase text-slate-500">{{ __('Total Collected') }}</div>
             <div class="mt-1 font-mono text-2xl font-bold text-blue-600">{{ $company->currency }} {{ number_format($collection['total_collected'], 2) }}</div>
         </div>
         @foreach ($collection['by_mode'] as $mode => $amount)
@@ -64,13 +64,13 @@
     {{-- Service-Wise Revenue & Delivery Schedule --}}
     <div class="mt-8 grid gap-8 lg:grid-cols-2">
         <div class="rounded-2xl border border-slate-200 bg-white shadow-xs p-5">
-            <h2 class="text-base font-semibold text-slate-900">Service-Wise Revenue</h2>
+            <h2 class="text-base font-semibold text-slate-900">{{ __('Service-Wise Revenue') }}</h2>
             <div class="mt-4 space-y-3 text-sm">
                 @foreach ($serviceRevenue as $type => $stats)
                     <div class="flex items-center justify-between rounded-xl border border-slate-200 bg-blue-50/50 px-4 py-3">
                         <div>
-                            <div class="font-medium text-slate-900">{{ str_replace('_', ' ', ucfirst($type)) }}</div>
-                            <div class="text-xs text-slate-500">{{ $stats['items'] }} piece(s)</div>
+                            <div class="font-medium text-slate-900">{{ __(str_replace('_', ' ', ucfirst($type))) }}</div>
+                            <div class="text-xs text-slate-500">{{ $stats['items'] }} {{ __('piece(s)') }}</div>
                         </div>
                         <div class="font-mono font-bold text-blue-700">{{ $company->currency }} {{ number_format($stats['revenue'], 2) }}</div>
                     </div>
@@ -79,18 +79,18 @@
         </div>
 
         <div class="rounded-2xl border border-slate-200 bg-white shadow-xs p-5">
-            <h2 class="text-base font-semibold text-slate-900">Delivery Schedule</h2>
+            <h2 class="text-base font-semibold text-slate-900">{{ __('Delivery Schedule') }}</h2>
             <div class="mt-4 grid gap-3 sm:grid-cols-3 text-center">
                 <div class="rounded-xl border border-rose-200 bg-rose-50 p-3">
-                    <div class="text-xs text-rose-700">Overdue</div>
+                    <div class="text-xs text-rose-700">{{ __('Overdue') }}</div>
                     <div class="mt-1 text-2xl font-bold text-slate-900">{{ $schedule['overdue']->count() }}</div>
                 </div>
                 <div class="rounded-xl border border-amber-200 bg-amber-50 p-3">
-                    <div class="text-xs text-amber-700">Due Today</div>
+                    <div class="text-xs text-amber-700">{{ __('Due Today') }}</div>
                     <div class="mt-1 text-2xl font-bold text-slate-900">{{ $schedule['due_today']->count() }}</div>
                 </div>
                 <div class="rounded-xl border border-blue-200 bg-blue-50 p-3">
-                    <div class="text-xs text-blue-700">Due Tomorrow</div>
+                    <div class="text-xs text-blue-700">{{ __('Due Tomorrow') }}</div>
                     <div class="mt-1 text-2xl font-bold text-slate-900">{{ $schedule['due_tomorrow']->count() }}</div>
                 </div>
             </div>

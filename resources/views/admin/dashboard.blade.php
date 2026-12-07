@@ -1,41 +1,41 @@
 @extends('layouts.app')
 
-@section('title', 'Platform Overview — Super Admin')
+@section('title', __('Platform Overview') . ' — ' . __('Super Admin'))
 
 @section('content')
     <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-6">
         <div>
-            <h1 class="text-2xl font-bold text-slate-900">Platform Overview</h1>
-            <p class="mt-1 text-sm text-slate-500">Manage SaaS shop tenants, subscription plans, and platform revenue.</p>
+            <h1 class="text-2xl font-bold text-slate-900">{{ __('Platform Overview') }}</h1>
+            <p class="mt-1 text-sm text-slate-500">{{ __('Manage SaaS shop tenants, subscription plans, and platform revenue.') }}</p>
         </div>
         <div class="flex flex-wrap gap-2">
             <a href="{{ route('admin.tenants.index') }}" class="rounded-lg bg-blue-950 px-4 py-2 text-sm font-semibold text-white shadow-xs hover:bg-blue-900">
-                Manage Shops
+                {{ __('Manage Shops') }}
             </a>
             <a href="{{ route('admin.plans.index') }}" class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100">
-                Manage Plans
+                {{ __('Manage Plans') }}
             </a>
         </div>
     </div>
 
     <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-            <div class="text-xs font-medium uppercase tracking-wider text-slate-500">Total Shops</div>
+            <div class="text-xs font-medium uppercase tracking-wider text-slate-500">{{ __('Total Shops') }}</div>
             <div class="mt-2 font-mono text-3xl font-bold text-slate-900">{{ $totalShops }}</div>
-            <div class="mt-1 text-xs text-slate-500">{{ $activeShops }} active • {{ $suspendedShops }} suspended</div>
+            <div class="mt-1 text-xs text-slate-500">{{ $activeShops }} {{ __('active') }} • {{ $suspendedShops }} {{ __('suspended') }}</div>
         </div>
         <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-            <div class="text-xs font-medium uppercase tracking-wider text-slate-500">Active / Trial Plans</div>
+            <div class="text-xs font-medium uppercase tracking-wider text-slate-500">{{ __('Active / Trial Plans') }}</div>
             <div class="mt-2 font-mono text-3xl font-bold text-blue-600">{{ $activeSubscriptions }}</div>
-            <div class="mt-1 text-xs text-slate-500">Across registered shops</div>
+            <div class="mt-1 text-xs text-slate-500">{{ __('Across registered shops') }}</div>
         </div>
         <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-            <div class="text-xs font-medium uppercase tracking-wider text-slate-500">Platform Orders</div>
+            <div class="text-xs font-medium uppercase tracking-wider text-slate-500">{{ __('Platform Orders') }}</div>
             <div class="mt-2 font-mono text-3xl font-bold text-slate-900">{{ $totalOrders }}</div>
-            <div class="mt-1 text-xs text-slate-500">Total orders booked</div>
+            <div class="mt-1 text-xs text-slate-500">{{ __('Total orders booked') }}</div>
         </div>
         <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-            <div class="text-xs font-medium uppercase tracking-wider text-slate-500">SaaS Revenue</div>
+            <div class="text-xs font-medium uppercase tracking-wider text-slate-500">{{ __('SaaS Revenue') }}</div>
             <div class="mt-2 font-mono text-2xl font-bold text-emerald-600">&#8377;{{ number_format($revenueInr, 0) }}</div>
             <div class="mt-1 font-mono text-xs text-slate-500">+ ${{ number_format($revenueUsd, 2) }} USD</div>
         </div>
@@ -44,8 +44,8 @@
     <div class="mt-8 grid gap-8 lg:grid-cols-2">
         <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
             <div class="flex items-center justify-between border-b border-slate-200 bg-blue-50/50 px-5 py-3">
-                <h2 class="text-base font-semibold text-slate-900">Recent Shops</h2>
-                <a href="{{ route('admin.tenants.index') }}" class="text-xs font-medium text-blue-600 hover:underline">View All</a>
+                <h2 class="text-base font-semibold text-slate-900">{{ __('Recent Shops') }}</h2>
+                <a href="{{ route('admin.tenants.index') }}" class="text-xs font-medium text-blue-600 hover:underline">{{ __('View All') }}</a>
             </div>
             <div class="divide-y divide-slate-200">
                 @forelse ($recentShops as $shop)
@@ -69,8 +69,8 @@
 
         <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
             <div class="flex items-center justify-between border-b border-slate-200 bg-blue-50/50 px-5 py-3">
-                <h2 class="text-base font-semibold text-slate-900">Recent SaaS Payments</h2>
-                <a href="{{ route('admin.payments.index') }}" class="text-xs font-medium text-blue-600 hover:underline">View All</a>
+                <h2 class="text-base font-semibold text-slate-900">{{ __('Recent SaaS Payments') }}</h2>
+                <a href="{{ route('admin.payments.index') }}" class="text-xs font-medium text-blue-600 hover:underline">{{ __('View All') }}</a>
             </div>
             <div class="divide-y divide-slate-200">
                 @forelse ($recentPayments as $payment)

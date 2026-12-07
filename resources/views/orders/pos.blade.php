@@ -1,11 +1,13 @@
 @extends('layouts.app')
 
-@section('title', 'Counter POS — Book Order')
+@section('title', __('Counter POS — Book Order'))
 
 @section('content')
     @php
         $currency = $company->currency ?: 'INR';
-        $isGst = $company->tax_mode === 'gst';
+        $isGst = $company->taxEnabled();
+        $taxLabel = $company->taxLabel();
+        $defaultTaxRate = $company->defaultTaxRate();
         $defaultCustomerId = old('customer_id', $selectedCustomer?->id);
         $oldPaymentMode = old('payment_mode', 'cash');
         $oldIsUrgent = (bool) old('is_urgent', false);
@@ -54,37 +56,37 @@
     <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-5">
         <div>
             <div class="flex flex-wrap items-center gap-2.5">
-                <h1 class="text-2xl font-bold tracking-tight text-slate-900">Counter POS</h1>
+                <h1 class="text-2xl font-bold tracking-tight text-slate-900">{{ __('Counter POS') }}</h1>
                 <span class="rounded-full border border-blue-200 bg-blue-50 px-2.5 py-0.5 text-xs font-semibold text-blue-700">
-                    New Order
+                    {{ __('New Order') }}
                 </span>
                 <span id="header-urgent-badge"
                       class="{{ $oldIsUrgent ? 'inline-flex' : 'hidden' }} items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-700">
-                    Express Rates Active
+                    {{ __('Express Rates Active') }}
                 </span>
                 @if ($branches->count() === 1 && $branches->first())
                     <span class="rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-xs text-slate-600">
-                        Branch: {{ $branches->first()->name }}
+                        {{ __('Branch:') }} {{ $branches->first()->name }}
                     </span>
                 @endif
             </div>
             <p class="mt-1 text-sm text-slate-600">
-                Fast mixed booking for Tailoring, Alteration &amp; Dry Cleaning with instant tag generation.
+                {{ __('Fast mixed booking for Tailoring, Alteration & Dry Cleaning with instant tag generation.') }}
             </p>
         </div>
 
         <div class="flex flex-wrap items-center gap-2.5">
             <div class="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-600 shadow-xs">
-                <span id="header-item-count" class="font-mono font-semibold text-slate-900">1</span> item(s) •
-                <span id="header-piece-count" class="font-mono font-semibold text-blue-700">1</span> pc(s)
+                <span id="header-item-count" class="font-mono font-semibold text-slate-900">1</span> {{ __('item(s)') }} •
+                <span id="header-piece-count" class="font-mono font-semibold text-blue-700">1</span> {{ __('pc(s)') }}
             </div>
             <button type="button" id="reset-pos-btn"
                     class="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-100">
-                Reset Form
+                {{ __('Reset Form') }}
             </button>
             <a href="{{ route('orders.index') }}"
                class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-100">
-                All Orders
+                {{ __('All Orders') }}
             </a>
         </div>
     </div>
@@ -444,9 +446,9 @@
                     @if ($isGst)
                         <div class="space-y-2.5 rounded-xl border border-blue-100 bg-blue-50/40 p-3.5">
                             <div class="flex items-center justify-between gap-2">
-                                <label for="tax_rate" class="text-xs font-medium text-slate-600">GST %</label>
+                                <label for="tax_rate" class="text-xs font-medium text-slate-600">{{ $taxLabel }} %</label>
                                 <div class="flex gap-1">
-                                    @foreach ([0, 5, 12, 18] as $rate)
+                                    @foreach ([0, 5, 12, 18, 20] as $rate)
                                         <button type="button" data-gst-preset="{{ $rate }}"
                                                 class="gst-preset rounded bg-white px-2 py-0.5 font-mono text-[11px] text-blue-700 ring-1 ring-blue-200 hover:bg-blue-100">
                                             {{ $rate }}%
@@ -454,12 +456,12 @@
                                     @endforeach
                                 </div>
                             </div>
-                            <input id="tax_rate" name="tax_rate" type="number" step="0.01" min="0" max="28"
-                                   value="{{ old('tax_rate', 5) }}"
+                            <input id="tax_rate" name="tax_rate" type="number" step="0.01" min="0" max="50"
+                                   value="{{ old('tax_rate', $defaultTaxRate) }}"
                                    class="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-mono text-sm text-slate-900 focus:border-blue-950 focus:outline-none">
                             <div class="flex justify-between text-xs text-slate-500">
                                 <span>Taxable: <span id="summary-taxable" class="font-mono text-slate-800">0.00</span></span>
-                                <span>GST: <span id="summary-tax" class="font-mono text-slate-800">+0.00</span></span>
+                                <span>{{ $taxLabel }}: <span id="summary-tax" class="font-mono text-slate-800">+0.00</span></span>
                             </div>
                         </div>
                     @endif

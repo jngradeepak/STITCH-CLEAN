@@ -40,9 +40,14 @@ class WhatsAppDispatcherService
             ];
         }
 
-        $digits = preg_replace('/\D+/', '', (string) $order->customer?->phone);
-        if (strlen((string) $digits) === 10) {
-            $digits = '91'.$digits;
+        $digits = $company->normalizeWhatsAppPhone($order->customer?->phone);
+        if ($digits === null) {
+            return [
+                'mode' => 'click_to_send',
+                'sent' => false,
+                'url' => $clickUrl,
+                'message' => $message,
+            ];
         }
 
         try {

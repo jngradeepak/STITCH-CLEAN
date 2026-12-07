@@ -16,7 +16,7 @@
 
     <div class="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-6">
         <div>
-            <a href="{{ route('orders.index') }}" class="text-sm text-slate-500 hover:text-slate-900">&larr; Back to Orders</a>
+            <a href="{{ route('orders.index') }}" class="text-sm text-slate-500 hover:text-slate-900">&larr; {{ __('Back to Orders') }}</a>
             <div class="mt-2 flex flex-wrap items-center gap-3">
                 <h1 class="font-mono text-2xl font-bold text-slate-900">{{ $order->order_number }}</h1>
                 <span class="rounded-full px-3 py-1 text-xs font-semibold {{ $statusEnum->badgeClasses() }}">
@@ -29,16 +29,16 @@
                 @endif
             </div>
             <p class="mt-1 text-sm text-slate-600">
-                Customer: <a href="{{ route('customers.show', $order->customer) }}" class="font-medium text-blue-600 hover:underline">{{ $order->customer?->name }}</a>
+                {{ __('Customer:') }} <a href="{{ route('customers.show', $order->customer) }}" class="font-medium text-blue-600 hover:underline">{{ $order->customer?->name }}</a>
                 (<span class="font-mono">{{ $order->customer?->phone }}</span>)
-                • Delivery: {{ $order->delivery_date?->format('d M Y') ?? '-' }}
+                • {{ __('Delivery:') }} {{ $order->delivery_date?->format('d M Y') ?? '-' }}
             </p>
         </div>
 
         <div class="flex items-center gap-2">
             <details class="relative" data-topbar-dropdown>
                 <summary class="inline-flex cursor-pointer list-none items-center gap-2 rounded-lg bg-blue-950 px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-blue-900">
-                    <span>Order Actions</span>
+                    <span>{{ __('Order Actions') }}</span>
                     <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
                     </svg>
@@ -48,20 +48,20 @@
                     @if (auth()->user()?->can('orders.create') || auth()->user()?->can('orders.update_status'))
                         <a href="{{ route('orders.edit', $order) }}"
                            class="block px-4 py-2 text-xs font-semibold text-blue-700 hover:bg-blue-50">
-                            Edit Order
+                            {{ __('Edit Order') }}
                         </a>
                     @endif
                     <a href="{{ route('orders.tags.print', $order) }}" target="_blank"
                        class="block px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50">
-                        Print Tags (QR + Barcode)
+                        {{ __('Print Tags (QR + Barcode)') }}
                     </a>
                     <a href="{{ route('orders.receipt.thermal', ['order' => $order, 'width' => '80mm']) }}" target="_blank"
                        class="block px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50">
-                        Thermal Receipt (80mm)
+                        {{ __('Thermal Receipt (80mm)') }}
                     </a>
                     <a href="{{ route('orders.receipt.pdf', ['order' => $order, 'format' => 'a4']) }}" target="_blank"
                        class="block px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50">
-                        A4 Invoice PDF
+                        {{ __('A4 Invoice PDF') }}
                     </a>
 
                     <div class="my-1 border-t border-slate-100"></div>
@@ -69,12 +69,12 @@
                     @if (!empty($whatsappEnUrl))
                         <a href="{{ $whatsappEnUrl }}" target="_blank"
                            class="block px-4 py-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-50">
-                            WhatsApp (EN)
+                            {{ __('WhatsApp (EN)') }}
                         </a>
                     @endif
                     <a href="{{ $order->trackingUrl() }}" target="_blank"
                        class="block px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50">
-                        Customer Track Link
+                        {{ __('Customer Track Link') }}
                     </a>
 
                     @can('orders.delete')
@@ -200,7 +200,7 @@
                 <div class="mt-4 space-y-2">
                     <div class="flex justify-between text-slate-600"><span>Subtotal</span><span class="font-mono">{{ number_format((float) $order->subtotal, 2) }}</span></div>
                     <div class="flex justify-between text-slate-600"><span>Discount</span><span class="font-mono">-{{ number_format((float) $order->discount, 2) }}</span></div>
-                    <div class="flex justify-between text-slate-600"><span>Tax</span><span class="font-mono">{{ number_format((float) $order->tax_amount, 2) }}</span></div>
+                    <div class="flex justify-between text-slate-600"><span>{{ $company->taxEnabled() ? $company->taxLabel() : __('Tax') }}</span><span class="font-mono">{{ number_format((float) $order->tax_amount, 2) }}</span></div>
                     <div class="flex justify-between border-t border-slate-200 pt-2 font-bold text-slate-900"><span>Total</span><span class="font-mono">{{ number_format((float) $order->total_amount, 2) }}</span></div>
                     <div class="flex justify-between text-blue-600"><span>Paid</span><span class="font-mono">{{ number_format((float) $order->paid_amount, 2) }}</span></div>
                     <div class="flex justify-between text-amber-700 font-semibold"><span>Balance Due</span><span class="font-mono">{{ number_format((float) $order->balance_amount, 2) }}</span></div>

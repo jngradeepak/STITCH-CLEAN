@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'SMTP & Email Settings — Super Admin')
+@section('title', __('SMTP & Email Settings') . ' — ' . __('Super Admin'))
 
 @section('content')
     @php
@@ -10,9 +10,9 @@
     <div class="w-full">
         <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-6">
             <div>
-                <h1 class="text-2xl font-bold text-slate-900">SMTP &amp; Email Settings</h1>
+                <h1 class="text-2xl font-bold text-slate-900">{{ __('SMTP & Email Settings') }}</h1>
                 <p class="mt-1 text-sm text-slate-500">
-                    Configure outgoing email server credentials for password resets and platform emails. Password stays encrypted and is preserved if left blank.
+                    {{ __('Configure outgoing email server credentials for password resets and platform emails. Password stays encrypted and is preserved if left blank.') }}
                 </p>
                 @include('admin._settings-nav')
             </div>
@@ -144,7 +144,7 @@
 
             <div class="flex justify-end">
                 <button type="submit" class="rounded-lg bg-blue-950 px-6 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-blue-900">
-                    Save SMTP Settings
+                    {{ __('Save SMTP Settings') }}
                 </button>
             </div>
         </form>
@@ -152,21 +152,21 @@
         {{-- Send Test Email --}}
         <section class="mt-8 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
             <div class="border-b border-slate-100 pb-4">
-                <h2 class="text-lg font-semibold text-slate-900">Send Test Email</h2>
-                <p class="text-xs text-slate-500">Save your SMTP settings first, then send a test email to verify delivery.</p>
+                <h2 class="text-lg font-semibold text-slate-900">{{ __('Send Test Email') }}</h2>
+                <p class="text-xs text-slate-500">{{ __('Save your SMTP settings first, then send a test email to verify delivery.') }}</p>
             </div>
 
             <form method="POST" action="{{ route('admin.smtp-settings.test') }}" class="mt-4 flex flex-wrap items-end gap-3">
                 @csrf
                 <div class="min-w-[260px] flex-1">
-                    <label for="test_email" class="block text-sm font-medium text-slate-600">Recipient Email Address</label>
+                    <label for="test_email" class="block text-sm font-medium text-slate-600">{{ __('Recipient Email Address') }}</label>
                     <input id="test_email" name="test_email" type="email" required
                            value="{{ old('test_email', auth()->user()?->email) }}"
                            placeholder="admin@yourdomain.com"
                            class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900">
                 </div>
                 <button type="submit" class="rounded-lg border border-blue-200 bg-blue-50 px-5 py-2.5 text-sm font-semibold text-blue-800 hover:bg-blue-100">
-                    Send Test Email
+                    {{ __('Send Test Email') }}
                 </button>
             </form>
         </section>

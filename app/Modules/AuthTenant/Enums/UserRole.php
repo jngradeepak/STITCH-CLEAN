@@ -16,11 +16,11 @@ enum UserRole: string
     public function label(): string
     {
         return match ($this) {
-            self::SUPER_ADMIN => 'Super Admin',
-            self::SHOP_OWNER => 'Shop Owner',
-            self::COUNTER_STAFF => 'Counter Manager / Staff',
-            self::MASTER_KARIGAR => 'Master / Karigar',
-            self::DELIVERY_STAFF => 'Delivery Staff',
+            self::SUPER_ADMIN => __('Super Admin'),
+            self::SHOP_OWNER => __('Shop Owner'),
+            self::COUNTER_STAFF => __('Counter Manager / Staff'),
+            self::MASTER_KARIGAR => __('Master / Karigar'),
+            self::DELIVERY_STAFF => __('Delivery Staff'),
         };
     }
 

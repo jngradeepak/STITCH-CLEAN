@@ -54,25 +54,6 @@
             @endif
 
             <div class="flex items-center gap-3">
-                @if ($website['header_show_locale'])
-                    <div class="hidden items-center rounded-lg border border-slate-200 bg-slate-100 p-0.5 sm:inline-flex">
-                        <form method="POST" action="{{ route('locale.switch') }}">
-                            @csrf
-                            <input type="hidden" name="locale" value="en">
-                            <button type="submit" class="rounded-md px-2 py-1 text-[11px] font-semibold transition {{ app()->getLocale() === 'en' ? 'bg-white text-blue-700 shadow-xs' : 'text-slate-600 hover:text-slate-900' }}">
-                                EN
-                            </button>
-                        </form>
-                        <form method="POST" action="{{ route('locale.switch') }}">
-                            @csrf
-                            <input type="hidden" name="locale" value="hi">
-                            <button type="submit" class="rounded-md px-2 py-1 text-[11px] font-semibold transition {{ app()->getLocale() === 'hi' ? 'bg-white text-blue-700 shadow-xs' : 'text-slate-600 hover:text-slate-900' }}">
-                                हिं
-                            </button>
-                        </form>
-                    </div>
-                @endif
-
                 @auth
                     @php
                         $dashRoute = auth()->user()?->role_type === \App\Modules\AuthTenant\Enums\UserRole::SUPER_ADMIN->value
@@ -80,7 +61,7 @@
                             : route('dashboard');
                     @endphp
                     <a href="{{ $dashRoute }}" class="rounded-lg bg-blue-950 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-900">
-                        Open Dashboard
+                        {{ __('Open Dashboard') }}
                     </a>
                 @else
                     <a href="{{ route('login') }}" class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
@@ -225,7 +206,7 @@
 
                 <div>
                     @if ($website['footer_links'] !== [])
-                        <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Quick Links</div>
+                        <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">{{ __('Quick Links') }}</div>
                         <ul class="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-xs font-medium text-slate-600">
                             @foreach ($website['footer_links'] as $footerLink)
                                 <li>
@@ -238,13 +219,13 @@
 
                 <div>
                     @if ($website['contact_email'] !== '' || $website['contact_phone'] !== '' || $website['contact_address'] !== '')
-                        <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Contact</div>
+                        <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">{{ __('Contact') }}</div>
                         <div class="mt-3 space-y-1.5 text-xs text-slate-600">
                             @if ($website['contact_email'] !== '')
-                                <div>Email: <a href="mailto:{{ $website['contact_email'] }}" class="font-medium text-blue-700 hover:underline">{{ $website['contact_email'] }}</a></div>
+                                <div>{{ __('Email:') }} <a href="mailto:{{ $website['contact_email'] }}" class="font-medium text-blue-700 hover:underline">{{ $website['contact_email'] }}</a></div>
                             @endif
                             @if ($website['contact_phone'] !== '')
-                                <div>Phone: <span class="font-mono font-medium text-slate-800">{{ $website['contact_phone'] }}</span></div>
+                                <div>{{ __('Phone:') }} <span class="font-mono font-medium text-slate-800">{{ $website['contact_phone'] }}</span></div>
                             @endif
                             @if ($website['contact_address'] !== '')
                                 <div>{{ $website['contact_address'] }}</div>

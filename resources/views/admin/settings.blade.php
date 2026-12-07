@@ -1,14 +1,14 @@
 @extends('layouts.app')
 
-@section('title', 'Payment Gateways & Platform Settings — Super Admin')
+@section('title', __('Payment Gateways & Platform Settings') . ' — ' . __('Super Admin'))
 
 @section('content')
     <div class="w-full">
         <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-6">
             <div>
-                <h1 class="text-2xl font-bold text-slate-900">Payment Gateways &amp; Platform Settings</h1>
+                <h1 class="text-2xl font-bold text-slate-900">{{ __('Payment Gateways & Platform Settings') }}</h1>
                 <p class="mt-1 text-sm text-slate-500">
-                    Configure Razorpay, Stripe, WhatsApp Cloud API, and SaaS/Self-Hosted deployment mode. Secrets stay masked and keep their existing value if left blank.
+                    {{ __('Configure Razorpay, Stripe, WhatsApp Cloud API, and SaaS/Self-Hosted deployment mode. Secrets stay masked and keep their existing value if left blank.') }}
                 </p>
                 @include('admin._settings-nav')
             </div>
@@ -179,7 +179,7 @@
 
             <div class="flex justify-end">
                 <button type="submit" class="rounded-lg bg-blue-950 px-6 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-blue-900">
-                    Save Gateway &amp; Platform Settings
+                    {{ __('Save Gateway & Platform Settings') }}
                 </button>
             </div>
         </form>

@@ -1,18 +1,18 @@
 @extends('layouts.app')
 
-@section('title', 'Measurement Templates')
+@section('title', __('Measurement Templates'))
 
 @section('content')
     <div class="flex flex-wrap items-center justify-between gap-4">
         <div>
-            <h1 class="text-2xl font-bold text-slate-900">Measurement Templates</h1>
-            <p class="mt-1 text-sm text-slate-500">Configure garment measurement fields used across your counter.</p>
+            <h1 class="text-2xl font-bold text-slate-900">{{ __('Measurement Templates') }}</h1>
+            <p class="mt-1 text-sm text-slate-500">{{ __('Configure garment measurement fields used across your counter.') }}</p>
         </div>
 
         <form method="POST" action="{{ route('measurements.templates.seed-defaults') }}">
             @csrf
             <button type="submit" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100">
-                Load Default Templates
+                {{ __('Load Default Templates') }}
             </button>
         </form>
     </div>
@@ -51,47 +51,47 @@
         </div>
 
         <div class="rounded-2xl border border-slate-200 bg-white shadow-xs p-6">
-            <h2 class="text-base font-semibold text-slate-900">New Garment Template</h2>
+            <h2 class="text-base font-semibold text-slate-900">{{ __('New Garment Template') }}</h2>
             <form method="POST" action="{{ route('measurements.templates.store') }}" class="mt-4 space-y-4">
                 @csrf
                 <div>
-                    <label for="garment_name" class="block text-sm font-medium text-slate-600">Garment Name</label>
+                    <label for="garment_name" class="block text-sm font-medium text-slate-600">{{ __('Garment Name') }}</label>
                     <input id="garment_name" name="garment_name" type="text" required placeholder="e.g., Sherwani"
                            class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900">
                 </div>
 
                 <div class="grid gap-3 sm:grid-cols-2">
                     <div>
-                        <label for="category" class="block text-sm font-medium text-slate-600">Category</label>
+                        <label for="category" class="block text-sm font-medium text-slate-600">{{ __('Category') }}</label>
                         <select id="category" name="category"
                                 class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900">
-                            <option value="gents">Gents</option>
-                            <option value="ladies">Ladies</option>
-                            <option value="ethnic">Ethnic</option>
-                            <option value="kids">Kids</option>
-                            <option value="alteration">Alteration</option>
-                            <option value="other">Other</option>
+                            <option value="gents">{{ __('Gents') }}</option>
+                            <option value="ladies">{{ __('Ladies') }}</option>
+                            <option value="ethnic">{{ __('Ethnic') }}</option>
+                            <option value="kids">{{ __('Kids') }}</option>
+                            <option value="alteration">{{ __('Alteration') }}</option>
+                            <option value="other">{{ __('Other') }}</option>
                         </select>
                     </div>
                     <div>
-                        <label for="unit" class="block text-sm font-medium text-slate-600">Default Unit</label>
+                        <label for="unit" class="block text-sm font-medium text-slate-600">{{ __('Default Unit') }}</label>
                         <select id="unit" name="unit"
                                 class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900">
-                            <option value="in">Inches (in)</option>
-                            <option value="cm">Centimeters (cm)</option>
+                            <option value="in">{{ __('Inches (in)') }}</option>
+                            <option value="cm">{{ __('Centimeters (cm)') }}</option>
                         </select>
                     </div>
                 </div>
 
                 <div>
-                    <label for="fields" class="block text-sm font-medium text-slate-600">Fields (comma or newline separated)</label>
+                    <label for="fields" class="block text-sm font-medium text-slate-600">{{ __('Fields (comma or newline separated)') }}</label>
                     <textarea id="fields" name="fields" rows="4" required
                               placeholder="Length, Chest, Waist, Shoulder, Sleeve, Neck"
                               class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"></textarea>
                 </div>
 
                 <button type="submit" class="w-full rounded-lg bg-blue-950 px-4 py-2 text-sm font-semibold text-white shadow-xs hover:bg-blue-900">
-                    Create Template
+                    {{ __('Create Template') }}
                 </button>
             </form>
         </div>

@@ -38,7 +38,7 @@ class UpdateOrderRequest extends FormRequest
             'delivery_date' => ['nullable', 'date'],
             'is_urgent' => ['nullable', 'boolean'],
             'discount' => ['nullable', 'numeric', 'min:0'],
-            'tax_rate' => ['nullable', 'numeric', 'min:0', 'max:28'],
+            'tax_rate' => ['nullable', 'numeric', 'min:0', 'max:50'],
             'rack_location' => ['nullable', 'string', 'max:50'],
             'items' => ['required', 'array', 'min:1'],
             'items.*.id' => [
@@ -82,7 +82,7 @@ class UpdateOrderRequest extends FormRequest
             'trial_date' => 'trial date',
             'delivery_date' => 'delivery date',
             'discount' => 'discount',
-            'tax_rate' => 'GST rate',
+            'tax_rate' => 'tax rate',
             'rack_location' => 'rack / bin location',
             'items' => 'order items',
             'items.*.service_id' => 'service',

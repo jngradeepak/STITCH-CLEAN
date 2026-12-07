@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Website Settings — Super Admin')
+@section('title', __('Website Settings') . ' — ' . __('Super Admin'))
 
 @section('content')
     @php
@@ -21,16 +21,16 @@
     <div class="w-full">
         <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-6">
             <div>
-                <h1 class="text-2xl font-bold text-slate-900">Website Settings</h1>
+                <h1 class="text-2xl font-bold text-slate-900">{{ __('Website Settings') }}</h1>
                 <p class="mt-1 text-sm text-slate-500">
-                    Customize your public storefront logo, favicon, announcement message, header, hero messages, features, and footer.
+                    {{ __('Customize your public storefront logo, favicon, announcement message, header, hero messages, features, and footer.') }}
                 </p>
                 @include('admin._settings-nav')
             </div>
 
             <a href="{{ url('/') }}" target="_blank" rel="noopener noreferrer"
                class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">
-                Preview Storefront &nearr;
+                {{ __('Preview Storefront') }} &nearr;
             </a>
         </div>
 
@@ -174,17 +174,9 @@
 
             {{-- 3. Header Settings --}}
             <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
-                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4">
-                    <div>
-                        <h2 class="text-lg font-semibold text-slate-900">Header &amp; Navigation</h2>
-                        <p class="text-xs text-slate-500">Manage navigation menu links, sign-in/CTA button text, and language switcher visibility.</p>
-                    </div>
-                    <label class="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700">
-                        <input type="checkbox" name="website_header_show_locale" value="1"
-                               @checked(old('website_header_show_locale', $website['header_show_locale'] ? '1' : '0') == '1')
-                               class="rounded border-slate-300 text-blue-700">
-                        Show Language Switcher (EN/हिं)
-                    </label>
+                <div class="border-b border-slate-100 pb-4">
+                    <h2 class="text-lg font-semibold text-slate-900">Header &amp; Navigation</h2>
+                    <p class="text-xs text-slate-500">Manage navigation menu links and sign-in/CTA button text.</p>
                 </div>
 
                 <div class="mt-4 grid gap-4 sm:grid-cols-2">
@@ -500,7 +492,7 @@
 
             <div class="flex justify-end">
                 <button type="submit" class="rounded-lg bg-blue-950 px-6 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-blue-900">
-                    Save Website Settings
+                    {{ __('Save Website Settings') }}
                 </button>
             </div>
         </form>

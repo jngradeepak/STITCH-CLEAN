@@ -20,6 +20,9 @@ class ShopSettingsController extends Controller
 
         return view('tenant.shop-settings', [
             'company' => $company,
+            'countries' => config('stitch_clean.countries', []),
+            'currencies' => config('stitch_clean.currencies', []),
+            'timezones' => \DateTimeZone::listIdentifiers(),
         ]);
     }
 

@@ -43,25 +43,25 @@
                 'heading' => __('Platform'),
                 'items' => [
                     [
-                        'label' => 'Platform Overview',
+                        'label' => __('Platform Overview'),
                         'href' => route('admin.dashboard'),
                         'active' => request()->routeIs('admin.dashboard'),
                         'icon' => 'dashboard',
                     ],
                     [
-                        'label' => 'Shops / Tenants',
+                        'label' => __('Shops / Tenants'),
                         'href' => route('admin.tenants.index'),
                         'active' => request()->routeIs('admin.tenants.*'),
                         'icon' => 'branches',
                     ],
                     [
-                        'label' => 'SaaS Plans',
+                        'label' => __('SaaS Plans'),
                         'href' => route('admin.plans.index'),
                         'active' => request()->routeIs('admin.plans.*'),
                         'icon' => 'billing',
                     ],
                     [
-                        'label' => 'SaaS Payments',
+                        'label' => __('SaaS Payments'),
                         'href' => route('admin.payments.index'),
                         'active' => request()->routeIs('admin.payments.*'),
                         'icon' => 'wages',
@@ -72,25 +72,25 @@
                 'heading' => __('Configuration'),
                 'items' => [
                     [
-                        'label' => 'Gateway Settings',
+                        'label' => __('Gateway Settings'),
                         'href' => route('admin.settings.edit'),
                         'active' => request()->routeIs('admin.settings.*'),
                         'icon' => 'settings',
                     ],
                     [
-                        'label' => 'Website Settings',
+                        'label' => __('Website Settings'),
                         'href' => route('admin.website-settings.edit'),
                         'active' => request()->routeIs('admin.website-settings.*'),
                         'icon' => 'globe',
                     ],
                     [
-                        'label' => 'SMTP Settings',
+                        'label' => __('SMTP Settings'),
                         'href' => route('admin.smtp-settings.edit'),
                         'active' => request()->routeIs('admin.smtp-settings.*'),
                         'icon' => 'mail',
                     ],
                     [
-                        'label' => 'Public Storefront',
+                        'label' => __('Public Storefront'),
                         'href' => url('/'),
                         'active' => false,
                         'icon' => 'storefront',
@@ -252,10 +252,10 @@
             @if ($isSuperAdmin)
                 <div class="mt-3.5 rounded-xl border border-white/10 bg-white/[0.06] px-3 py-2.5 shadow-inner shadow-black/10">
                     <div class="flex items-center justify-between gap-2">
-                        <span class="text-[10px] font-semibold uppercase tracking-[0.12em] text-blue-200/70">Platform Console</span>
+                        <span class="text-[10px] font-semibold uppercase tracking-[0.12em] text-blue-200/70">{{ __('Platform Console') }}</span>
                         <span class="inline-flex h-2 w-2 rounded-full bg-emerald-400 ring-2 ring-emerald-400/25"></span>
                     </div>
-                    <div class="mt-1 truncate text-sm font-semibold text-white">Super Admin</div>
+                    <div class="mt-1 truncate text-sm font-semibold text-white">{{ __('Super Admin') }}</div>
                     <div class="mt-1.5 flex flex-wrap gap-1.5">
                         <span class="rounded-md bg-white/10 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-sky-200">
                             {{ strtoupper(config('stitch_clean.deployment_mode', 'saas')) }} MODE
@@ -274,7 +274,7 @@
                             {{ $currentCompany->currency }}
                         </span>
                         <span class="rounded-md bg-white/10 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-blue-100/90">
-                            {{ strtoupper($currentCompany->tax_mode) }}
+                            {{ $currentCompany->taxEnabled() ? strtoupper($currentCompany->taxLabel()) : 'NO TAX' }}
                         </span>
                     </div>
                 </div>
@@ -336,7 +336,7 @@
         <header class="sticky top-0 z-30 flex shrink-0 items-center justify-between gap-4 border-b border-slate-200 bg-white px-4 py-2.5 sm:px-6 md:px-8">
             <div class="flex min-w-0 items-center gap-3">
                 <div class="truncate text-sm font-semibold text-slate-700">
-                    @yield('title', 'Dashboard')
+                    @yield('title', __('Dashboard'))
                 </div>
                 @if (! $isSuperAdmin && $user?->can('orders.create') && ! request()->routeIs('pos.*'))
                     <a href="{{ route('pos.create') }}"
@@ -381,8 +381,8 @@
 
                         <div class="absolute right-0 z-40 mt-2 w-80 rounded-2xl border border-slate-200 bg-white p-3 shadow-lg">
                             <div class="flex items-center justify-between border-b border-slate-100 pb-2">
-                                <span class="text-xs font-semibold uppercase tracking-wider text-slate-600">Karigar Completed</span>
-                                <a href="{{ route('workshop.index') }}" class="text-xs font-medium text-blue-600 hover:underline">Open Workshop</a>
+                                <span class="text-xs font-semibold uppercase tracking-wider text-slate-600">{{ __('Karigar Completed') }}</span>
+                                <a href="{{ route('workshop.index') }}" class="text-xs font-medium text-blue-600 hover:underline">{{ __('Open Workshop') }}</a>
                             </div>
                             <div class="mt-2 max-h-64 space-y-2 overflow-y-auto">
                                 @forelse ($readyFromKarigarItems as $doneItem)
@@ -390,18 +390,18 @@
                                     <a href="{{ route('workshop.index') }}" class="block rounded-xl border border-slate-100 bg-slate-50 p-2.5 text-xs transition hover:border-blue-200 hover:bg-blue-50/40">
                                         <div class="flex items-center justify-between gap-2">
                                             <span class="font-mono font-bold text-blue-600">{{ $doneItem->item_tag_code }}</span>
-                                            <span class="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">Done</span>
+                                            <span class="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">{{ __('Done') }}</span>
                                         </div>
                                         <div class="mt-1 font-medium text-slate-900">{{ $doneItem->garment_name }}</div>
                                         @if ($lastJob)
                                             <div class="mt-0.5 text-[11px] text-slate-500">
-                                                {{ $lastJob->karigar?->name ?? 'Worker' }} completed {{ str_replace('_', ' ', $lastJob->stage) }}
+                                                {{ $lastJob->karigar?->name ?? __('Worker') }} — {{ __(str_replace('_', ' ', $lastJob->stage)) }}
                                             </div>
                                         @endif
                                     </a>
                                 @empty
                                     <div class="py-4 text-center text-xs text-slate-500">
-                                        No pending completed jobs waiting review.
+                                        {{ __('No pending completed jobs waiting review.') }}
                                     </div>
                                 @endforelse
                             </div>

@@ -1,12 +1,12 @@
 @extends('layouts.app')
 
-@section('title', 'SaaS Plans — Super Admin')
+@section('title', __('SaaS Plans') . ' — ' . __('Super Admin'))
 
 @section('content')
     <div class="grid gap-8 lg:grid-cols-3">
         <div class="lg:col-span-2">
-            <h1 class="text-2xl font-bold text-slate-900">SaaS Subscription Plans</h1>
-            <p class="mt-1 text-sm text-slate-500">Configure monthly/annual pricing, branch limits, and WhatsApp API access.</p>
+            <h1 class="text-2xl font-bold text-slate-900">{{ __('SaaS Subscription Plans') }}</h1>
+            <p class="mt-1 text-sm text-slate-500">{{ __('Configure monthly/annual pricing, branch limits, and WhatsApp API access.') }}</p>
 
             <div class="mt-6 space-y-4">
                 @foreach ($plans as $plan)
@@ -43,7 +43,7 @@
         </div>
 
         <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs h-fit">
-            <h2 class="text-lg font-semibold text-slate-900">Create New Plan</h2>
+            <h2 class="text-lg font-semibold text-slate-900">{{ __('Create New Plan') }}</h2>
             <form method="POST" action="{{ route('admin.plans.store') }}" class="mt-4 space-y-3">
                 @csrf
                 <div>
@@ -87,7 +87,7 @@
                     Enable Automated WhatsApp API
                 </label>
                 <button type="submit" class="w-full rounded-lg bg-blue-950 px-4 py-2 text-sm font-semibold text-white shadow-xs hover:bg-blue-900">
-                    Create Plan
+                    {{ __('Create Plan') }}
                 </button>
             </form>
         </div>

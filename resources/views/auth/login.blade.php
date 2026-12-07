@@ -1,10 +1,10 @@
 @extends('layouts.guest')
 
-@section('title', 'Sign In — ' . config('app.name', 'Stitch & Clean'))
+@section('title', __('Sign In') . ' — ' . config('app.name', 'Stitch & Clean'))
 
 @section('content')
-    <h1 class="text-xl font-semibold text-slate-900">Sign in to your shop</h1>
-    <p class="mt-1 text-sm text-slate-500">Use your email or registered mobile number.</p>
+    <h1 class="text-xl font-semibold text-slate-900">{{ __('Sign in to your shop') }}</h1>
+    <p class="mt-1 text-sm text-slate-500">{{ __('Use your email or registered mobile number.') }}</p>
 
     @if (session('status'))
         <div class="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-700">
@@ -21,14 +21,14 @@
     <form method="POST" action="{{ route('login.attempt') }}" class="mt-5 space-y-4">
         @csrf
         <div>
-            <label for="login" class="block text-sm font-medium text-slate-600">Email or Mobile Number</label>
+            <label for="login" class="block text-sm font-medium text-slate-600">{{ __('Email or Mobile Number') }}</label>
             <input id="login" name="login" type="text" value="{{ old('login') }}" required autofocus
                    class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-500 focus:border-blue-950 focus:outline-none"
                    placeholder="">
         </div>
 
         <div>
-            <label for="password" class="block text-sm font-medium text-slate-600">Password</label>
+            <label for="password" class="block text-sm font-medium text-slate-600">{{ __('Password') }}</label>
             <input id="password" name="password" type="password" required
                    class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-500 focus:border-blue-950 focus:outline-none">
         </div>
@@ -36,20 +36,20 @@
         <div class="flex items-center justify-between text-sm">
             <label class="flex items-center gap-2 text-slate-600">
                 <input type="checkbox" name="remember" value="1" class="rounded border-slate-300 bg-white text-blue-600">
-                Keep me signed in
+                {{ __('Keep me signed in') }}
             </label>
-            <a href="{{ route('password.request') }}" class="font-medium text-blue-600 hover:underline">Forgot password?</a>
+            <a href="{{ route('password.request') }}" class="font-medium text-blue-600 hover:underline">{{ __('Forgot password?') }}</a>
         </div>
 
         <button type="submit"
                 class="w-full rounded-lg bg-blue-950 px-4 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-blue-900">
-            Sign In
+            {{ __('Sign In') }}
         </button>
     </form>
 
     <p class="mt-5 text-center text-sm text-slate-500">
-        New shop?
-        <a href="{{ route('register') }}" class="font-medium text-blue-600 hover:underline">Register your shop</a>
+        {{ __('New shop?') }}
+        <a href="{{ route('register') }}" class="font-medium text-blue-600 hover:underline">{{ __('Register your shop') }}</a>
     </p>
 
     @php

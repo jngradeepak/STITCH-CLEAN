@@ -20,15 +20,15 @@ enum OrderStatus: string
     public function label(): string
     {
         return match ($this) {
-            self::BOOKED => 'Booked',
-            self::IN_CUTTING_SORTING => 'In Cutting / Sorting',
-            self::IN_PROCESS => 'In Process (Stitching / Wash)',
-            self::TRIAL_READY => 'Trial Ready',
-            self::FINISHING_IRONING => 'Finishing / Ironing',
-            self::READY_FOR_DELIVERY => 'Ready for Delivery',
-            self::DELIVERED => 'Delivered',
-            self::REWORK => 'Rework / Alteration',
-            self::CANCELLED => 'Cancelled',
+            self::BOOKED => __('Booked'),
+            self::IN_CUTTING_SORTING => __('In Cutting / Sorting'),
+            self::IN_PROCESS => __('In Process (Stitching / Wash)'),
+            self::TRIAL_READY => __('Trial Ready'),
+            self::FINISHING_IRONING => __('Finishing / Ironing'),
+            self::READY_FOR_DELIVERY => __('Ready for Delivery'),
+            self::DELIVERED => __('Delivered'),
+            self::REWORK => __('Rework / Alteration'),
+            self::CANCELLED => __('Cancelled'),
         };
     }
 

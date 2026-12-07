@@ -1,16 +1,16 @@
 @extends('layouts.app')
 
-@section('title', 'Deliveries & Order Desk')
+@section('title', __('Deliveries & Order Desk'))
 
 @section('content')
     <div class="flex flex-wrap items-center justify-between gap-4">
         <div>
-            <h1 class="text-2xl font-bold text-slate-900">Deliveries &amp; Order Desk</h1>
+            <h1 class="text-2xl font-bold text-slate-900">{{ __('Deliveries & Order Desk') }}</h1>
             <p class="mt-1 text-sm text-slate-500">
                 @if ($canManageAllOrders)
-                    Manage orders, assign staff or riders, track live updates, and collect delivery payments in one list.
+                    {{ __('Manage orders, assign staff or riders, track live updates, and collect delivery payments in one list.') }}
                 @else
-                    View orders assigned to you, update status, and complete deliveries with payment collection.
+                    {{ __('View orders assigned to you, update status, and complete deliveries with payment collection.') }}
                 @endif
             </p>
         </div>
@@ -19,51 +19,51 @@
     {{-- Summary KPIs --}}
     <div class="mt-6 grid gap-4 sm:grid-cols-3">
         <div class="rounded-2xl border border-emerald-200 bg-emerald-50/40 p-4 shadow-xs">
-            <div class="text-xs font-medium uppercase tracking-wider text-emerald-800">Ready for Delivery</div>
+            <div class="text-xs font-medium uppercase tracking-wider text-emerald-800">{{ __('Ready for Delivery') }}</div>
             <div class="mt-1.5 text-2xl font-bold text-emerald-700">{{ $readyCount }}</div>
-            <div class="mt-0.5 text-xs text-emerald-700/80">Waiting for pickup / handover</div>
+            <div class="mt-0.5 text-xs text-emerald-700/80">{{ __('Waiting for pickup / handover') }}</div>
         </div>
         <div class="rounded-2xl border border-blue-200 bg-blue-50/40 p-4 shadow-xs">
-            <div class="text-xs font-medium uppercase tracking-wider text-blue-800">Assigned &amp; Active</div>
+            <div class="text-xs font-medium uppercase tracking-wider text-blue-800">{{ __('Assigned & Active') }}</div>
             <div class="mt-1.5 text-2xl font-bold text-blue-700">{{ $assignedCount }}</div>
-            <div class="mt-0.5 text-xs text-blue-700/80">Orders assigned to staff / riders</div>
+            <div class="mt-0.5 text-xs text-blue-700/80">{{ __('Orders assigned to staff / riders') }}</div>
         </div>
         <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-            <div class="text-xs font-medium uppercase tracking-wider text-slate-500">Delivered Today</div>
+            <div class="text-xs font-medium uppercase tracking-wider text-slate-500">{{ __('Delivered Today') }}</div>
             <div class="mt-1.5 text-2xl font-bold text-slate-900">{{ $deliveredTodayCount }}</div>
-            <div class="mt-0.5 text-xs text-slate-500">Completed handovers today</div>
+            <div class="mt-0.5 text-xs text-slate-500">{{ __('Completed handovers today') }}</div>
         </div>
     </div>
 
     {{-- Search & Filters --}}
     <div class="mt-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
         <form method="GET" action="{{ route('deliveries.index') }}" class="flex flex-wrap items-center gap-2.5">
-            <input type="text" name="q" value="{{ $search }}" placeholder="Search order #, customer, phone..."
+            <input type="text" name="q" value="{{ $search }}" placeholder="{{ __('Search order #, customer, phone...') }}"
                    class="min-w-[200px] flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900">
             <select name="status" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900">
-                <option value="">All Statuses</option>
+                <option value="">{{ __('All Statuses') }}</option>
                 @foreach ($statuses as $st)
                     <option value="{{ $st->value }}" @selected($statusFilter === $st->value)>{{ $st->label() }}</option>
                 @endforeach
             </select>
             @if ($canManageAllOrders)
                 <select name="assigned_to" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900">
-                    <option value="">All Assignees</option>
-                    <option value="unassigned" @selected($assignedFilter === 'unassigned')>Unassigned Only</option>
-                    <option value="me" @selected($assignedFilter === 'me')>Assigned to Me</option>
+                    <option value="">{{ __('All Assignees') }}</option>
+                    <option value="unassigned" @selected($assignedFilter === 'unassigned')>{{ __('Unassigned Only') }}</option>
+                    <option value="me" @selected($assignedFilter === 'me')>{{ __('Assigned to Me') }}</option>
                     @foreach ($staffMembers as $member)
                         <option value="{{ $member->user_id }}" @selected((string) $assignedFilter === (string) $member->user_id)>
-                            {{ $member->user?->name }} ({{ str_replace('_', ' ', ucfirst($member->role_name)) }})
+                            {{ $member->user?->name }} ({{ __(str_replace('_', ' ', ucfirst($member->role_name))) }})
                         </option>
                     @endforeach
                 </select>
             @endif
             <button type="submit" class="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800">
-                Filter
+                {{ __('Filter') }}
             </button>
             @if ($search !== '' || $statusFilter !== '' || $assignedFilter !== '')
                 <a href="{{ route('deliveries.index') }}" class="rounded-lg border border-slate-300 px-3.5 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50">
-                    Reset
+                    {{ __('Reset') }}
                 </a>
             @endif
         </form>
@@ -73,11 +73,11 @@
     <div class="mt-6 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-blue-50/50 px-5 py-3.5">
             <div>
-                <h2 class="text-base font-semibold text-slate-900">Order List</h2>
-                <p class="text-xs text-slate-500">Use the three-dot menu (&vellip;) on any row to assign, update status, or collect &amp; deliver.</p>
+                <h2 class="text-base font-semibold text-slate-900">{{ __('Order List') }}</h2>
+                <p class="text-xs text-slate-500">{{ __('Use the three-dot menu (⋮) on any row to assign, update status, or collect & deliver.') }}</p>
             </div>
             <span class="rounded-full bg-white px-3 py-1 text-xs font-semibold text-slate-700 ring-1 ring-slate-200">
-                {{ $orders->total() }} order(s)
+                {{ $orders->total() }} {{ __('order(s)') }}
             </span>
         </div>
 
@@ -85,11 +85,11 @@
             <table class="w-full text-left text-sm">
                 <thead class="border-b border-slate-200 bg-slate-50/70 text-xs uppercase tracking-wider text-slate-500">
                     <tr>
-                        <th class="px-4 py-3">Order &amp; Customer</th>
-                        <th class="px-4 py-3">Assigned To</th>
-                        <th class="px-4 py-3">Status &amp; Latest Update</th>
-                        <th class="px-4 py-3 text-right">Balance Due</th>
-                        <th class="px-4 py-3 text-right">Actions</th>
+                        <th class="px-4 py-3">{{ __('Order & Customer') }}</th>
+                        <th class="px-4 py-3">{{ __('Assigned To') }}</th>
+                        <th class="px-4 py-3">{{ __('Status & Latest Update') }}</th>
+                        <th class="px-4 py-3 text-right">{{ __('Balance Due') }}</th>
+                        <th class="px-4 py-3 text-right">{{ __('Actions') }}</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-200">
@@ -144,7 +144,7 @@
                                     </div>
                                 @else
                                     <span class="inline-flex rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-500">
-                                        Unassigned
+                                        {{ __('Unassigned') }}
                                     </span>
                                 @endif
                             </td>
@@ -194,7 +194,7 @@
                                                     data-order-number="{{ $order->order_number }}"
                                                     data-assigned-to="{{ $order->assigned_to ?? '' }}"
                                                     class="flex w-full items-center gap-2 px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-blue-50 hover:text-blue-700">
-                                                <span>Assign / Reassign Staff</span>
+                                                <span>{{ __('Assign / Reassign Staff') }}</span>
                                             </button>
                                         @endif
 
@@ -205,7 +205,7 @@
                                                 data-status="{{ $order->status }}"
                                                 data-rack="{{ $order->rack_location ?? '' }}"
                                                 class="flex w-full items-center gap-2 px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-blue-50 hover:text-blue-700">
-                                            <span>Update Status &amp; Rack</span>
+                                            <span>{{ __('Update Status & Rack') }}</span>
                                         </button>
 
                                         @if (! $isDelivered && ! $isCancelled)
@@ -216,7 +216,7 @@
                                                     data-balance="{{ number_format((float) $order->balance_amount, 2, '.', '') }}"
                                                     data-can-collect="{{ $canCollectPayment ? '1' : '0' }}"
                                                     class="flex w-full items-center gap-2 px-3.5 py-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-50">
-                                                <span>Collect &amp; Mark Delivered</span>
+                                                <span>{{ __('Collect & Mark Delivered') }}</span>
                                             </button>
                                         @endif
 
@@ -224,7 +224,7 @@
                                             <div class="my-1 border-t border-slate-100"></div>
                                             <a href="{{ route('orders.show', $order) }}"
                                                class="block px-3.5 py-2 text-xs font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900">
-                                                View Order Details
+                                                {{ __('View Order Details') }}
                                             </a>
                                         @endif
                                     </div>
@@ -277,8 +277,8 @@
                            class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900">
                 </div>
                 <div class="flex justify-end gap-2 border-t border-slate-100 pt-3">
-                    <button type="button" data-close-modal="assign-order-modal" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Cancel</button>
-                    <button type="submit" class="rounded-lg bg-blue-950 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-900">Save Assignment</button>
+                    <button type="button" data-close-modal="assign-order-modal" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">{{ __('Cancel') }}</button>
+                    <button type="submit" class="rounded-lg bg-blue-950 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-900">{{ __('Save Assignment') }}</button>
                 </div>
             </form>
         </div>
@@ -319,8 +319,8 @@
                            class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900">
                 </div>
                 <div class="flex justify-end gap-2 border-t border-slate-100 pt-3">
-                    <button type="button" data-close-modal="status-order-modal" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Cancel</button>
-                    <button type="submit" class="rounded-lg bg-blue-950 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-900">Update Status</button>
+                    <button type="button" data-close-modal="status-order-modal" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">{{ __('Cancel') }}</button>
+                    <button type="submit" class="rounded-lg bg-blue-950 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-900">{{ __('Update Status') }}</button>
                 </div>
             </form>
         </div>
@@ -363,8 +363,8 @@
                            class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900">
                 </div>
                 <div class="flex justify-end gap-2 border-t border-slate-100 pt-3">
-                    <button type="button" data-close-modal="complete-delivery-modal" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Cancel</button>
-                    <button type="submit" class="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700">Mark Delivered</button>
+                    <button type="button" data-close-modal="complete-delivery-modal" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">{{ __('Cancel') }}</button>
+                    <button type="submit" class="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700">{{ __('Mark Delivered') }}</button>
                 </div>
             </form>
         </div>

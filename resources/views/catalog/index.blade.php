@@ -1,19 +1,19 @@
 @extends('layouts.app')
 
-@section('title', 'Service Catalog & Pricing')
+@section('title', __('Service Catalog & Pricing'))
 
 @section('content')
     <div class="flex flex-wrap items-center justify-between gap-4">
         <div>
-            <h1 class="text-2xl font-bold text-slate-900">Service Catalog &amp; Pricing</h1>
-            <p class="mt-1 text-sm text-slate-500">Manage tailoring rates, dry-clean prices, urgent charges, and default karigar wages.</p>
+            <h1 class="text-2xl font-bold text-slate-900">{{ __('Service Catalog & Pricing') }}</h1>
+            <p class="mt-1 text-sm text-slate-500">{{ __('Manage tailoring rates, dry-clean prices, urgent charges, and default karigar wages.') }}</p>
         </div>
 
         @can('catalog.manage')
             <form method="POST" action="{{ route('catalog.seed-defaults') }}">
                 @csrf
                 <button type="submit" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100">
-                    Load Default Services
+                    {{ __('Load Default Services') }}
                 </button>
             </form>
         @endcan
@@ -36,12 +36,12 @@
                     <table class="w-full text-left text-sm">
                         <thead class="border-b border-slate-200 text-xs uppercase tracking-wider text-slate-500">
                             <tr>
-                                <th class="px-4 py-2.5">Service</th>
-                                <th class="px-4 py-2.5">Base</th>
-                                <th class="px-4 py-2.5">Urgent</th>
-                                <th class="px-4 py-2.5">Karigar Wage</th>
-                                <th class="px-4 py-2.5">Days</th>
-                                <th class="px-4 py-2.5 text-right">Status</th>
+                                <th class="px-4 py-2.5">{{ __('Service') }}</th>
+                                <th class="px-4 py-2.5">{{ __('Base') }}</th>
+                                <th class="px-4 py-2.5">{{ __('Urgent') }}</th>
+                                <th class="px-4 py-2.5">{{ __('Karigar Wage') }}</th>
+                                <th class="px-4 py-2.5">{{ __('Days') }}</th>
+                                <th class="px-4 py-2.5 text-right">{{ __('Status') }}</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-200">

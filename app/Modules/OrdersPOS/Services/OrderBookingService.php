@@ -101,7 +101,7 @@ class OrderBookingService
             $subtotal = round($subtotal, 2);
             $discount = min($subtotal, max(0.0, (float) ($data['discount'] ?? 0)));
             $taxable = max(0.0, $subtotal - $discount);
-            $taxRate = $company->tax_mode === 'gst' ? (float) ($data['tax_rate'] ?? 5.0) : 0.0;
+            $taxRate = $company->taxEnabled() ? (float) ($data['tax_rate'] ?? $company->defaultTaxRate()) : 0.0;
             $taxAmount = round($taxable * ($taxRate / 100), 2);
             $totalAmount = round($taxable + $taxAmount, 2);
             $paidAmount = min($totalAmount, max(0.0, (float) ($data['advance_amount'] ?? 0)));
@@ -323,7 +323,7 @@ class OrderBookingService
             $subtotal = round($subtotal, 2);
             $discount = min($subtotal, max(0.0, (float) ($data['discount'] ?? 0)));
             $taxable = max(0.0, $subtotal - $discount);
-            $taxRate = $company->tax_mode === 'gst' ? (float) ($data['tax_rate'] ?? 5.0) : 0.0;
+            $taxRate = $company->taxEnabled() ? (float) ($data['tax_rate'] ?? $company->defaultTaxRate()) : 0.0;
             $taxAmount = round($taxable * ($taxRate / 100), 2);
             $totalAmount = round($taxable + $taxAmount, 2);
             $paidAmount = (float) $lockedOrder->paid_amount;

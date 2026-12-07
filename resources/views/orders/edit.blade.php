@@ -5,13 +5,14 @@
 @section('content')
     @php
         $currency = $company->currency ?: 'INR';
-        $isGst = $company->tax_mode === 'gst';
+        $isGst = $company->taxEnabled();
+        $taxLabel = $company->taxLabel();
         $statusEnum = $order->statusEnum();
         $paidAmount = (float) $order->paid_amount;
 
         $taxableBase = max(0.0, (float) $order->subtotal - (float) $order->discount);
         $inferredTaxRate = $isGst
-            ? ($taxableBase > 0 ? round(((float) $order->tax_amount / $taxableBase) * 100, 2) : 5.0)
+            ? ($taxableBase > 0 ? round(((float) $order->tax_amount / $taxableBase) * 100, 2) : $company->defaultTaxRate())
             : 0.0;
 
         $selectedCustomerId = old('customer_id', $order->customer_id);
@@ -362,9 +363,9 @@
                     @if ($isGst)
                         <div class="space-y-2.5 rounded-xl border border-blue-100 bg-blue-50/40 p-3.5">
                             <div class="flex items-center justify-between gap-2">
-                                <label for="tax_rate" class="text-xs font-medium text-slate-600">GST %</label>
+                                <label for="tax_rate" class="text-xs font-medium text-slate-600">{{ $taxLabel }} %</label>
                                 <div class="flex gap-1">
-                                    @foreach ([0, 5, 12, 18] as $rate)
+                                    @foreach ([0, 5, 12, 18, 20] as $rate)
                                         <button type="button" data-gst-preset="{{ $rate }}"
                                                 class="gst-preset rounded bg-white px-2 py-0.5 font-mono text-[11px] text-blue-700 ring-1 ring-blue-200 hover:bg-blue-100">
                                             {{ $rate }}%
@@ -372,12 +373,12 @@
                                     @endforeach
                                 </div>
                             </div>
-                            <input id="tax_rate" name="tax_rate" type="number" step="0.01" min="0" max="28"
+                            <input id="tax_rate" name="tax_rate" type="number" step="0.01" min="0" max="50"
                                    value="{{ old('tax_rate', $inferredTaxRate) }}"
                                    class="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-mono text-sm text-slate-900 focus:border-blue-950 focus:outline-none">
                             <div class="flex justify-between text-xs text-slate-500">
                                 <span>Taxable: <span id="summary-taxable" class="font-mono text-slate-800">0.00</span></span>
-                                <span>GST: <span id="summary-tax" class="font-mono text-slate-800">+0.00</span></span>
+                                <span>{{ $taxLabel }}: <span id="summary-tax" class="font-mono text-slate-800">+0.00</span></span>
                             </div>
                         </div>
                     @endif

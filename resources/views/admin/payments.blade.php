@@ -1,24 +1,24 @@
 @extends('layouts.app')
 
-@section('title', 'SaaS Payments — Super Admin')
+@section('title', __('SaaS Payments') . ' — ' . __('Super Admin'))
 
 @section('content')
     <div>
-        <h1 class="text-2xl font-bold text-slate-900">SaaS Payments Ledger</h1>
-        <p class="mt-1 text-sm text-slate-500">All Razorpay, Stripe, and manually assigned subscription payments across tenants.</p>
+        <h1 class="text-2xl font-bold text-slate-900">{{ __('SaaS Payments Ledger') }}</h1>
+        <p class="mt-1 text-sm text-slate-500">{{ __('All Razorpay, Stripe, and manually assigned subscription payments across tenants.') }}</p>
     </div>
 
     <div class="mt-6 overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-xs">
         <table class="w-full text-left text-sm">
             <thead class="border-b border-slate-200 bg-blue-50/50 text-xs uppercase tracking-wider text-slate-500">
                 <tr>
-                    <th class="px-4 py-3">Date</th>
-                    <th class="px-4 py-3">Shop</th>
-                    <th class="px-4 py-3">Plan</th>
-                    <th class="px-4 py-3">Gateway</th>
-                    <th class="px-4 py-3">Transaction ID</th>
-                    <th class="px-4 py-3">Status</th>
-                    <th class="px-4 py-3 text-right">Amount</th>
+                    <th class="px-4 py-3">{{ __('Date') }}</th>
+                    <th class="px-4 py-3">{{ __('Shop') }}</th>
+                    <th class="px-4 py-3">{{ __('Plan') }}</th>
+                    <th class="px-4 py-3">{{ __('Gateway') }}</th>
+                    <th class="px-4 py-3">{{ __('Transaction ID') }}</th>
+                    <th class="px-4 py-3">{{ __('Status') }}</th>
+                    <th class="px-4 py-3 text-right">{{ __('Amount') }}</th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-slate-200">

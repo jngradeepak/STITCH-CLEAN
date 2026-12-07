@@ -47,15 +47,28 @@ class ShopOnboardingService
     public function registerShop(array $data): array
     {
         return DB::transaction(function () use ($data): array {
+            $countryCode = strtoupper(trim((string) ($data['country_code'] ?? '')));
+            $countryPreset = $countryCode !== ''
+                ? (array) config("stitch_clean.countries.{$countryCode}", [])
+                : [];
+
+            $currency = strtoupper(trim((string) ($data['currency'] ?? ($countryPreset['currency'] ?? 'INR'))));
+            $defaultPhoneCode = $countryPreset['phone_code'] ?? ($currency === 'INR' ? '91' : '');
+
             $company = Company::query()->create([
                 'name' => $data['shop_name'],
                 'slug' => $this->generateUniqueSlug($data['shop_name']),
                 'phone' => $data['phone'],
+                'phone_country_code' => $data['phone_country_code'] ?? $defaultPhoneCode,
                 'address' => $data['address'] ?? null,
+                'country_code' => $countryCode !== '' ? $countryCode : null,
                 'gstin' => $data['gstin'] ?? null,
                 'tax_mode' => $data['tax_mode'] ?? 'non_gst',
-                'timezone' => $data['timezone'] ?? 'Asia/Kolkata',
-                'currency' => $data['currency'] ?? 'INR',
+                'tax_label' => ($data['tax_label'] ?? null) ?: ($countryPreset['tax_label'] ?? 'GST'),
+                'tax_id_label' => ($data['tax_id_label'] ?? null) ?: ($countryPreset['tax_id_label'] ?? 'GSTIN'),
+                'default_tax_rate' => $data['default_tax_rate'] ?? ($countryPreset['default_tax_rate'] ?? 5.0),
+                'timezone' => ($data['timezone'] ?? null) ?: ($countryPreset['timezone'] ?? 'Asia/Kolkata'),
+                'currency' => $currency,
                 'invoice_prefix' => strtoupper($data['invoice_prefix'] ?? 'ORD'),
                 'status' => 'active',
             ]);

@@ -1,16 +1,16 @@
 @extends('layouts.app')
 
-@section('title', 'Karigar Wage Ledger')
+@section('title', __('Karigar Wage Ledger'))
 
 @section('content')
     <div class="flex flex-wrap items-center justify-between gap-4">
         <div>
-            <a href="{{ route('workshop.index') }}" class="text-sm text-slate-500 hover:text-slate-900">&larr; Back to Workshop</a>
-            <h1 class="mt-1 text-2xl font-bold text-slate-900">Karigar Wage Ledger &amp; Payouts</h1>
+            <a href="{{ route('workshop.index') }}" class="text-sm text-slate-500 hover:text-slate-900">&larr; {{ __('Back to Workshop') }}</a>
+            <h1 class="mt-1 text-2xl font-bold text-slate-900">{{ __('Karigar Wage Ledger & Payouts') }}</h1>
         </div>
         @can('reports.view')
             <a href="{{ route('reports.export.karigars') }}" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100">
-                Export Ledger (Excel)
+                {{ __('Export Ledger (Excel)') }}
             </a>
         @endcan
     </div>
@@ -21,14 +21,14 @@
                 <table class="w-full text-left text-sm">
                     <thead class="border-b border-slate-200 bg-blue-50/50 text-xs uppercase tracking-wider text-slate-500">
                         <tr>
-                            <th class="px-4 py-3">Worker</th>
-                            <th class="px-4 py-3">Wage Mode</th>
-                            <th class="px-4 py-3">Pending</th>
-                            <th class="px-4 py-3">Completed Pcs</th>
-                            <th class="px-4 py-3">Earned</th>
-                            <th class="px-4 py-3">Paid</th>
-                            <th class="px-4 py-3">Date</th>
-                            <th class="px-4 py-3 text-right">Net Payable</th>
+                            <th class="px-4 py-3">{{ __('Worker') }}</th>
+                            <th class="px-4 py-3">{{ __('Wage Mode') }}</th>
+                            <th class="px-4 py-3">{{ __('Pending') }}</th>
+                            <th class="px-4 py-3">{{ __('Completed Pcs') }}</th>
+                            <th class="px-4 py-3">{{ __('Earned') }}</th>
+                            <th class="px-4 py-3">{{ __('Paid') }}</th>
+                            <th class="px-4 py-3">{{ __('Date') }}</th>
+                            <th class="px-4 py-3 text-right">{{ __('Net Payable') }}</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-200">

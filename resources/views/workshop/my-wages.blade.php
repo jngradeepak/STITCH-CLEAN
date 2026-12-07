@@ -1,16 +1,16 @@
 @extends('layouts.app')
 
-@section('title', 'My Salary & Wages')
+@section('title', __('My Salary & Wages'))
 
 @section('content')
     <div class="flex flex-wrap items-center justify-between gap-4">
         <div>
-            <a href="{{ route('dashboard') }}" class="text-sm text-slate-500 hover:text-slate-900">&larr; Back to Dashboard</a>
-            <h1 class="mt-1 text-2xl font-bold text-slate-900">My Salary &amp; Wages</h1>
+            <a href="{{ route('dashboard') }}" class="text-sm text-slate-500 hover:text-slate-900">&larr; {{ __('Back to Dashboard') }}</a>
+            <h1 class="mt-1 text-2xl font-bold text-slate-900">{{ __('My Salary & Wages') }}</h1>
             <p class="mt-1 text-sm text-slate-500">
-                Mode: <span class="font-semibold text-slate-700">{{ $statement['wage_label'] }}</span>
+                {{ __('Mode:') }} <span class="font-semibold text-slate-700">{{ __($statement['wage_label']) }}</span>
                 @if ($statement['wage_type'] === 'monthly' && $statement['monthly_salary'] > 0)
-                    • Base Monthly Salary: <span class="font-mono font-semibold text-slate-700">{{ $currency }} {{ number_format($statement['monthly_salary'], 2) }}</span>
+                    • {{ __('Base Monthly Salary:') }} <span class="font-mono font-semibold text-slate-700">{{ $currency }} {{ number_format($statement['monthly_salary'], 2) }}</span>
                 @endif
             </p>
         </div>
@@ -18,20 +18,20 @@
 
     <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-            <div class="text-xs font-medium uppercase tracking-wider text-slate-500">Total Earned ({{ $currency }})</div>
+            <div class="text-xs font-medium uppercase tracking-wider text-slate-500">{{ __('Total Earned') }} ({{ $currency }})</div>
             <div class="mt-2 font-mono text-2xl font-bold text-slate-900">{{ number_format($statement['earned_wages'], 2) }}</div>
         </div>
         <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-            <div class="text-xs font-medium uppercase tracking-wider text-slate-500">Total Paid ({{ $currency }})</div>
+            <div class="text-xs font-medium uppercase tracking-wider text-slate-500">{{ __('Total Paid') }} ({{ $currency }})</div>
             <div class="mt-2 font-mono text-2xl font-bold text-blue-700">{{ number_format($statement['paid_amount'], 2) }}</div>
         </div>
         <div class="rounded-2xl border border-amber-200 bg-amber-50/50 p-5 shadow-xs">
-            <div class="text-xs font-medium uppercase tracking-wider text-amber-800">Net Payable ({{ $currency }})</div>
+            <div class="text-xs font-medium uppercase tracking-wider text-amber-800">{{ __('Net Payable') }} ({{ $currency }})</div>
             <div class="mt-2 font-mono text-2xl font-bold text-amber-700">{{ number_format($statement['net_payable'], 2) }}</div>
         </div>
         <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-            <div class="text-xs font-medium uppercase tracking-wider text-slate-500">Workshop Pieces</div>
-            <div class="mt-2 text-2xl font-bold text-slate-900">{{ $statement['completed_pieces'] }} <span class="text-sm font-normal text-slate-500">done / {{ $statement['pending_tasks'] }} pending</span></div>
+            <div class="text-xs font-medium uppercase tracking-wider text-slate-500">{{ __('Workshop Pieces') }}</div>
+            <div class="mt-2 text-2xl font-bold text-slate-900">{{ $statement['completed_pieces'] }} <span class="text-sm font-normal text-slate-500">{{ __('done') }} / {{ $statement['pending_tasks'] }} {{ __('pending') }}</span></div>
         </div>
     </div>
 
@@ -39,17 +39,17 @@
         @if ($statement['wage_type'] === 'monthly' || $statement['salary_credits']->isNotEmpty())
             <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
                 <div class="border-b border-slate-200 bg-blue-50/50 px-5 py-3">
-                    <h2 class="text-base font-semibold text-slate-900">Monthly Salary Breakdown</h2>
+                    <h2 class="text-base font-semibold text-slate-900">{{ __('Monthly Salary Breakdown') }}</h2>
                 </div>
                 <div class="overflow-x-auto">
                 <table class="w-full text-left text-sm">
                     <thead class="border-b border-slate-200 text-xs uppercase tracking-wider text-slate-500">
                         <tr>
-                            <th class="px-4 py-2.5">Month</th>
-                            <th class="px-4 py-2.5">Base</th>
-                            <th class="px-4 py-2.5">Absent</th>
-                            <th class="px-4 py-2.5">Deduction</th>
-                            <th class="px-4 py-2.5 text-right">Credited</th>
+                            <th class="px-4 py-2.5">{{ __('Month') }}</th>
+                            <th class="px-4 py-2.5">{{ __('Base') }}</th>
+                            <th class="px-4 py-2.5">{{ __('Absent') }}</th>
+                            <th class="px-4 py-2.5">{{ __('Deduction') }}</th>
+                            <th class="px-4 py-2.5 text-right">{{ __('Credited') }}</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-200">
@@ -75,16 +75,16 @@
         @if ($statement['wage_type'] === 'piece_rate' || $statement['assignments']->isNotEmpty())
             <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
                 <div class="border-b border-slate-200 bg-blue-50/50 px-5 py-3">
-                    <h2 class="text-base font-semibold text-slate-900">Per-Piece Workshop Jobs</h2>
+                    <h2 class="text-base font-semibold text-slate-900">{{ __('Per-Piece Workshop Jobs') }}</h2>
                 </div>
                 <div class="overflow-x-auto">
                 <table class="w-full text-left text-sm">
                     <thead class="border-b border-slate-200 text-xs uppercase tracking-wider text-slate-500">
                         <tr>
-                            <th class="px-4 py-2.5">Garment / Tag</th>
-                            <th class="px-4 py-2.5">Stage</th>
-                            <th class="px-4 py-2.5">Status</th>
-                            <th class="px-4 py-2.5 text-right">Wage</th>
+                            <th class="px-4 py-2.5">{{ __('Garment / Tag') }}</th>
+                            <th class="px-4 py-2.5">{{ __('Stage') }}</th>
+                            <th class="px-4 py-2.5">{{ __('Status') }}</th>
+                            <th class="px-4 py-2.5 text-right">{{ __('Wage') }}</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-200">

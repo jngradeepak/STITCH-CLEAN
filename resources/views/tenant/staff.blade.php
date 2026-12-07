@@ -1,23 +1,23 @@
 @extends('layouts.app')
 
-@section('title', 'Staff & Karigars')
+@section('title', __('Staff & Karigars'))
 
 @section('content')
     <div class="grid gap-8 lg:grid-cols-3">
         <div class="lg:col-span-2">
-            <h1 class="text-2xl font-bold text-slate-900">Staff &amp; Karigars</h1>
-            <p class="mt-1 text-sm text-slate-500">Manage counter staff, master tailors, karigars, and delivery riders.</p>
+            <h1 class="text-2xl font-bold text-slate-900">{{ __('Staff & Karigars') }}</h1>
+            <p class="mt-1 text-sm text-slate-500">{{ __('Manage counter staff, master tailors, karigars, and delivery riders.') }}</p>
 
             <div class="mt-6 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
                 <table class="w-full text-left text-sm">
                     <thead class="border-b border-slate-200 bg-blue-50/50 text-xs uppercase tracking-wider text-slate-500">
                         <tr>
-                            <th class="px-4 py-3">Member</th>
-                            <th class="px-4 py-3">Role</th>
-                            <th class="px-4 py-3">Branch</th>
-                            <th class="px-4 py-3">Wage</th>
-                            <th class="px-4 py-3">Status</th>
-                            <th class="px-4 py-3 text-right">Action</th>
+                            <th class="px-4 py-3">{{ __('Member') }}</th>
+                            <th class="px-4 py-3">{{ __('Role') }}</th>
+                            <th class="px-4 py-3">{{ __('Branch') }}</th>
+                            <th class="px-4 py-3">{{ __('Wage') }}</th>
+                            <th class="px-4 py-3">{{ __('Status') }}</th>
+                            <th class="px-4 py-3 text-right">{{ __('Action') }}</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-200">
@@ -78,8 +78,8 @@
             @php
                 $isCreateErrorRestore = old('_modal') !== 'edit-staff';
             @endphp
-            <h2 class="text-base font-semibold text-slate-900">Add Staff / Karigar</h2>
-            <p class="mt-1 text-xs text-slate-500">Create a team account and assign their role, branch, and wage mode.</p>
+            <h2 class="text-base font-semibold text-slate-900">{{ __('Add Staff / Karigar') }}</h2>
+            <p class="mt-1 text-xs text-slate-500">{{ __('Create a team account and assign their role, branch, and wage mode.') }}</p>
             <form method="POST" action="{{ route('tenant.staff.store') }}" autocomplete="off" class="mt-4 space-y-4">
                 @csrf
                 <div>

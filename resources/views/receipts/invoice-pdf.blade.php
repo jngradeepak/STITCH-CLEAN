@@ -29,7 +29,7 @@
         @if ($company->phone)
             <span>Phone: {{ $company->phone }}</span><br>
         @endif
-        <span>{{ $company->tax_mode === 'gst' ? 'Tax Invoice' . ($company->gstin ? ' • GSTIN: ' . $company->gstin : '') : 'Estimate / Bill of Supply' }}</span>
+        <span>{{ $company->taxEnabled() ? 'Tax Invoice' . ($company->gstin ? ' • ' . $company->taxIdLabel() . ': ' . $company->gstin : '') : 'Order Receipt / Estimate' }}</span>
     </div>
 
     <table style="margin-top:0;">
@@ -84,7 +84,7 @@
         @endif
         @if ((float) $order->tax_amount > 0)
             <tr>
-                <td>Tax (GST)</td>
+                <td>Tax ({{ $company->taxLabel() }})</td>
                 <td class="right">{{ $company->currency }} {{ number_format((float) $order->tax_amount, 2) }}</td>
             </tr>
         @endif

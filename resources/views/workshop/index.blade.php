@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Workshop & Karigar Board')
+@section('title', __('Workshop & Karigar Board'))
 
 @section('content')
     @php
@@ -29,12 +29,12 @@
 
     <div class="flex flex-wrap items-center justify-between gap-4">
         <div>
-            <h1 class="text-2xl font-bold text-slate-900">Workshop &amp; Karigar Board</h1>
-            <p class="mt-1 text-sm text-slate-500">Assign garments, see who is working on what, and track every worker action in one table.</p>
+            <h1 class="text-2xl font-bold text-slate-900">{{ __('Workshop & Karigar Board') }}</h1>
+            <p class="mt-1 text-sm text-slate-500">{{ __('Assign garments, see who is working on what, and track every worker action in one table.') }}</p>
         </div>
         @can('wages.manage')
             <a href="{{ route('workshop.wages') }}" class="rounded-lg bg-blue-950 px-4 py-2 text-sm font-semibold text-white shadow-xs hover:bg-blue-900">
-                Karigar Wage Ledger
+                {{ __('Karigar Wage Ledger') }}
             </a>
         @endcan
     </div>
@@ -42,34 +42,34 @@
     {{-- Summary KPIs --}}
     <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-            <div class="text-xs font-medium uppercase tracking-wider text-slate-500">Needs Assignment</div>
+            <div class="text-xs font-medium uppercase tracking-wider text-slate-500">{{ __('Needs Assignment') }}</div>
             <div class="mt-1.5 text-2xl font-bold text-slate-900">{{ $needsAssignmentCount }}</div>
-            <div class="mt-0.5 text-xs text-slate-500">Garments waiting for a worker</div>
+            <div class="mt-0.5 text-xs text-slate-500">{{ __('Garments waiting for a worker') }}</div>
         </div>
         <div class="rounded-2xl border border-amber-200 bg-amber-50/40 p-4 shadow-xs">
-            <div class="text-xs font-medium uppercase tracking-wider text-amber-800">In-Progress Jobs ({{ $activeAssignmentsCount }})</div>
+            <div class="text-xs font-medium uppercase tracking-wider text-amber-800">{{ __('In-Progress Jobs') }} ({{ $activeAssignmentsCount }})</div>
             <div class="mt-1.5 text-2xl font-bold text-amber-700">{{ $activeAssignmentsCount }}</div>
-            <div class="mt-0.5 text-xs text-amber-700/80">Currently with karigars</div>
+            <div class="mt-0.5 text-xs text-amber-700/80">{{ __('Currently with karigars') }}</div>
         </div>
         <div class="rounded-2xl border border-emerald-200 bg-emerald-50/40 p-4 shadow-xs">
-            <div class="text-xs font-medium uppercase tracking-wider text-emerald-800">Completed Jobs ({{ $completedAssignmentsCount }})</div>
+            <div class="text-xs font-medium uppercase tracking-wider text-emerald-800">{{ __('Completed Jobs') }} ({{ $completedAssignmentsCount }})</div>
             <div class="mt-1.5 text-2xl font-bold text-emerald-700">{{ $completedAssignmentsCount }}</div>
-            <div class="mt-0.5 text-xs text-emerald-700/80">{{ $readyCheckCount }} ready for delivery check</div>
+            <div class="mt-0.5 text-xs text-emerald-700/80">{{ $readyCheckCount }} {{ __('ready for delivery check') }}</div>
         </div>
         <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-            <div class="text-xs font-medium uppercase tracking-wider text-slate-500">Shown In Table</div>
+            <div class="text-xs font-medium uppercase tracking-wider text-slate-500">{{ __('Shown In Table') }}</div>
             <div class="mt-1.5 text-2xl font-bold text-slate-900">{{ $workshopItems->count() }}</div>
-            <div class="mt-0.5 text-xs text-slate-500">{{ $workers->count() }} active team member(s)</div>
+            <div class="mt-0.5 text-xs text-slate-500">{{ $workers->count() }} {{ __('active team member(s)') }}</div>
         </div>
     </div>
 
     {{-- Barcode Scan & Filters --}}
     <div class="mt-6 grid gap-4 lg:grid-cols-2">
         <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-            <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-600">Barcode / Tag Stage Update</h2>
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-600">{{ __('Barcode / Tag Stage Update') }}</h2>
             <form id="scan-stage-form" method="POST" action="{{ route('workshop.scan-stage') }}" class="mt-3 flex flex-wrap gap-2.5">
                 @csrf
-                <input id="scan-code-input" type="text" name="code" placeholder="Scan tag code (e.g. ORD-1001-1/2)" required
+                <input id="scan-code-input" type="text" name="code" placeholder="{{ __('Scan tag code (e.g. ORD-1001-1/2)') }}" required
                        class="min-w-[180px] flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-sm text-slate-900">
                 <select name="status" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900">
                     @foreach ($statuses as $status)
@@ -77,11 +77,11 @@
                     @endforeach
                 </select>
                 <button type="submit" class="rounded-lg bg-blue-950 px-4 py-2 text-sm font-semibold text-white shadow-xs hover:bg-blue-900">
-                    Update Stage
+                    {{ __('Update Stage') }}
                 </button>
                 <button type="button" id="toggle-camera-scan"
                         class="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 hover:border-blue-500">
-                    Camera
+                    {{ __('Camera') }}
                 </button>
             </form>
             <div id="camera-scanner-box" class="mt-3 hidden rounded-xl border border-blue-200 bg-slate-950 p-3">

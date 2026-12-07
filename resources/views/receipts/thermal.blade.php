@@ -47,10 +47,10 @@
             @if ($company->phone)
                 <span>Mob: {{ $company->phone }}</span><br>
             @endif
-            @if ($company->tax_mode === 'gst' && $company->gstin)
-                <span>GSTIN: {{ $company->gstin }}</span><br>
-            @else
-                <span>Estimate / Bill of Supply</span>
+            @if ($company->taxEnabled() && $company->gstin)
+                <span>{{ $company->taxIdLabel() }}: {{ $company->gstin }}</span><br>
+            @elseif (! $company->taxEnabled())
+                <span>Order Receipt / Estimate</span>
             @endif
         </div>
 
@@ -96,7 +96,7 @@
             <div class="row"><span>Discount</span><span>-{{ number_format((float) $order->discount, 2) }}</span></div>
         @endif
         @if ((float) $order->tax_amount > 0)
-            <div class="row"><span>Tax (GST)</span><span>{{ number_format((float) $order->tax_amount, 2) }}</span></div>
+            <div class="row"><span>Tax ({{ $company->taxLabel() }})</span><span>{{ number_format((float) $order->tax_amount, 2) }}</span></div>
         @endif
         <div class="row"><strong>TOTAL ({{ $company->currency }})</strong><strong>{{ number_format((float) $order->total_amount, 2) }}</strong></div>
         <div class="row"><span>Paid</span><span>{{ number_format((float) $order->paid_amount, 2) }}</span></div>

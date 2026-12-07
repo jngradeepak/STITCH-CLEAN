@@ -22,19 +22,19 @@
             </div>
 
             <div class="mt-2 text-xs text-slate-600">
-                Customer: <span class="font-medium text-slate-900">{{ $order->customer?->name }}</span>
+                {{ __('Customer:') }} <span class="font-medium text-slate-900">{{ $order->customer?->name }}</span>
                 @if ($order->delivery_date)
-                    • Delivery: <span class="font-medium text-slate-900">{{ $order->delivery_date->format('d M Y') }}</span>
+                    • {{ __('Delivery:') }} <span class="font-medium text-slate-900">{{ $order->delivery_date->format('d M Y') }}</span>
                 @endif
                 @if ($order->rack_location)
-                    • Rack: <span class="font-mono font-semibold text-slate-900">{{ $order->rack_location }}</span>
+                    • {{ __('Rack:') }} <span class="font-mono font-semibold text-slate-900">{{ $order->rack_location }}</span>
                 @endif
             </div>
         </div>
 
         @if (!in_array($statusEnum->value, ['cancelled', 'rework'], true))
             <div>
-                <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-500">Order Progress</h2>
+                <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-500">{{ __('Order Progress') }}</h2>
                 <div class="mt-3 space-y-2">
                     @foreach ($pipelineSteps as $idx => $step)
                         @php
@@ -55,7 +55,7 @@
         @endif
 
         <div class="border-t border-slate-200 pt-4">
-            <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-500">Garments ({{ $order->items->count() }})</h2>
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-500">{{ __('Garments') }} ({{ $order->items->count() }})</h2>
             <div class="mt-2.5 space-y-2">
                 @foreach ($order->items as $item)
                     <div class="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs">
@@ -73,15 +73,15 @@
 
         <div class="rounded-xl border border-blue-100 bg-blue-50/60 p-4 text-xs">
             <div class="flex justify-between text-slate-600">
-                <span>Total Amount</span>
+                <span>{{ __('Total Amount') }}</span>
                 <span class="font-mono font-semibold text-slate-900">{{ $company?->currency }} {{ number_format((float) $order->total_amount, 2) }}</span>
             </div>
             <div class="mt-1 flex justify-between text-slate-600">
-                <span>Paid</span>
+                <span>{{ __('Paid') }}</span>
                 <span class="font-mono text-blue-700">{{ $company?->currency }} {{ number_format((float) $order->paid_amount, 2) }}</span>
             </div>
             <div class="mt-1.5 flex justify-between border-t border-blue-200 pt-1.5 font-bold text-slate-900">
-                <span>Balance Due</span>
+                <span>{{ __('Balance Due') }}</span>
                 <span class="font-mono {{ (float) $order->balance_amount > 0 ? 'text-amber-700' : 'text-emerald-700' }}">
                     {{ $company?->currency }} {{ number_format((float) $order->balance_amount, 2) }}
                 </span>

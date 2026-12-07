@@ -62,15 +62,10 @@ class WhatsAppMessageBuilder
 
     public function buildClickToSendUrl(Order $order, Company $company, NotificationEvent $event, string $locale = 'en'): ?string
     {
-        $digits = preg_replace('/\D+/', '', (string) $order->customer?->phone);
+        $digits = $company->normalizeWhatsAppPhone($order->customer?->phone);
 
-        if ($digits === '' || $digits === null) {
+        if ($digits === null) {
             return null;
-        }
-
-        // Prefix India code 91 for standard 10-digit local numbers.
-        if (strlen($digits) === 10) {
-            $digits = '91'.$digits;
         }
 
         $message = $this->buildMessage($order, $company, $event, $locale);
