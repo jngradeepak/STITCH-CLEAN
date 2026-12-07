@@ -4,6 +4,7 @@ use App\Modules\AuthTenant\Http\Controllers\Web\AuthController;
 use App\Modules\AuthTenant\Http\Controllers\Web\BranchController;
 use App\Modules\AuthTenant\Http\Controllers\Web\DashboardController;
 use App\Modules\AuthTenant\Http\Controllers\Web\PasswordResetController;
+use App\Modules\AuthTenant\Http\Controllers\Web\ProfileController;
 use App\Modules\AuthTenant\Http\Controllers\Web\ShopSettingsController;
 use App\Modules\AuthTenant\Http\Controllers\Web\StaffController;
 use App\Modules\AuthTenant\Http\Controllers\Web\SuperAdminController;
@@ -31,6 +32,9 @@ Route::middleware('guest')->group(function (): void {
 });
 
 Route::middleware('auth')->group(function (): void {
+    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::put('/profile/password', [ProfileController::class, 'updatePassword'])->name('profile.password');
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 });
 

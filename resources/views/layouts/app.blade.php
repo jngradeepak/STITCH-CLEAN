@@ -295,16 +295,20 @@
             @endforeach
         </nav>
 
-        <div class="hidden shrink-0 border-t border-white/10 px-4 py-3 md:flex md:items-center md:justify-between md:gap-2">
-            <div class="flex min-w-0 items-center gap-2.5">
-                <span class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white/10 text-[11px] font-bold text-sky-200 ring-1 ring-white/15">
-                    {{ $userInitials }}
-                </span>
-                <div class="min-w-0">
-                    <div class="truncate text-xs font-medium text-white/90">{{ $user?->name }}</div>
-                    <div class="truncate text-[10px] text-blue-200/65">{{ $userRoleLabel }}</div>
+        <div class="hidden shrink-0 border-t border-white/10 px-3 py-2.5 md:block">
+            <a href="{{ route('profile.edit') }}"
+               class="group flex items-center justify-between gap-2 rounded-xl px-2 py-1.5 transition hover:bg-white/[0.08]">
+                <div class="flex min-w-0 items-center gap-2.5">
+                    <span class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white/10 text-[11px] font-bold text-sky-200 ring-1 ring-white/15">
+                        {{ $userInitials }}
+                    </span>
+                    <div class="min-w-0">
+                        <div class="truncate text-xs font-medium text-white/90 group-hover:text-white">{{ $user?->name }}</div>
+                        <div class="truncate text-[10px] text-blue-200/65">{{ $userRoleLabel }}</div>
+                    </div>
                 </div>
-            </div>
+                <span class="text-[10px] font-medium text-blue-200/60 group-hover:text-sky-300">{{ __('My Profile') }}</span>
+            </a>
         </div>
     </aside>
 
@@ -410,6 +414,10 @@
                         </div>
 
                         <div class="my-1.5 space-y-0.5 text-xs">
+                            <a href="{{ route('profile.edit') }}"
+                               class="block rounded-lg px-3 py-2 font-medium text-slate-700 hover:bg-slate-100">
+                                {{ __('My Profile') }}
+                            </a>
                             <a href="{{ $isSuperAdmin ? route('admin.dashboard') : route('dashboard') }}"
                                class="block rounded-lg px-3 py-2 font-medium text-slate-700 hover:bg-slate-100">
                                 {{ __('Dashboard') }}

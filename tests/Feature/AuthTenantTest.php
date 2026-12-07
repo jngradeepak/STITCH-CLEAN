@@ -374,4 +374,73 @@ class AuthTenantTest extends TestCase
             'status' => 'captured',
         ]);
     }
+
+    public function test_authenticated_user_can_update_own_profile_and_password(): void
+    {
+        $shop = app(ShopOnboardingService::class)->registerShop([
+            'owner_name' => 'Profile Owner',
+            'shop_name' => 'Profile Boutique',
+            'email' => 'profile@boutique.in',
+            'phone' => '9876501122',
+            'password' => 'OldPass123',
+        ]);
+
+        $otherUser = User::query()->create([
+            'name' => 'Other User',
+            'email' => 'taken@boutique.in',
+            'phone' => '9876509988',
+            'password' => 'Password123',
+            'role_type' => UserRole::SUPER_ADMIN->value,
+            'status' => 'active',
+        ]);
+
+        $this->actingAs($shop['user']);
+
+        $this->get('/profile')
+            ->assertOk()
+            ->assertSee('Profile Owner')
+            ->assertSee('profile@boutique.in');
+
+        // Cannot steal another user's email.
+        $this->put('/profile', [
+            'name' => 'Profile Owner Updated',
+            'email' => $otherUser->email,
+            'phone' => '9876501133',
+        ])->assertSessionHasErrors('email');
+
+        // Update name, email, and phone.
+        $this->put('/profile', [
+            'name' => 'Profile Owner Updated',
+            'email' => 'profile.new@boutique.in',
+            'phone' => '9876501133',
+        ])->assertRedirect('/profile')
+            ->assertSessionHas('status', 'Profile updated successfully.');
+
+        $freshUser = $shop['user']->fresh();
+        $this->assertSame('Profile Owner Updated', $freshUser->name);
+        $this->assertSame('profile.new@boutique.in', $freshUser->email);
+        $this->assertSame('9876501133', $freshUser->phone);
+
+        // Wrong current password is rejected.
+        $this->put('/profile/password', [
+            'current_password' => 'WrongPass123',
+            'password' => 'NewPass1234',
+            'password_confirmation' => 'NewPass1234',
+        ])->assertSessionHasErrors('current_password');
+
+        // Valid current password updates password and allows login with new password.
+        $this->put('/profile/password', [
+            'current_password' => 'OldPass123',
+            'password' => 'NewPass1234',
+            'password_confirmation' => 'NewPass1234',
+        ])->assertRedirect('/profile')
+            ->assertSessionHas('status', 'Password updated successfully.');
+
+        $this->post('/logout')->assertRedirect('/login');
+
+        $this->post('/login', [
+            'login' => 'profile.new@boutique.in',
+            'password' => 'NewPass1234',
+        ])->assertRedirect('/dashboard');
+    }
 }
