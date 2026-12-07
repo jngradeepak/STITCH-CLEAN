@@ -7,6 +7,7 @@ use App\Modules\AuthTenant\Enums\UserRole;
 use App\Modules\AuthTenant\Models\Company;
 use App\Modules\AuthTenant\Models\CompanyUser;
 use App\Modules\AuthTenant\Services\ShopOnboardingService;
+use App\Modules\Subscriptions\Models\Plan;
 use Database\Seeders\StitchCleanSeeder;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -329,5 +330,48 @@ class AuthTenantTest extends TestCase
             'login' => 'missing@example.com',
             'password' => 'WrongPassword123',
         ])->assertStatus(429);
+    }
+
+    public function test_super_admin_can_assign_plan_to_tenant_without_transaction_id(): void
+    {
+        $shop = app(ShopOnboardingService::class)->registerShop([
+            'owner_name' => 'Tenant Owner',
+            'shop_name' => 'Tenant Shop',
+            'email' => 'tenant@shop.in',
+            'phone' => '9876543210',
+            'password' => 'Password123',
+        ]);
+
+        $superAdmin = User::query()->create([
+            'name' => 'Platform Admin',
+            'email' => 'superadmin@stitchclean.com',
+            'phone' => '9000000088',
+            'password' => 'Password123',
+            'role_type' => UserRole::SUPER_ADMIN->value,
+            'status' => 'active',
+        ]);
+        $plan = Plan::query()->where('is_active', true)->orderByDesc('price_inr')->firstOrFail();
+
+        $this->actingAs($superAdmin)
+            ->from('/admin/tenants')
+            ->post("/admin/tenants/{$shop['company']->id}/assign-plan", [
+                'plan_id' => $plan->id,
+                'currency' => 'INR',
+            ])
+            ->assertRedirect('/admin/tenants')
+            ->assertSessionHas('status', "Assigned {$plan->name} to {$shop['company']->name}.");
+
+        $this->assertDatabaseHas('subscriptions', [
+            'company_id' => $shop['company']->id,
+            'plan_id' => $plan->id,
+            'status' => 'active',
+        ]);
+
+        $this->assertDatabaseHas('saas_payments', [
+            'company_id' => $shop['company']->id,
+            'gateway' => 'manual',
+            'currency' => 'INR',
+            'status' => 'captured',
+        ]);
     }
 }

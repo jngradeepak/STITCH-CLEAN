@@ -117,7 +117,7 @@ class SuperAdminController extends Controller
             $company,
             $plan,
             'manual',
-            $validated['transaction_id'] ?: null,
+            ($validated['transaction_id'] ?? null) ?: null,
             $validated['currency']
         );
 
