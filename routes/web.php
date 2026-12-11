@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\InstallController;
+use App\Http\Controllers\PublicStorageController;
 use App\Modules\OrdersPOS\Http\Controllers\Web\PublicOrderTrackingController;
 use App\Modules\Subscriptions\Models\Plan;
 use Illuminate\Http\Request;
@@ -13,7 +14,7 @@ Route::get('/', function () {
         if (Schema::hasTable('plans')) {
             $plans = Plan::query()->where('is_active', true)->orderedByPrice()->get();
         }
-    } catch (\Throwable) {
+    } catch (Throwable) {
         $plans = collect();
     }
 
@@ -41,3 +42,7 @@ Route::prefix('install')->name('install.')->group(function (): void {
     Route::get('/setup', [InstallController::class, 'setup'])->name('setup');
     Route::post('/finish', [InstallController::class, 'finish'])->name('finish');
 });
+
+Route::get('/storage/{path}', [PublicStorageController::class, 'show'])
+    ->where('path', '.*')
+    ->name('storage.public');

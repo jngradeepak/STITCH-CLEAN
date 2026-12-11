@@ -19,8 +19,19 @@
 </head>
 <body>
     <div class="header {{ in_array($format, ['58mm', '80mm'], true) ? 'center' : '' }}">
-        @if ($company->logo_path && file_exists(public_path('storage/' . $company->logo_path)))
-            <img src="{{ public_path('storage/' . $company->logo_path) }}" alt="{{ $company->name }}" style="max-height:42px;max-width:140px;margin-bottom:4px;"><br>
+        @php
+            $logoFullPath = null;
+            if ($company->logo_path) {
+                $publicDisk = \Illuminate\Support\Facades\Storage::disk('public');
+                if ($publicDisk->exists($company->logo_path)) {
+                    $logoFullPath = $publicDisk->path($company->logo_path);
+                } elseif (file_exists(public_path('storage/' . $company->logo_path))) {
+                    $logoFullPath = public_path('storage/' . $company->logo_path);
+                }
+            }
+        @endphp
+        @if ($logoFullPath)
+            <img src="{{ $logoFullPath }}" alt="{{ $company->name }}" style="max-height:42px;max-width:140px;margin-bottom:4px;"><br>
         @endif
         <strong style="font-size: {{ in_array($format, ['58mm', '80mm'], true) ? '11px' : '16px' }};">{{ $company->name }}</strong><br>
         @if ($order->branch?->address ?? $company->address)

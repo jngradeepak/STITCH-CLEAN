@@ -209,13 +209,7 @@ class InstallController extends Controller
             }
         }
 
-        if (! file_exists(public_path('storage'))) {
-            try {
-                Artisan::call('storage:link');
-            } catch (\Throwable) {
-                // Shared hosts without symlink permission can still fall back gracefully.
-            }
-        }
+        $this->ensurePublicStorageLink();
 
         $lockPath = $this->lockPath();
         File::ensureDirectoryExists(dirname($lockPath));
@@ -246,6 +240,38 @@ class InstallController extends Controller
     private function lockPath(): string
     {
         return (string) config('stitch_clean.install_lock_path', storage_path('installed'));
+    }
+
+    /**
+     * Repairs broken/empty public/storage entries left after zip extraction
+     * and creates the storage symlink when the host permits it.
+     */
+    private function ensurePublicStorageLink(): void
+    {
+        $linkPath = public_path('storage');
+        $expectedTarget = realpath(storage_path('app/public'));
+
+        if (is_link($linkPath)) {
+            $currentTarget = realpath($linkPath);
+            if ($currentTarget === false || ($expectedTarget !== false && $currentTarget !== $expectedTarget)) {
+                if (! @unlink($linkPath)) {
+                    @rmdir($linkPath);
+                }
+            }
+        } elseif (is_dir($linkPath)) {
+            $entries = array_values(array_diff(scandir($linkPath) ?: [], ['.', '..', '.gitignore']));
+            if ($entries === []) {
+                File::deleteDirectory($linkPath);
+            }
+        }
+
+        if (! file_exists($linkPath) && ! is_link($linkPath)) {
+            try {
+                Artisan::call('storage:link');
+            } catch (\Throwable) {
+                // Shared hosts without symlink permission fall back to the /storage/{path} route.
+            }
+        }
     }
 
     /**
