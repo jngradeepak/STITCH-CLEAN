@@ -26,35 +26,51 @@ class ReportController extends Controller
     ): View {
         abort_unless($request->user()?->can('reports.view'), 403);
 
-        $fromDate = $request->string('from', now()->toDateString())->toString();
-        $toDate = $request->string('to', now()->toDateString())->toString();
-        $branchId = $request->integer('branch_id');
+        $validated = $request->validate([
+            'from' => ['nullable', 'date'],
+            'to' => ['nullable', 'date'],
+            'branch_id' => ['nullable', 'integer', 'min:0'],
+        ]);
+
+        $company = Company::query()->findOrFail($tenantContext->companyId());
+        $today = now($company->timezone ?: config('app.timezone'))->toDateString();
+        $fromDate = (string) ($validated['from'] ?? $today);
+        $toDate = (string) ($validated['to'] ?? $today);
+        $branchId = (int) ($validated['branch_id'] ?? 0);
         $resolvedBranch = $branchId > 0 ? $branchId : null;
         $perPage = PaginatorHelper::resolvePerPage($request);
 
         return view('reports.index', [
-            'company' => Company::query()->findOrFail($tenantContext->companyId()),
+            'company' => $company,
             'branches' => Branch::query()->where('status', 'active')->orderByDesc('is_default')->orderBy('name')->get(),
             'branchId' => $branchId,
             'fromDate' => $fromDate,
             'toDate' => $toDate,
             'perPage' => $perPage,
-            'collection' => $reportService->dailyCollection($fromDate, $toDate, $resolvedBranch),
-            'schedule' => $reportService->deliverySchedule(null, $resolvedBranch),
+            'collection' => $reportService->dailyCollection($fromDate, $toDate, $resolvedBranch, $company->timezone),
+            'schedule' => $reportService->deliverySchedule(null, $resolvedBranch, $company->timezone),
             'serviceRevenue' => $reportService->serviceWiseRevenue($fromDate, $toDate, $resolvedBranch),
             'karigarLedger' => PaginatorHelper::paginateCollection($workshopService->karigarLedgerSummary(), $perPage, $request),
         ]);
     }
 
-    public function exportSales(Request $request, ReportService $reportService): BinaryFileResponse
+    public function exportSales(Request $request, TenantContext $tenantContext, ReportService $reportService): BinaryFileResponse
     {
         abort_unless($request->user()?->can('reports.view'), 403);
 
-        $fromDate = $request->string('from', now()->toDateString())->toString();
-        $toDate = $request->string('to', now()->toDateString())->toString();
-        $branchId = $request->integer('branch_id');
+        $validated = $request->validate([
+            'from' => ['nullable', 'date'],
+            'to' => ['nullable', 'date'],
+            'branch_id' => ['nullable', 'integer', 'min:0'],
+        ]);
+
+        $company = Company::query()->findOrFail($tenantContext->companyId());
+        $today = now($company->timezone ?: config('app.timezone'))->toDateString();
+        $fromDate = (string) ($validated['from'] ?? $today);
+        $toDate = (string) ($validated['to'] ?? $today);
+        $branchId = (int) ($validated['branch_id'] ?? 0);
         $resolvedBranch = $branchId > 0 ? $branchId : null;
-        $collection = $reportService->dailyCollection($fromDate, $toDate, $resolvedBranch);
+        $collection = $reportService->dailyCollection($fromDate, $toDate, $resolvedBranch, $company->timezone);
 
         return Excel::download(
             new DailySalesExport($collection['payments']),

@@ -23,7 +23,7 @@ class RegisterShopRequest extends FormRequest
             'owner_name' => ['required', 'string', 'max:120'],
             'shop_name' => ['required', 'string', 'max:160'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
-            'phone' => ['required', 'string', 'max:25'],
+            'phone' => ['required', 'string', 'max:25', 'unique:users,phone'],
             'phone_country_code' => ['nullable', 'string', 'max:10', 'regex:/^[0-9]*$/'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
             'address' => ['nullable', 'string', 'max:500'],

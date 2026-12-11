@@ -31,8 +31,8 @@ class DashboardController extends Controller
             ? Branch::query()->find($tenantContext->branchId())
             : Branch::query()->where('is_default', true)->first();
 
-        $today = now()->toDateString();
-        $todayCollection = $reportService->dailyCollection($today, $today);
+        $today = now($company->timezone ?: config('app.timezone'))->toDateString();
+        $todayCollection = $reportService->dailyCollection($today, $today, null, $company->timezone);
         $schedule = $reportService->deliverySchedule($today);
         $myWageStatement = $request->user()
             ? $workshopService->staffWageStatement((int) $request->user()->id)

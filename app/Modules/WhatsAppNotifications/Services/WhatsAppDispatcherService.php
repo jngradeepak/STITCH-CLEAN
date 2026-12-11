@@ -27,7 +27,8 @@ class WhatsAppDispatcherService
         $message = $this->builder->buildMessage($order, $company, $event, $locale);
         $clickUrl = $this->builder->buildClickToSendUrl($order, $company, $event, $locale);
 
-        $planAllowsApi = (bool) ($company->activeSubscription?->plan?->whatsapp_api_enabled ?? false);
+        $isSelfHosted = config('stitch_clean.deployment_mode') === 'self_hosted';
+        $planAllowsApi = $isSelfHosted || (bool) ($company->activeSubscription?->plan?->whatsapp_api_enabled ?? false);
         $apiUrl = config('stitch_clean.whatsapp.api_url');
         $apiToken = config('stitch_clean.whatsapp.api_token');
 

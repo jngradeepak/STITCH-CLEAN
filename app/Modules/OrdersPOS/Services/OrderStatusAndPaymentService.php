@@ -34,6 +34,13 @@ class OrderStatusAndPaymentService
 
         return DB::transaction(function () use ($order, $data, $amount, $userId): Payment {
             $lockedOrder = Order::query()->lockForUpdate()->findOrFail($order->id);
+
+            if ($lockedOrder->status === OrderStatus::CANCELLED->value) {
+                throw ValidationException::withMessages([
+                    'order' => ['Cannot record payment on a cancelled order.'],
+                ]);
+            }
+
             $balance = (float) $lockedOrder->balance_amount;
 
             if ($amount > $balance + 0.01) {

@@ -18,11 +18,13 @@ class CredentialAuthService
      */
     public function authenticate(string $login, string $password): User
     {
-        $field = filter_var($login, FILTER_VALIDATE_EMAIL) ? 'email' : 'phone';
+        $trimmed = trim($login);
+        $field = filter_var($trimmed, FILTER_VALIDATE_EMAIL) ? 'email' : 'phone';
 
-        $user = User::query()->where($field, trim($login))->first();
+        $candidates = User::query()->where($field, $trimmed)->get();
+        $user = $candidates->first(fn (User $candidate): bool => Hash::check($password, $candidate->password));
 
-        if ($user === null || ! Hash::check($password, $user->password)) {
+        if ($user === null) {
             throw ValidationException::withMessages([
                 'login' => ['Invalid email/phone or password.'],
             ]);

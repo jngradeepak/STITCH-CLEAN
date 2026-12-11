@@ -2,6 +2,7 @@
 
 namespace App\Modules\AuthTenant\Http\Middleware;
 
+use App\Modules\AuthTenant\Enums\UserRole;
 use App\Modules\AuthTenant\Models\CompanyUser;
 use App\Support\Tenancy\TenantContext;
 use Closure;
@@ -41,6 +42,14 @@ class ResolveTenantContext
             ->first();
 
         if ($membership === null) {
+            if ($user->role_type === UserRole::SUPER_ADMIN->value) {
+                if ($request->expectsJson() || $request->is('api/*')) {
+                    return response()->json(['message' => 'Super Admin account has no tenant shop context.'], 403);
+                }
+
+                return redirect()->route('admin.dashboard');
+            }
+
             return $this->denyAccess($request, 'No active shop membership found for this account.');
         }
 

@@ -87,6 +87,7 @@ php artisan key:generate
 php artisan migrate --force
 php artisan db:seed --class=DemoDataSeeder --force
 php artisan storage:link
+touch storage/installed
 npm install &amp;&amp; npm run build</code></pre>
             <p>For production queues, configure a Supervisor worker running <code>php artisan queue:work --tries=3</code>.</p>
         </section>
@@ -121,7 +122,7 @@ STRIPE_WEBHOOK_SECRET=whsec_xxxxx</code></pre>
             <h2>7. Thermal Printers &amp; Garment Tags</h2>
             <ul>
                 <li><strong>Thermal Receipts:</strong> Built-in <code>58mm</code> and <code>80mm</code> layouts plus DomPDF downloads at <code>/orders/{order}/receipt/thermal</code> and <code>/orders/{order}/receipt/pdf</code>.</li>
-                <li><strong>Garment Tags:</strong> Printable Code-128 barcode + QR sticker sheets at <code>/orders/{order}/tags</code>. USB barcode guns and mobile scanners work via <code>/tags/scan?code=...</code>.</li>
+                <li><strong>Garment Tags:</strong> Printable Code-128 barcode + QR sticker sheets at <code>/orders/{order}/tags</code>. USB barcode guns and mobile camera scanners work directly on the <code>/workshop</code> board, and via API at <code>GET /api/v1/tags/lookup?code=...</code>.</li>
             </ul>
         </section>
 

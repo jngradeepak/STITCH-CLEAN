@@ -37,7 +37,12 @@ class UpdateStaffRequest extends FormRequest
                 'max:255',
                 Rule::unique('users', 'email')->ignore($membership?->user_id),
             ],
-            'phone' => ['required', 'string', 'max:25'],
+            'phone' => [
+                'required',
+                'string',
+                'max:25',
+                Rule::unique('users', 'phone')->ignore($membership?->user_id),
+            ],
             'password' => ['nullable', 'string', 'min:8'],
             'role_name' => ['required', Rule::in($assignableRoles)],
             'branch_id' => [

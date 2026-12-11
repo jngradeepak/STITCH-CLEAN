@@ -10,7 +10,7 @@
         </div>
 
         <div class="flex flex-wrap gap-2">
-            <a href="{{ route('reports.export.sales', ['from' => $fromDate, 'to' => $toDate]) }}"
+            <a href="{{ route('reports.export.sales', array_filter(['from' => $fromDate, 'to' => $toDate, 'branch_id' => $branchId > 0 ? $branchId : null])) }}"
                class="rounded-lg border border-slate-300 px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100">
                 {{ __('Export Sales (.xlsx)') }}
             </a>

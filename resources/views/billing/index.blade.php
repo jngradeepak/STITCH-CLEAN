@@ -42,9 +42,11 @@
         @foreach ($plans as $plan)
             @php
                 $isCurrent = $company->activeSubscription?->plan_id === $plan->id && $company->activeSubscription?->status === 'active';
-                $formattedPlanPrice = $settingsService->formatSaasPrice($plan->priceForCurrency($saasCurrency), $saasCurrency);
-                $showRazorpayButton = $razorpayConfigured || (! $stripeConfigured && $saasCurrency === 'INR');
-                $showStripeButton = $stripeConfigured || ! $showRazorpayButton;
+                $planPrice = $plan->priceForCurrency($saasCurrency);
+                $formattedPlanPrice = $settingsService->formatSaasPrice($planPrice, $saasCurrency);
+                $razorpayInrAmount = $plan->razorpayInrAmount();
+                $showRazorpayButton = $razorpayInrAmount > 0 && ($razorpayConfigured || (! $stripeConfigured && $saasCurrency === 'INR'));
+                $showStripeButton = ($stripeConfigured || ! $showRazorpayButton) && $planPrice > 0;
             @endphp
             <div class="flex flex-col justify-between rounded-2xl border {{ $isCurrent ? 'border-blue-500 ring-2 ring-blue-100' : 'border-slate-200' }} bg-white p-6 shadow-xs">
                 <div>
@@ -72,7 +74,7 @@
                                     data-razorpay-plan="{{ $plan->id }}"
                                     @disabled(! $razorpayConfigured)
                                     class="w-full rounded-lg bg-blue-950 px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-blue-900 disabled:cursor-not-allowed disabled:opacity-50">
-                                Pay &#8377;{{ number_format((float) $plan->priceForCurrency('INR'), 0) }} with Razorpay
+                                Pay &#8377;{{ number_format($razorpayInrAmount, 0) }} with Razorpay
                             </button>
                         @endif
 

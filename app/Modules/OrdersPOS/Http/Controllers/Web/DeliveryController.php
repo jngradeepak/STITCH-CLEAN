@@ -199,6 +199,10 @@ class DeliveryController extends Controller
 
         abort_unless($canComplete, 403);
 
+        if ($order->status === OrderStatus::CANCELLED->value) {
+            return back()->withErrors(['order' => 'Cannot mark a cancelled order as delivered.']);
+        }
+
         $validated = $request->validate([
             'collect_amount' => ['nullable', 'numeric', 'min:0', 'max:9999999'],
             'payment_mode' => ['nullable', 'in:cash,upi,card,bank'],

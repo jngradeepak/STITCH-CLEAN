@@ -10,6 +10,7 @@ use App\Modules\AuthTenant\Models\Branch;
 use App\Modules\AuthTenant\Models\Company;
 use App\Modules\AuthTenant\Models\CompanyUser;
 use App\Modules\AuthTenant\Services\StaffManagementService;
+use App\Modules\Subscriptions\Services\SubscriptionService;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\JsonResponse;
 
@@ -43,10 +44,15 @@ class TenantApiController extends Controller
         ]);
     }
 
-    public function storeBranch(StoreBranchRequest $request, TenantContext $tenantContext): JsonResponse
-    {
+    public function storeBranch(
+        StoreBranchRequest $request,
+        TenantContext $tenantContext,
+        SubscriptionService $subscriptionService
+    ): JsonResponse {
         $company = Company::query()->with('activeSubscription.plan')->findOrFail($tenantContext->companyId());
-        $maxBranches = $company->activeSubscription?->plan?->max_branches;
+        $maxBranches = $subscriptionService->isSelfHosted()
+            ? null
+            : $company->activeSubscription?->plan?->max_branches;
 
         if ($maxBranches !== null && Branch::query()->count() >= $maxBranches) {
             return response()->json([

@@ -11,6 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
 use PDO;
 
@@ -226,7 +227,20 @@ class InstallController extends Controller
 
     private function isInstalled(): bool
     {
-        return file_exists($this->lockPath());
+        if (file_exists($this->lockPath())) {
+            return true;
+        }
+
+        return $this->hasExistingUsers();
+    }
+
+    private function hasExistingUsers(): bool
+    {
+        try {
+            return Schema::hasTable('users') && User::query()->exists();
+        } catch (\Throwable) {
+            return false;
+        }
     }
 
     private function lockPath(): string
@@ -243,15 +257,16 @@ class InstallController extends Controller
         $content = file_exists($envPath) ? (string) file_get_contents($envPath) : '';
 
         foreach ($pairs as $key => $value) {
-            $formatted = preg_match('/\s|[#"\']/', $value)
-                ? '"'.str_replace('"', '\\"', $value).'"'
-                : $value;
+            $cleanValue = str_replace(["\r", "\n"], '', $value);
+            $formatted = preg_match('/\s|[#"\'$\\\\]/', $cleanValue)
+                ? '"'.str_replace(['\\', '"', '$'], ['\\\\', '\\"', '\\$'], $cleanValue).'"'
+                : $cleanValue;
 
             $pattern = "/^#?\s*{$key}=.*$/m";
             $replacement = "{$key}={$formatted}";
 
             if (preg_match($pattern, $content)) {
-                $content = (string) preg_replace($pattern, $replacement, $content, 1);
+                $content = (string) preg_replace_callback($pattern, static fn (): string => $replacement, $content, 1);
             } else {
                 $content .= PHP_EOL.$replacement;
             }

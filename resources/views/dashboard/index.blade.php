@@ -24,30 +24,38 @@
         @endif
     </div>
 
-    <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    @php
+        $canViewFinancialWidgets = auth()->user()?->can('reports.view') || auth()->user()?->can('orders.create');
+    @endphp
+
+    <div class="mt-6 grid gap-4 sm:grid-cols-2 {{ $canViewFinancialWidgets ? 'lg:grid-cols-4' : 'lg:grid-cols-2' }}">
         <div class="rounded-2xl border border-slate-200 bg-white shadow-xs p-5">
             <div class="text-xs font-medium uppercase tracking-wider text-slate-500">{{ __('Active Orders') }}</div>
             <div class="mt-2 text-3xl font-bold text-slate-900">{{ $activeOrdersCount }}</div>
         </div>
-        <div class="rounded-2xl border border-slate-200 bg-white shadow-xs p-5">
-            <div class="text-xs font-medium uppercase tracking-wider text-slate-500">{!! htmlspecialchars(__("Today's Collection"), ENT_NOQUOTES, 'UTF-8') !!} ({{ $company->currency }})</div>
-            <div class="mt-2 text-3xl font-bold text-emerald-700">{{ number_format((float) $todayCollection['total_collected'], 2) }}</div>
-            <div class="mt-1 text-xs text-slate-500">
-                {{ __('Cash:') }} <span class="font-mono">{{ number_format((float) $todayCollection['by_mode']['cash'], 2) }}</span> •
-                {{ __('UPI:') }} <span class="font-mono">{{ number_format((float) $todayCollection['by_mode']['upi'], 2) }}</span>
+        @if ($canViewFinancialWidgets)
+            <div class="rounded-2xl border border-slate-200 bg-white shadow-xs p-5">
+                <div class="text-xs font-medium uppercase tracking-wider text-slate-500">{!! htmlspecialchars(__("Today's Collection"), ENT_NOQUOTES, 'UTF-8') !!} ({{ $company->currency }})</div>
+                <div class="mt-2 text-3xl font-bold text-emerald-700">{{ number_format((float) $todayCollection['total_collected'], 2) }}</div>
+                <div class="mt-1 text-xs text-slate-500">
+                    {{ __('Cash:') }} <span class="font-mono">{{ number_format((float) $todayCollection['by_mode']['cash'], 2) }}</span> •
+                    {{ __('UPI:') }} <span class="font-mono">{{ number_format((float) $todayCollection['by_mode']['upi'], 2) }}</span>
+                </div>
             </div>
-        </div>
-        <div class="rounded-2xl border border-slate-200 bg-white shadow-xs p-5">
-            <div class="text-xs font-medium uppercase tracking-wider text-slate-500">{{ __('Pending Balance') }} ({{ $company->currency }})</div>
-            <div class="mt-2 text-3xl font-bold text-amber-700">{{ number_format($dueBalanceTotal, 2) }}</div>
-        </div>
+            <div class="rounded-2xl border border-slate-200 bg-white shadow-xs p-5">
+                <div class="text-xs font-medium uppercase tracking-wider text-slate-500">{{ __('Pending Balance') }} ({{ $company->currency }})</div>
+                <div class="mt-2 text-3xl font-bold text-amber-700">{{ number_format($dueBalanceTotal, 2) }}</div>
+            </div>
+        @endif
         <div class="rounded-2xl border border-slate-200 bg-white shadow-xs p-5">
             <div class="text-xs font-medium uppercase tracking-wider text-slate-500">{{ __('Due Today / Overdue') }}</div>
             <div class="mt-2 text-3xl font-bold text-slate-900">
                 {{ $dueTodayCount }}
                 <span class="text-base font-semibold {{ $overdueCount > 0 ? 'text-rose-600' : 'text-slate-400' }}">/ {{ $overdueCount }} {{ __('overdue') }}</span>
             </div>
-            <div class="mt-1 text-xs text-slate-500">{{ $customerCount }} {{ __('customers') }} • {{ $staffCount }} {{ __('staff') }} • {{ $branchCount }} {{ __('branch(es)') }}</div>
+            @if ($canViewFinancialWidgets)
+                <div class="mt-1 text-xs text-slate-500">{{ $customerCount }} {{ __('customers') }} • {{ $staffCount }} {{ __('staff') }} • {{ $branchCount }} {{ __('branch(es)') }}</div>
+            @endif
         </div>
     </div>
 
@@ -55,7 +63,7 @@
         <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
             <div class="flex items-center justify-between">
                 <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-600">{{ __('Due Today') }} ({{ $dueTodayCount }})</h2>
-                @can('orders.view')
+                @can('reports.view')
                     <a href="{{ route('reports.index') }}" class="text-xs font-medium text-blue-600 hover:underline">{{ __('Full Schedule') }}</a>
                 @endcan
             </div>

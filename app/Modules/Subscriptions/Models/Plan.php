@@ -57,6 +57,17 @@ class Plan extends Model
         return (float) ((float) $this->price_usd > 0 ? $this->price_usd : $this->price_inr);
     }
 
+    public function razorpayInrAmount(): float
+    {
+        $saasCurrency = app(PlatformSettingsService::class)->saasCurrency();
+
+        if ($saasCurrency === 'INR') {
+            return $this->priceForCurrency('INR');
+        }
+
+        return max(0.0, (float) $this->price_inr);
+    }
+
     public function scopeOrderedByPrice(Builder $query, ?string $currency = null): Builder
     {
         $code = strtoupper(trim((string) ($currency ?: app(PlatformSettingsService::class)->saasCurrency())));

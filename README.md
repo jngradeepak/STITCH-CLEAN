@@ -6,7 +6,7 @@
 - **Multi-Tenant SaaS & Self-Hosted Mode:** Strict `company_id` isolation, branch support, and platform Super Admin console (`/admin/dashboard`).
 - **30-Second Counter POS:** Mixed carts (Tailoring + Dry Cleaning + Alteration), walk-in or existing customer AJAX search, urgent/express pricing, GST & Non-GST billing, advance/split payments.
 - **Digital Measurement Book:** Custom garment measurement templates, multiple profiles per phone number, reference photo compression, and immutable order-time snapshots.
-- **Barcode & QR Garment Tags:** Piece-level Code-128 barcodes & QR codes (`ORD-1001-1/2`) with scan lookup (`/tags/scan`).
+- **Barcode & QR Garment Tags:** Piece-level Code-128 barcodes & QR codes (`ORD-1001-1/2`) with workshop scan updates (`/workshop`) and API tag lookup (`GET /api/v1/tags/lookup`).
 - **Workshop & Karigar Wages:** Unified assignment board, barcode stage updates, strict Monthly vs. Per-Piece wage modes, absent-day salary deductions, advance payouts, and staff self-service `My Salary / Wages` statements.
 - **Unified Delivery & Order Desk:** Single-list order management with staff/rider assignment, role-scoped views, live action logs, and three-dot (`⋮`) action menus for status updates and balance collection.
 - **Thermal & PDF Receipts:** Print-ready 58mm / 80mm thermal receipts and A4 / A5 DomPDF invoices with shop logo.
@@ -35,6 +35,7 @@ php artisan key:generate
 php artisan migrate --force
 php artisan db:seed --class=DemoDataSeeder --force
 php artisan storage:link
+touch storage/installed
 ```
 
 ## Demo Credentials (When `DemoDataSeeder` is Run)

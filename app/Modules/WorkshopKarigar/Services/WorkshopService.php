@@ -5,8 +5,11 @@ namespace App\Modules\WorkshopKarigar\Services;
 use App\Modules\AuthTenant\Enums\UserRole;
 use App\Modules\AuthTenant\Models\CompanyUser;
 use App\Modules\OrdersPOS\Enums\OrderStatus;
+use App\Modules\OrdersPOS\Models\Order;
 use App\Modules\OrdersPOS\Models\OrderItem;
 use App\Modules\OrdersPOS\Models\OrderStatusLog;
+use App\Modules\WhatsAppNotifications\Enums\NotificationEvent;
+use App\Modules\WhatsAppNotifications\Services\WhatsAppDispatcherService;
 use App\Modules\WorkshopKarigar\Models\KarigarAssignment;
 use App\Modules\WorkshopKarigar\Models\KarigarPayout;
 use App\Modules\WorkshopKarigar\Models\StaffSalaryCredit;
@@ -40,6 +43,12 @@ class WorkshopService
 
         return DB::transaction(function () use ($item, $membership, $karigarId, $stage, $wageAmount, $actorId): KarigarAssignment {
             $item->loadMissing(['service', 'order']);
+
+            if ($item->status === OrderStatus::CANCELLED->value || $item->order?->status === OrderStatus::CANCELLED->value) {
+                throw ValidationException::withMessages([
+                    'order_item' => ['Cannot assign workshop jobs on a cancelled order.'],
+                ]);
+            }
 
             $isPieceRate = $membership->wage_type === 'piece_rate';
             $resolvedWage = $isPieceRate
@@ -127,8 +136,12 @@ class WorkshopService
         });
     }
 
-    public function scanAndAdvanceItem(string $tagCode, OrderStatus $nextStatus, ?int $actorId = null): OrderItem
-    {
+    public function scanAndAdvanceItem(
+        string $tagCode,
+        OrderStatus $nextStatus,
+        ?int $actorId = null,
+        ?int $restrictedToKarigarId = null
+    ): OrderItem {
         $item = OrderItem::query()->with('order')->where('item_tag_code', trim($tagCode))->first();
 
         if ($item === null) {
@@ -137,7 +150,24 @@ class WorkshopService
             ]);
         }
 
-        return DB::transaction(function () use ($item, $nextStatus, $actorId): OrderItem {
+        if ($item->status === OrderStatus::CANCELLED->value || $item->order?->status === OrderStatus::CANCELLED->value) {
+            throw ValidationException::withMessages([
+                'code' => ['Cannot update stage for a cancelled order.'],
+            ]);
+        }
+
+        if (
+            $restrictedToKarigarId !== null
+            && ! $item->assignments()->where('karigar_id', $restrictedToKarigarId)->exists()
+        ) {
+            throw ValidationException::withMessages([
+                'code' => ["Tag '{$item->item_tag_code}' is not assigned to your workshop queue."],
+            ]);
+        }
+
+        $previousOrderStatus = $item->order?->status;
+
+        $updated = DB::transaction(function () use ($item, $nextStatus, $actorId): OrderItem {
             $previous = $item->status;
             $item->update(['status' => $nextStatus->value]);
             $this->syncOrderStatusFromItems($item);
@@ -151,8 +181,17 @@ class WorkshopService
                 'notes' => "Barcode scan update for {$item->item_tag_code}.",
             ]);
 
-            return $item->fresh(['order', 'assignments.karigar']);
+            return $item->fresh(['order.customer', 'assignments.karigar']);
         });
+
+        if ($updated->order !== null && $updated->order->status !== $previousOrderStatus) {
+            $event = NotificationEvent::fromOrderStatus($updated->order->statusEnum());
+            if ($event !== null) {
+                app(WhatsAppDispatcherService::class)->notifyOrderEvent($updated->order, $event);
+            }
+        }
+
+        return $updated;
     }
 
     /**
@@ -198,7 +237,7 @@ class WorkshopService
      */
     public function calculateMonthlySalaryBreakdown(float $baseSalary, string $salaryMonth, float $absentDays = 0.0): array
     {
-        $workingDays = Carbon::createFromFormat('Y-m', $salaryMonth)->daysInMonth;
+        $workingDays = Carbon::createFromFormat('!Y-m', $salaryMonth)->daysInMonth;
         $clampedAbsent = min((float) $workingDays, max(0.0, round($absentDays, 2)));
         $deduction = $clampedAbsent > 0
             ? round(($baseSalary / $workingDays) * $clampedAbsent, 2)
@@ -391,7 +430,6 @@ class WorkshopService
     {
         $workers = CompanyUser::query()
             ->with('user')
-            ->where('status', 'active')
             ->get();
 
         $assignments = KarigarAssignment::query()
@@ -429,6 +467,7 @@ class WorkshopService
                 'name' => $member->user?->name ?? 'Worker',
                 'phone' => $member->user?->phone,
                 'role_name' => $member->role_name,
+                'is_active' => $member->status === 'active',
                 'wage_type' => $isPieceRate ? 'piece_rate' : 'monthly',
                 'wage_label' => $member->wageLabel(),
                 'monthly_salary' => round((float) $member->monthly_salary, 2),
@@ -444,14 +483,19 @@ class WorkshopService
                 'last_completed_at' => $lastCompletedAt,
             ];
         })->filter(function (array $row): bool {
+            $hasActivity = $row['earned_wages'] > 0
+                || $row['paid_amount'] > 0
+                || $row['pending_tasks'] > 0;
+
+            if (! $row['is_active']) {
+                return $hasActivity;
+            }
+
             if ($row['role_name'] !== UserRole::SHOP_OWNER->value) {
                 return true;
             }
 
-            return $row['monthly_salary'] > 0
-                || $row['earned_wages'] > 0
-                || $row['paid_amount'] > 0
-                || $row['pending_tasks'] > 0;
+            return $row['monthly_salary'] > 0 || $hasActivity;
         })->values();
     }
 

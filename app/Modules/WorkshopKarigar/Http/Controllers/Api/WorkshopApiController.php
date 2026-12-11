@@ -66,10 +66,16 @@ class WorkshopApiController extends Controller
 
     public function scanStage(ScanStageUpdateRequest $request, WorkshopService $workshopService): JsonResponse
     {
+        $user = $request->user();
+        $isKarigarOnly = $user?->role_type === UserRole::MASTER_KARIGAR->value
+            && ! $user->can('orders.update_status')
+            && ! $user->can('wages.manage');
+
         $item = $workshopService->scanAndAdvanceItem(
             $request->string('code')->toString(),
             OrderStatus::from($request->string('status')->toString()),
-            $request->user()?->id
+            $user?->id,
+            $isKarigarOnly ? (int) $user->id : null
         );
 
         return response()->json(['order_item' => $item]);

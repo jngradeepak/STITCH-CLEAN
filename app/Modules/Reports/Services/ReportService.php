@@ -16,10 +16,12 @@ class ReportService
     /**
      * @return array<string, mixed>
      */
-    public function dailyCollection(string $fromDate, string $toDate, ?int $branchId = null): array
+    public function dailyCollection(string $fromDate, string $toDate, ?int $branchId = null, ?string $timezone = null): array
     {
-        $start = Carbon::parse($fromDate)->startOfDay();
-        $end = Carbon::parse($toDate)->endOfDay();
+        $shopTz = $timezone ?: config('app.timezone');
+        $appTz = config('app.timezone');
+        $start = Carbon::parse($fromDate, $shopTz)->startOfDay()->setTimezone($appTz);
+        $end = Carbon::parse($toDate, $shopTz)->endOfDay()->setTimezone($appTz);
 
         $payments = Payment::query()
             ->with(['order.customer'])
@@ -54,10 +56,11 @@ class ReportService
     /**
      * @return array<string, mixed>
      */
-    public function deliverySchedule(?string $referenceDate = null, ?int $branchId = null): array
+    public function deliverySchedule(?string $referenceDate = null, ?int $branchId = null, ?string $timezone = null): array
     {
-        $today = Carbon::parse($referenceDate ?? now()->toDateString())->toDateString();
-        $tomorrow = Carbon::parse($today)->addDay()->toDateString();
+        $tz = $timezone ?: config('app.timezone');
+        $today = Carbon::parse($referenceDate ?? now($tz)->toDateString(), $tz)->toDateString();
+        $tomorrow = Carbon::parse($today, $tz)->addDay()->toDateString();
 
         $openStatuses = array_values(array_filter(
             array_map(static fn (OrderStatus $s): string => $s->value, OrderStatus::cases()),

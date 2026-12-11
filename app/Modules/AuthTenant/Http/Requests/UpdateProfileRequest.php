@@ -28,7 +28,12 @@ class UpdateProfileRequest extends FormRequest
                 'max:255',
                 Rule::unique('users', 'email')->ignore($userId),
             ],
-            'phone' => ['nullable', 'string', 'max:25'],
+            'phone' => [
+                'nullable',
+                'string',
+                'max:25',
+                Rule::unique('users', 'phone')->ignore($userId),
+            ],
         ];
     }
 }

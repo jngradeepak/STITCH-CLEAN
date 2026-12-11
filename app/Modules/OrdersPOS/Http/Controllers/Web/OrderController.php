@@ -58,8 +58,9 @@ class OrderController extends Controller
     {
         abort_unless($request->user()?->can('orders.create'), 403);
 
-        $selectedCustomer = $request->filled('customer_id')
-            ? Customer::query()->with('measurements.template')->withCount('orders')->find($request->integer('customer_id'))
+        $selectedCustomerId = $request->old('customer_id') ?: ($request->filled('customer_id') ? $request->integer('customer_id') : null);
+        $selectedCustomer = $selectedCustomerId
+            ? Customer::query()->with('measurements.template')->withCount('orders')->find((int) $selectedCustomerId)
             : null;
 
         return view('orders.pos', [

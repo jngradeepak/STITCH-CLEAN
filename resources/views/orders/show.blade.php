@@ -5,13 +5,6 @@
 @section('content')
     @php
         $statusEnum = $order->statusEnum();
-        $whatsappMessage = urlencode(
-            "Hello {$order->customer?->name}, your order {$order->order_number} at {$company->name} is currently {$statusEnum->label()}. "
-            . "Total: {$company->currency} " . number_format((float) $order->total_amount, 2)
-            . ", Balance Due: {$company->currency} " . number_format((float) $order->balance_amount, 2)
-            . ($order->delivery_date ? ", Delivery: {$order->delivery_date->format('d M Y')}" : '')
-        );
-        $whatsappPhone = preg_replace('/\D+/', '', (string) $order->customer?->phone);
     @endphp
 
     <div class="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-6">
@@ -206,7 +199,7 @@
                     <div class="flex justify-between text-amber-700 font-semibold"><span>Balance Due</span><span class="font-mono">{{ number_format((float) $order->balance_amount, 2) }}</span></div>
                 </div>
 
-                @if ((float) $order->balance_amount > 0 && auth()->user()?->can('payments.collect'))
+                @if ((float) $order->balance_amount > 0 && $order->status !== \App\Modules\OrdersPOS\Enums\OrderStatus::CANCELLED->value && auth()->user()?->can('payments.collect'))
                     <form method="POST" action="{{ route('orders.payments.store', $order) }}" class="mt-5 space-y-3 border-t border-slate-200 pt-4">
                         @csrf
                         <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-500">Collect Balance</h3>

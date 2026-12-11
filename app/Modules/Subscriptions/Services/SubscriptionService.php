@@ -72,7 +72,14 @@ class SubscriptionService
             ]);
         }
 
-        $amountInPaise = max(100, (int) round($plan->priceForCurrency('INR') * 100));
+        $inrAmount = $plan->razorpayInrAmount();
+        if ($inrAmount <= 0) {
+            throw ValidationException::withMessages([
+                'gateway' => ['Razorpay INR price is not configured for this plan.'],
+            ]);
+        }
+
+        $amountInPaise = max(100, (int) round($inrAmount * 100));
 
         $response = Http::withBasicAuth($key, $secret)
             ->timeout(12)
@@ -133,6 +140,12 @@ class SubscriptionService
         $settingsService = app(PlatformSettingsService::class);
         $currency = $settingsService->saasCurrency();
         $planPrice = $plan->priceForCurrency($currency);
+        if ($planPrice <= 0) {
+            throw ValidationException::withMessages([
+                'gateway' => ['Stripe checkout requires a plan price greater than zero.'],
+            ]);
+        }
+
         $isZeroDecimal = $settingsService->isZeroDecimalCurrency($currency);
         $unitAmount = $isZeroDecimal
             ? max(1, (int) round($planPrice))
@@ -293,6 +306,10 @@ class SubscriptionService
         }
 
         if (empty($parts['t']) || empty($parts['v1'])) {
+            return false;
+        }
+
+        if (abs(time() - (int) $parts['t']) > 300) {
             return false;
         }
 

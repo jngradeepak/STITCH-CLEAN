@@ -56,8 +56,10 @@ class WorkshopController extends Controller
                 fn ($q) => $q->whereHas('assignments', fn ($aq) => $aq->where('karigar_id', $filterWorkerId))
             )
             ->when($filterStatus === 'unassigned', function ($q): void {
-                $q->whereDoesntHave('assignments')
-                    ->orWhere('status', OrderStatus::REWORK->value);
+                $q->where(function ($sub): void {
+                    $sub->whereDoesntHave('assignments')
+                        ->orWhere('status', OrderStatus::REWORK->value);
+                });
             })
             ->when($filterStatus === 'assigned', function ($q): void {
                 $q->whereHas('assignments', fn ($aq) => $aq->where('status', '!=', 'completed'));
@@ -146,10 +148,16 @@ class WorkshopController extends Controller
 
     public function scanStage(ScanStageUpdateRequest $request, WorkshopService $workshopService): RedirectResponse
     {
+        $user = $request->user();
+        $isKarigarOnly = $user?->role_type === UserRole::MASTER_KARIGAR->value
+            && ! $user->can('orders.update_status')
+            && ! $user->can('wages.manage');
+
         $item = $workshopService->scanAndAdvanceItem(
             $request->string('code')->toString(),
             OrderStatus::from($request->string('status')->toString()),
-            $request->user()?->id
+            $user?->id,
+            $isKarigarOnly ? (int) $user->id : null
         );
 
         return back()->with('status', "Tag {$item->item_tag_code} moved to {$item->status}.");
@@ -164,8 +172,8 @@ class WorkshopController extends Controller
 
         return view('workshop.wages', [
             'ledger' => PaginatorHelper::paginateCollection($allWorkers, $perPage, $request),
-            'allWorkers' => $allWorkers,
-            'monthlyWorkers' => $allWorkers->where('wage_type', 'monthly')->where('monthly_salary', '>', 0)->values(),
+            'allWorkers' => $allWorkers->where('is_active', true)->values(),
+            'monthlyWorkers' => $allWorkers->where('is_active', true)->where('wage_type', 'monthly')->where('monthly_salary', '>', 0)->values(),
             'perPage' => $perPage,
             'recentPayouts' => KarigarPayout::query()->with('karigar')->latest('id')->limit(20)->get(),
             'recentSalaryCredits' => StaffSalaryCredit::query()->with('staffUser')->latest('id')->limit(15)->get(),
