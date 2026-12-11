@@ -1,12 +1,12 @@
 @extends('layouts.app')
 
-@section('title', __('Staff & Karigars'))
+@section('title', __('Staff & Tailors'))
 
 @section('content')
     <div class="grid gap-8 lg:grid-cols-3">
         <div class="lg:col-span-2">
-            <h1 class="text-2xl font-bold text-slate-900">{{ __('Staff & Karigars') }}</h1>
-            <p class="mt-1 text-sm text-slate-500">{{ __('Manage counter staff, master tailors, karigars, and delivery riders.') }}</p>
+            <h1 class="text-2xl font-bold text-slate-900">{{ __('Staff & Tailors') }}</h1>
+            <p class="mt-1 text-sm text-slate-500">{{ __('Manage counter staff, master tailors, workshop workers, and delivery riders.') }}</p>
 
             <div class="mt-6 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
                 <table class="w-full text-left text-sm">
@@ -27,7 +27,7 @@
                                     <div class="font-medium text-slate-900">{{ $membership->user?->name }}</div>
                                     <div class="text-xs text-slate-500">{{ $membership->user?->phone }} • {{ $membership->user?->email }}</div>
                                 </td>
-                                <td class="px-4 py-3 text-slate-600">{{ str_replace('_', ' ', ucfirst($membership->role_name)) }}</td>
+                                <td class="px-4 py-3 text-slate-600">{{ \App\Modules\AuthTenant\Enums\UserRole::tryFrom($membership->role_name)?->label() ?? str_replace('_', ' ', ucfirst($membership->role_name)) }}</td>
                                 <td class="px-4 py-3 text-slate-600">{{ $membership->branch?->name ?? 'All' }}</td>
                                 <td class="px-4 py-3 text-slate-600">
                                     <div class="font-medium text-slate-800">{{ $membership->wageLabel() }}</div>
@@ -78,7 +78,7 @@
             @php
                 $isCreateErrorRestore = old('_modal') !== 'edit-staff';
             @endphp
-            <h2 class="text-base font-semibold text-slate-900">{{ __('Add Staff / Karigar') }}</h2>
+            <h2 class="text-base font-semibold text-slate-900">{{ __('Add Staff / Tailor') }}</h2>
             <p class="mt-1 text-xs text-slate-500">{{ __('Create a team account and assign their role, branch, and wage mode.') }}</p>
             <form method="POST" action="{{ route('tenant.staff.store') }}" autocomplete="off" class="mt-4 space-y-4">
                 @csrf
@@ -134,10 +134,10 @@
                            placeholder="e.g. 15000"
                            value="{{ $isCreateErrorRestore ? old('monthly_salary') : '' }}"
                            class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 font-mono text-sm text-slate-900 focus:border-blue-950 focus:ring-1 focus:ring-blue-600 focus:outline-none">
-                    <p class="mt-1 text-xs text-slate-500">Fixed monthly pay; you can credit and pay it from Karigar &amp; Staff Wages.</p>
+                    <p class="mt-1 text-xs text-slate-500">Fixed monthly pay; you can credit and pay it from Worker Wages.</p>
                 </div>
                 <p id="piece_rate_hint" class="hidden rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600">
-                    Per-piece wage is calculated automatically from each service's default karigar rate (or custom workshop assignment).
+                    Per-piece wage is calculated automatically from each service's default worker rate (or custom workshop assignment).
                 </p>
                 <div>
                     <label for="password" class="block text-sm font-medium text-slate-600">Password</label>
@@ -160,7 +160,7 @@
         <div class="w-full max-w-2xl rounded-2xl border border-slate-200 bg-white shadow-xl">
             <div class="flex items-center justify-between border-b border-slate-200 px-6 py-4">
                 <div>
-                    <h2 id="staff-edit-modal-title" class="text-lg font-bold text-slate-900">Edit Staff / Karigar</h2>
+                    <h2 id="staff-edit-modal-title" class="text-lg font-bold text-slate-900">Edit Staff / Tailor</h2>
                     <p class="mt-0.5 text-xs text-slate-500">Update member details, role, branch, wage type, or password.</p>
                 </div>
                 <button type="button" data-close-staff-modal

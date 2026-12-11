@@ -77,8 +77,8 @@
             <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
                 <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4">
                     <div>
-                        <h2 class="text-lg font-semibold text-slate-900">Stripe (Global USD Cards)</h2>
-                        <p class="text-xs text-slate-500">Used for international Stripe Checkout sessions.</p>
+                        <h2 class="text-lg font-semibold text-slate-900">Stripe (Global Multi-Currency Cards)</h2>
+                        <p class="text-xs text-slate-500">Used for international Stripe Checkout sessions in your selected SaaS Currency.</p>
                     </div>
                     <span class="rounded-full px-2.5 py-0.5 text-xs font-semibold {{ $configured['stripe_secret'] ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700' }}">
                         {{ $configured['stripe_secret'] ? 'Configured' : 'Not Configured' }}
@@ -135,7 +135,18 @@
                     <p class="text-xs text-slate-500">Switch between Multi-Tenant SaaS limits or Self-Hosted standalone mode, and set global WhatsApp API credentials.</p>
                 </div>
 
-                <div class="mt-4 grid gap-4 sm:grid-cols-2">
+                <div class="mt-4 grid gap-4 sm:grid-cols-3">
+                    <div>
+                        <label for="saas_currency" class="block text-sm font-medium text-slate-600">{{ __('SaaS Pricing Currency') }}</label>
+                        <select id="saas_currency" name="saas_currency"
+                                class="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900">
+                            @foreach ($currencies as $code => $label)
+                                <option value="{{ $code }}" @selected(old('saas_currency', $saasCurrency) === $code)>{{ $label }}</option>
+                            @endforeach
+                        </select>
+                        <p class="mt-1 text-[11px] text-slate-500">Displayed on your landing pricing cards, billing page, and Stripe Checkout.</p>
+                    </div>
+
                     <div>
                         <label for="deployment_mode" class="block text-sm font-medium text-slate-600">Deployment Mode</label>
                         <select id="deployment_mode" name="deployment_mode"

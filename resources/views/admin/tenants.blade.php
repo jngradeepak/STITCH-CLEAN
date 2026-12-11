@@ -69,7 +69,7 @@
                                         <option value="{{ $plan->id }}">{{ $plan->name }}</option>
                                     @endforeach
                                 </select>
-                                <input type="hidden" name="currency" value="{{ $company->currency === 'USD' ? 'USD' : 'INR' }}">
+                                <input type="hidden" name="currency" value="{{ $saasCurrency }}">
                                 <button type="submit" class="rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700 hover:bg-blue-100">
                                     {{ __('Assign') }}
                                 </button>

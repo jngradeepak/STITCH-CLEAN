@@ -11,7 +11,7 @@ Route::get('/', function () {
     $plans = collect();
     try {
         if (Schema::hasTable('plans')) {
-            $plans = Plan::query()->where('is_active', true)->orderBy('price_inr')->get();
+            $plans = Plan::query()->where('is_active', true)->orderedByPrice()->get();
         }
     } catch (\Throwable) {
         $plans = collect();

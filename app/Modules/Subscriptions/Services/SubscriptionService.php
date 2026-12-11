@@ -3,6 +3,7 @@
 namespace App\Modules\Subscriptions\Services;
 
 use App\Modules\AuthTenant\Models\Company;
+use App\Modules\AuthTenant\Services\PlatformSettingsService;
 use App\Modules\OrdersPOS\Models\Order;
 use App\Modules\Subscriptions\Models\Plan;
 use App\Modules\Subscriptions\Models\SaasPayment;
@@ -71,7 +72,7 @@ class SubscriptionService
             ]);
         }
 
-        $amountInPaise = max(100, (int) round((float) $plan->price_inr * 100));
+        $amountInPaise = max(100, (int) round($plan->priceForCurrency('INR') * 100));
 
         $response = Http::withBasicAuth($key, $secret)
             ->timeout(12)
@@ -129,7 +130,13 @@ class SubscriptionService
             ]);
         }
 
-        $amountInCents = max(100, (int) round((float) $plan->price_usd * 100));
+        $settingsService = app(PlatformSettingsService::class);
+        $currency = $settingsService->saasCurrency();
+        $planPrice = $plan->priceForCurrency($currency);
+        $isZeroDecimal = $settingsService->isZeroDecimalCurrency($currency);
+        $unitAmount = $isZeroDecimal
+            ? max(1, (int) round($planPrice))
+            : max(100, (int) round($planPrice * 100));
 
         $response = Http::withToken($secret)
             ->asForm()
@@ -138,12 +145,13 @@ class SubscriptionService
                 'mode' => 'payment',
                 'success_url' => $successUrl,
                 'cancel_url' => $cancelUrl,
-                'line_items[0][price_data][currency]' => 'usd',
-                'line_items[0][price_data][unit_amount]' => $amountInCents,
+                'line_items[0][price_data][currency]' => strtolower($currency),
+                'line_items[0][price_data][unit_amount]' => $unitAmount,
                 'line_items[0][price_data][product_data][name]' => "Stitch & Clean — {$plan->name}",
                 'line_items[0][quantity]' => 1,
                 'metadata[company_id]' => (string) $company->id,
                 'metadata[plan_slug]' => $plan->slug,
+                'metadata[saas_currency]' => $currency,
             ]);
 
         if (! $response->successful() || empty($response->json('url'))) {
@@ -197,8 +205,9 @@ class SubscriptionService
 
         $plan = Plan::query()->where('slug', $planSlug)->firstOrFail();
         $transactionId = (string) ($session['payment_intent'] ?? $sessionId);
+        $currency = strtoupper((string) ($session['currency'] ?? $session['metadata']['saas_currency'] ?? app(PlatformSettingsService::class)->saasCurrency()));
 
-        return $this->activatePlan($company, $plan, 'stripe', $transactionId, 'USD');
+        return $this->activatePlan($company, $plan, 'stripe', $transactionId, $currency);
     }
 
     public function activatePlan(
@@ -237,7 +246,7 @@ class SubscriptionService
                 'ends_at' => now()->addDays($days),
             ]);
 
-            $amount = strtoupper($currency) === 'USD' ? (float) $plan->price_usd : (float) $plan->price_inr;
+            $amount = $plan->priceForCurrency($currency);
 
             SaasPayment::query()->create([
                 'company_id' => $company->id,

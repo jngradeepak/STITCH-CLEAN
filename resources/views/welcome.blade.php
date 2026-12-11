@@ -1,5 +1,7 @@
 @php
-    $website = app(\App\Modules\AuthTenant\Services\PlatformSettingsService::class)->website();
+    $settingsService = app(\App\Modules\AuthTenant\Services\PlatformSettingsService::class);
+    $website = $settingsService->website();
+    $saasCurrency = $settingsService->saasCurrency();
     $primaryCtaUrl = $website['hero_primary_cta_url'] !== '' ? $website['hero_primary_cta_url'] : route('register');
     $secondaryCtaUrl = $website['hero_secondary_cta_url'] !== '' ? $website['hero_secondary_cta_url'] : route('login');
 @endphp
@@ -162,8 +164,8 @@
                         <div>
                             <h3 class="text-lg font-bold text-slate-900">{{ $plan->name }}</h3>
                             <div class="mt-3 font-mono text-3xl font-bold text-blue-600">
-                                &#8377;{{ number_format((float) $plan->price_inr, 0) }}
-                                <span class="text-xs font-normal text-slate-500">/ {{ $plan->billing_cycle }} (or ${{ number_format((float) $plan->price_usd, 0) }})</span>
+                                {{ $settingsService->formatSaasPrice($plan->priceForCurrency($saasCurrency), $saasCurrency) }}
+                                <span class="text-xs font-normal text-slate-500">/ {{ $plan->billing_cycle }}</span>
                             </div>
                             <ul class="mt-5 space-y-2 text-sm text-slate-600">
                                 <li>Up to {{ $plan->max_branches }} Branch(es)</li>

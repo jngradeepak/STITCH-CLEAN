@@ -143,7 +143,7 @@
                         'icon' => 'workshop',
                     ] : null,
                     $user?->can('wages.manage') ? [
-                        'label' => __('Karigar Wages'),
+                        'label' => __('Worker Wages'),
                         'href' => route('workshop.wages'),
                         'active' => request()->routeIs('workshop.wages'),
                         'icon' => 'wages',
@@ -207,7 +207,7 @@
                         'icon' => 'branches',
                     ] : null,
                     $user?->can('staff.manage') ? [
-                        'label' => __('Staff & Karigars'),
+                        'label' => __('Staff & Tailors'),
                         'href' => route('tenant.staff.index'),
                         'active' => request()->routeIs('tenant.staff.*'),
                         'icon' => 'staff',
@@ -381,7 +381,7 @@
 
                         <div class="absolute right-0 z-40 mt-2 w-80 rounded-2xl border border-slate-200 bg-white p-3 shadow-lg">
                             <div class="flex items-center justify-between border-b border-slate-100 pb-2">
-                                <span class="text-xs font-semibold uppercase tracking-wider text-slate-600">{{ __('Karigar Completed') }}</span>
+                                <span class="text-xs font-semibold uppercase tracking-wider text-slate-600">{{ __('Workshop Completed') }}</span>
                                 <a href="{{ route('workshop.index') }}" class="text-xs font-medium text-blue-600 hover:underline">{{ __('Open Workshop') }}</a>
                             </div>
                             <div class="mt-2 max-h-64 space-y-2 overflow-y-auto">

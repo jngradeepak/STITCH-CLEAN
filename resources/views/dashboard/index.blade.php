@@ -185,7 +185,7 @@
             @endcan
             @can('staff.manage')
                 <a href="{{ route('tenant.staff.index') }}" class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:border-blue-500">
-                    {{ __('Add Staff / Karigar') }}
+                    {{ __('Add Staff / Tailor') }}
                 </a>
             @endcan
         </div>

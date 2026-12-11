@@ -6,6 +6,8 @@ return [
      */
     'deployment_mode' => env('APP_DEPLOYMENT_MODE', 'saas'),
 
+    'saas_currency' => env('SAAS_CURRENCY', 'USD'),
+
     'self_hosted_license_key' => env('SELF_HOSTED_LICENSE_KEY'),
 
     'install_lock_path' => storage_path('installed'),
@@ -44,7 +46,7 @@ return [
         'header_show_locale' => '1',
         'hero_badge' => 'Multi-Tenant SaaS & Self-Hosted • Tailoring + Dry Cleaning',
         'hero_title' => 'Every Garment. Every Measurement. Every Order.',
-        'hero_subtitle' => 'Replace paper slips and measurement registers with 30-second Counter POS booking, barcode/QR garment tags, karigar piece-rate wages, thermal receipts, and WhatsApp alerts.',
+        'hero_subtitle' => 'Replace paper slips and measurement registers with 30-second Counter POS booking, barcode/QR garment tags, piece-rate worker wages, thermal receipts, and WhatsApp alerts.',
         'hero_primary_cta_text' => 'Register Your Shop (30-Day Trial)',
         'hero_primary_cta_url' => '',
         'hero_secondary_cta_text' => 'Sign In to Live Counter',
@@ -61,7 +63,7 @@ return [
         'workflow_2_description' => 'Pre-wash stain photo check → Tag & Sort → Washing / Dry Clean → Steam Ironing → Packed / Ready → Delivered.',
         'show_pricing' => '1',
         'pricing_title' => 'Simple SaaS Pricing',
-        'pricing_subtitle' => 'Start with a 30-day free trial. Upgrade anytime via Razorpay or Stripe.',
+        'pricing_subtitle' => 'Start with a 30-day free trial. Upgrade anytime.',
         'pricing_cta_text' => 'Start 30-Day Trial',
         'footer_description' => 'Complete Counter POS, Workshop, Garment Tagging & Billing platform for Tailors, Boutiques & Dry Cleaners.',
         'footer_links' => null,
@@ -99,6 +101,38 @@ return [
         'PHP' => 'PHP — Philippine Peso (₱)',
         'IDR' => 'IDR — Indonesian Rupiah',
         'JPY' => 'JPY — Japanese Yen (¥)',
+    ],
+
+    'currency_symbols' => [
+        'USD' => '$',
+        'INR' => '₹',
+        'AED' => 'AED ',
+        'GBP' => '£',
+        'EUR' => '€',
+        'SAR' => 'SAR ',
+        'QAR' => 'QAR ',
+        'KWD' => 'KWD ',
+        'OMR' => 'OMR ',
+        'BHD' => 'BHD ',
+        'CAD' => 'C$',
+        'AUD' => 'A$',
+        'NZD' => 'NZ$',
+        'SGD' => 'S$',
+        'MYR' => 'RM ',
+        'BDT' => '৳',
+        'PKR' => '₨',
+        'LKR' => 'LKR ',
+        'NPR' => 'NPR ',
+        'ZAR' => 'R',
+        'NGN' => '₦',
+        'KES' => 'KES ',
+        'PHP' => '₱',
+        'IDR' => 'Rp ',
+        'JPY' => '¥',
+    ],
+
+    'zero_decimal_currencies' => [
+        'BIF', 'CLP', 'DJF', 'GNF', 'JPY', 'KMF', 'KRW', 'MGA', 'PYG', 'RWF', 'UGX', 'VND', 'VUV', 'XAF', 'XOF', 'XPF',
     ],
 
     'countries' => [

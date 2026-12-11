@@ -19,7 +19,7 @@ enum UserRole: string
             self::SUPER_ADMIN => __('Super Admin'),
             self::SHOP_OWNER => __('Shop Owner'),
             self::COUNTER_STAFF => __('Counter Manager / Staff'),
-            self::MASTER_KARIGAR => __('Master / Karigar'),
+            self::MASTER_KARIGAR => __('Master Tailor'),
             self::DELIVERY_STAFF => __('Delivery Staff'),
         };
     }

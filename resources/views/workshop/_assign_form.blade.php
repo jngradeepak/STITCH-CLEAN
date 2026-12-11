@@ -7,7 +7,7 @@
 <form method="POST" action="{{ route('workshop.items.assign', $item) }}" class="mt-3 flex flex-wrap items-center gap-2" data-assign-form>
     @csrf
     <select name="karigar_id" required class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900">
-        <option value="">Select Karigar / Worker...</option>
+        <option value="">Select Tailor / Worker...</option>
         @foreach ($workers as $worker)
             @php
                 $isPiece = $worker->wage_type === 'piece_rate';

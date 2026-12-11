@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', __('Workshop & Karigar Board'))
+@section('title', __('Workshop & Worker Board'))
 
 @section('content')
     @php
@@ -29,12 +29,12 @@
 
     <div class="flex flex-wrap items-center justify-between gap-4">
         <div>
-            <h1 class="text-2xl font-bold text-slate-900">{{ __('Workshop & Karigar Board') }}</h1>
+            <h1 class="text-2xl font-bold text-slate-900">{{ __('Workshop & Worker Board') }}</h1>
             <p class="mt-1 text-sm text-slate-500">{{ __('Assign garments, see who is working on what, and track every worker action in one table.') }}</p>
         </div>
         @can('wages.manage')
             <a href="{{ route('workshop.wages') }}" class="rounded-lg bg-blue-950 px-4 py-2 text-sm font-semibold text-white shadow-xs hover:bg-blue-900">
-                {{ __('Karigar Wage Ledger') }}
+                {{ __('Worker Wage Ledger') }}
             </a>
         @endcan
     </div>
@@ -49,7 +49,7 @@
         <div class="rounded-2xl border border-amber-200 bg-amber-50/40 p-4 shadow-xs">
             <div class="text-xs font-medium uppercase tracking-wider text-amber-800">{{ __('In-Progress Jobs') }} ({{ $activeAssignmentsCount }})</div>
             <div class="mt-1.5 text-2xl font-bold text-amber-700">{{ $activeAssignmentsCount }}</div>
-            <div class="mt-0.5 text-xs text-amber-700/80">{{ __('Currently with karigars') }}</div>
+            <div class="mt-0.5 text-xs text-amber-700/80">{{ __('Currently with workers') }}</div>
         </div>
         <div class="rounded-2xl border border-emerald-200 bg-emerald-50/40 p-4 shadow-xs">
             <div class="text-xs font-medium uppercase tracking-wider text-emerald-800">{{ __('Completed Jobs') }} ({{ $completedAssignmentsCount }})</div>
@@ -269,7 +269,7 @@
                                     @if ($activeJob)
                                         Assigned to <strong>{{ $activeJob->karigar?->name }}</strong> for {{ ucfirst(str_replace('_', ' ', $activeJob->stage)) }}.
                                     @elseif ($completedJobs->isNotEmpty())
-                                        Karigar work completed{{ $latestJob?->completed_at ? ' on '.$latestJob->completed_at->format('d M, h:i A') : '' }}.
+                                        Worker task completed{{ $latestJob?->completed_at ? ' on '.$latestJob->completed_at->format('d M, h:i A') : '' }}.
                                     @else
                                         Waiting for assignment.
                                     @endif

@@ -110,7 +110,7 @@ class WorkshopService
                     'from_status' => $previous,
                     'to_status' => OrderStatus::FINISHING_IRONING->value,
                     'changed_by' => $actorId,
-                    'notes' => "Karigar completed {$assignment->stage}.",
+                    'notes' => "Worker completed {$assignment->stage}.",
                 ]);
             } else {
                 OrderStatusLog::query()->create([
@@ -119,7 +119,7 @@ class WorkshopService
                     'from_status' => $previous,
                     'to_status' => $previous,
                     'changed_by' => $actorId,
-                    'notes' => "Karigar completed {$assignment->stage}.",
+                    'notes' => "Worker completed {$assignment->stage}.",
                 ]);
             }
 

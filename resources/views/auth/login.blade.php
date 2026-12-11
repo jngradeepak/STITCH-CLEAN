@@ -78,7 +78,7 @@
                 </button>
                 <button type="button" data-demo-email="karigar@stitchclean.com"
                         class="demo-fill-btn rounded-lg border border-blue-200 bg-white px-2.5 py-1.5 font-medium text-blue-700 hover:bg-blue-100">
-                    Master Karigar
+                    Master Tailor
                 </button>
                 <button type="button" data-demo-email="admin@stitchclean.com"
                         class="demo-fill-btn rounded-lg border border-blue-200 bg-white px-2.5 py-1.5 font-medium text-blue-700 hover:bg-blue-100">

@@ -35,9 +35,17 @@
             <div class="mt-1 text-xs text-slate-500">{{ __('Total orders booked') }}</div>
         </div>
         <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-            <div class="text-xs font-medium uppercase tracking-wider text-slate-500">{{ __('SaaS Revenue') }}</div>
-            <div class="mt-2 font-mono text-2xl font-bold text-emerald-600">&#8377;{{ number_format($revenueInr, 0) }}</div>
-            <div class="mt-1 font-mono text-xs text-slate-500">+ ${{ number_format($revenueUsd, 2) }} USD</div>
+            <div class="text-xs font-medium uppercase tracking-wider text-slate-500">{{ __('SaaS Revenue') }} ({{ $saasCurrency }})</div>
+            <div class="mt-2 font-mono text-2xl font-bold text-emerald-600">{{ $primaryRevenueFormatted }}</div>
+            @if ($otherRevenues !== [])
+                <div class="mt-1 font-mono text-xs text-slate-500">
+                    @foreach ($otherRevenues as $code => $amount)
+                        + {{ $settingsService->formatSaasPrice($amount, $code) }} {{ $code }}@if (! $loop->last) • @endif
+                    @endforeach
+                </div>
+            @else
+                <div class="mt-1 text-xs text-slate-500">{{ __('Captured subscription payments') }}</div>
+            @endif
         </div>
     </div>
 

@@ -23,6 +23,7 @@ class PlatformSettingsService
      */
     public const CONFIG_MAP = [
         'deployment_mode' => 'stitch_clean.deployment_mode',
+        'saas_currency' => 'stitch_clean.saas_currency',
         'self_hosted_license_key' => 'stitch_clean.self_hosted_license_key',
         'razorpay_key' => 'stitch_clean.gateways.razorpay.key',
         'razorpay_secret' => 'stitch_clean.gateways.razorpay.secret',
@@ -226,7 +227,7 @@ class PlatformSettingsService
             'header_show_locale' => $this->toBool($raw['header_show_locale'] ?? '1', true),
             'hero_badge' => trim((string) ($raw['hero_badge'] ?? 'Multi-Tenant SaaS & Self-Hosted • Tailoring + Dry Cleaning')),
             'hero_title' => $this->nonEmptyString($raw['hero_title'] ?? null, 'Every Garment. Every Measurement. Every Order.'),
-            'hero_subtitle' => trim((string) ($raw['hero_subtitle'] ?? 'Replace paper slips and measurement registers with 30-second Counter POS booking, barcode/QR garment tags, karigar piece-rate wages, thermal receipts, and WhatsApp alerts.')),
+            'hero_subtitle' => trim((string) ($raw['hero_subtitle'] ?? 'Replace paper slips and measurement registers with 30-second Counter POS booking, barcode/QR garment tags, piece-rate worker wages, thermal receipts, and WhatsApp alerts.')),
             'hero_primary_cta_text' => $this->nonEmptyString($raw['hero_primary_cta_text'] ?? null, 'Register Your Shop (30-Day Trial)'),
             'hero_primary_cta_url' => trim((string) ($raw['hero_primary_cta_url'] ?? '')),
             'hero_secondary_cta_text' => trim((string) ($raw['hero_secondary_cta_text'] ?? 'Sign In to Live Counter')),
@@ -243,7 +244,7 @@ class PlatformSettingsService
             'workflow_2_description' => trim((string) ($raw['workflow_2_description'] ?? 'Pre-wash stain photo check → Tag & Sort → Washing / Dry Clean → Steam Ironing → Packed / Ready → Delivered.')),
             'show_pricing' => $this->toBool($raw['show_pricing'] ?? '1', true),
             'pricing_title' => $this->nonEmptyString($raw['pricing_title'] ?? null, 'Simple SaaS Pricing'),
-            'pricing_subtitle' => trim((string) ($raw['pricing_subtitle'] ?? 'Start with a 30-day free trial. Upgrade anytime via Razorpay or Stripe.')),
+            'pricing_subtitle' => trim((string) ($raw['pricing_subtitle'] ?? 'Start with a 30-day free trial. Upgrade anytime.')),
             'pricing_cta_text' => $this->nonEmptyString($raw['pricing_cta_text'] ?? null, 'Start 30-Day Trial'),
             'footer_description' => trim((string) ($raw['footer_description'] ?? '')),
             'footer_links' => $this->decodeLinks($raw['footer_links'] ?? null, $this->defaultFooterLinks()),
@@ -305,7 +306,7 @@ class PlatformSettingsService
                 'description' => 'Generate piece-level garment tags (`ORD-1001-1/3`) and scan with a USB scanner or camera to update workshop stages.',
             ],
             [
-                'badge' => 'Workshop & Karigars',
+                'badge' => 'Workshop & Tailors',
                 'title' => 'Piece-Rate Wage Ledger',
                 'description' => 'Assign cutting/stitching/washing tasks to karigars, track completion, record advance payouts, and settle net balances.',
             ],
@@ -555,5 +556,39 @@ class PlatformSettingsService
         }
 
         return $items;
+    }
+
+    public function saasCurrency(): string
+    {
+        $configured = strtoupper(trim((string) config('stitch_clean.saas_currency', 'USD')));
+        $supported = array_keys((array) config('stitch_clean.currencies', ['USD' => 'USD']));
+
+        return in_array($configured, $supported, true) ? $configured : 'USD';
+    }
+
+    public function currencySymbol(?string $currency = null): string
+    {
+        $code = strtoupper(trim((string) ($currency ?: $this->saasCurrency())));
+        $symbols = (array) config('stitch_clean.currency_symbols', []);
+
+        return (string) ($symbols[$code] ?? ($code.' '));
+    }
+
+    public function isZeroDecimalCurrency(?string $currency = null): bool
+    {
+        $code = strtoupper(trim((string) ($currency ?: $this->saasCurrency())));
+        $zeroDecimals = (array) config('stitch_clean.zero_decimal_currencies', []);
+
+        return in_array($code, $zeroDecimals, true);
+    }
+
+    public function formatSaasPrice(float $amount, ?string $currency = null): string
+    {
+        $code = strtoupper(trim((string) ($currency ?: $this->saasCurrency())));
+        $symbol = $this->currencySymbol($code);
+        $hasFraction = ! $this->isZeroDecimalCurrency($code) && abs($amount - round($amount)) >= 0.005;
+        $decimals = $hasFraction ? 2 : 0;
+
+        return $symbol.number_format($amount, $decimals);
     }
 }

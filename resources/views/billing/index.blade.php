@@ -34,7 +34,7 @@
 
     @if (! $isSelfHosted && ! $razorpayConfigured && ! $stripeConfigured)
         <div class="mt-6 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-            Online payment gateways (Razorpay / Stripe) are not configured yet. Set API keys in <code class="font-mono">.env</code> or contact your platform Super Admin for manual plan assignment.
+            Online payment gateways (Stripe / Razorpay) are not configured yet. Configure API keys in Super Admin Settings (or <code class="font-mono">.env</code>) or contact your platform Super Admin for manual plan assignment.
         </div>
     @endif
 
@@ -42,6 +42,9 @@
         @foreach ($plans as $plan)
             @php
                 $isCurrent = $company->activeSubscription?->plan_id === $plan->id && $company->activeSubscription?->status === 'active';
+                $formattedPlanPrice = $settingsService->formatSaasPrice($plan->priceForCurrency($saasCurrency), $saasCurrency);
+                $showRazorpayButton = $razorpayConfigured || (! $stripeConfigured && $saasCurrency === 'INR');
+                $showStripeButton = $stripeConfigured || ! $showRazorpayButton;
             @endphp
             <div class="flex flex-col justify-between rounded-2xl border {{ $isCurrent ? 'border-blue-500 ring-2 ring-blue-100' : 'border-slate-200' }} bg-white p-6 shadow-xs">
                 <div>
@@ -52,8 +55,8 @@
                         @endif
                     </div>
                     <div class="mt-2 font-mono text-2xl font-bold text-blue-600">
-                        &#8377;{{ number_format((float) $plan->price_inr, 0) }}
-                        <span class="text-xs font-normal text-slate-500">/ {{ $plan->billing_cycle }} (or ${{ number_format((float) $plan->price_usd, 0) }})</span>
+                        {{ $formattedPlanPrice }}
+                        <span class="text-xs font-normal text-slate-500">/ {{ $plan->billing_cycle }}</span>
                     </div>
                     <ul class="mt-4 space-y-2 text-xs text-slate-600">
                         <li>Branches: Up to {{ $plan->max_branches }}</li>
@@ -64,22 +67,26 @@
 
                 @if (! $isSelfHosted)
                     <div class="mt-6 space-y-2">
-                        <button type="button"
-                                data-razorpay-plan="{{ $plan->id }}"
-                                @disabled(! $razorpayConfigured)
-                                class="w-full rounded-lg bg-blue-950 px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-blue-900 disabled:cursor-not-allowed disabled:opacity-50">
-                            Pay &#8377;{{ number_format((float) $plan->price_inr, 0) }} with Razorpay
-                        </button>
-
-                        <form method="POST" action="{{ route('billing.stripe.checkout') }}">
-                            @csrf
-                            <input type="hidden" name="plan_id" value="{{ $plan->id }}">
-                            <button type="submit"
-                                    @disabled(! $stripeConfigured)
-                                    class="w-full rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50">
-                                Pay ${{ number_format((float) $plan->price_usd, 0) }} with Stripe
+                        @if ($showRazorpayButton)
+                            <button type="button"
+                                    data-razorpay-plan="{{ $plan->id }}"
+                                    @disabled(! $razorpayConfigured)
+                                    class="w-full rounded-lg bg-blue-950 px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-blue-900 disabled:cursor-not-allowed disabled:opacity-50">
+                                Pay &#8377;{{ number_format((float) $plan->priceForCurrency('INR'), 0) }} with Razorpay
                             </button>
-                        </form>
+                        @endif
+
+                        @if ($showStripeButton)
+                            <form method="POST" action="{{ route('billing.stripe.checkout') }}">
+                                @csrf
+                                <input type="hidden" name="plan_id" value="{{ $plan->id }}">
+                                <button type="submit"
+                                        @disabled(! $stripeConfigured)
+                                        class="w-full rounded-lg {{ $showRazorpayButton ? 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50' : 'bg-blue-950 text-white shadow-xs hover:bg-blue-900' }} px-4 py-2 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-50">
+                                    Pay {{ $formattedPlanPrice }} with Stripe
+                                </button>
+                            </form>
+                        @endif
                     </div>
                 @endif
             </div>

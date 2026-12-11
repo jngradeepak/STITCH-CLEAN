@@ -6,7 +6,7 @@
     <div class="flex flex-wrap items-center justify-between gap-4">
         <div>
             <h1 class="text-2xl font-bold text-slate-900">{{ __('Reports & Analytics') }}</h1>
-            <p class="mt-1 text-sm text-slate-500">{{ __('Daily collections, delivery schedule, service revenue, and karigar ledger.') }}</p>
+            <p class="mt-1 text-sm text-slate-500">{{ __('Daily collections, delivery schedule, service revenue, and worker ledger.') }}</p>
         </div>
 
         <div class="flex flex-wrap gap-2">
@@ -16,7 +16,7 @@
             </a>
             <a href="{{ route('reports.export.karigars') }}"
                class="rounded-lg border border-slate-300 px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100">
-                {{ __('Export Karigar Ledger (.xlsx)') }}
+                {{ __('Export Worker Ledger (.xlsx)') }}
             </a>
         </div>
     </div>
@@ -117,7 +117,7 @@
     {{-- Karigar Performance Summary --}}
     <div class="mt-8 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
         <div class="border-b border-slate-200 bg-blue-50/50 px-5 py-3">
-            <h2 class="text-base font-semibold text-slate-900">Karigar Performance &amp; Payable Summary</h2>
+            <h2 class="text-base font-semibold text-slate-900">Worker Performance &amp; Payable Summary</h2>
         </div>
         <table class="w-full text-left text-sm">
             <thead class="border-b border-slate-200 text-xs uppercase tracking-wider text-slate-500">

@@ -4,6 +4,7 @@ namespace App\Modules\Subscriptions\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Modules\AuthTenant\Models\Company;
+use App\Modules\AuthTenant\Services\PlatformSettingsService;
 use App\Modules\Subscriptions\Models\Plan;
 use App\Modules\Subscriptions\Services\SubscriptionService;
 use App\Support\Tenancy\TenantContext;
@@ -12,10 +13,14 @@ use Illuminate\Http\Request;
 
 class SubscriptionApiController extends Controller
 {
-    public function plans(): JsonResponse
+    public function plans(PlatformSettingsService $settingsService): JsonResponse
     {
+        $saasCurrency = $settingsService->saasCurrency();
+
         return response()->json([
-            'plans' => Plan::query()->where('is_active', true)->orderBy('price_inr')->get(),
+            'saas_currency' => $saasCurrency,
+            'saas_currency_symbol' => $settingsService->currencySymbol($saasCurrency),
+            'plans' => Plan::query()->where('is_active', true)->orderedByPrice($saasCurrency)->get(),
         ]);
     }
 

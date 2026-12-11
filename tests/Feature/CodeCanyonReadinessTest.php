@@ -319,4 +319,114 @@ class CodeCanyonReadinessTest extends TestCase
         $this->post('/install/finish')->assertNotFound();
         @unlink($lockFile);
     }
+
+    public function test_saas_pricing_and_stripe_checkout_adapt_to_configured_platform_currency(): void
+    {
+        $this->seed(StitchCleanSeeder::class);
+
+        $superAdmin = User::query()->create([
+            'name' => 'Global Admin',
+            'email' => 'global.admin@stitchclean.com',
+            'phone' => '9000000077',
+            'password' => 'Password123',
+            'role_type' => UserRole::SUPER_ADMIN->value,
+            'status' => 'active',
+        ]);
+
+        // Default SaaS currency is USD on landing page (not hardcoded INR).
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('$19')
+            ->assertDontSee('&#8377;999', false);
+
+        // Super Admin switches platform SaaS currency to GBP and configures Stripe only.
+        $this->actingAs($superAdmin)
+            ->put('/admin/settings', [
+                'deployment_mode' => 'saas',
+                'saas_currency' => 'GBP',
+                'stripe_key' => 'pk_test_uk',
+                'stripe_secret' => 'sk_test_uk',
+            ])
+            ->assertRedirect('/admin/settings');
+
+        $growthPlan = Plan::query()->where('slug', 'growth-monthly')->firstOrFail();
+
+        $this->patch("/admin/plans/{$growthPlan->id}", [
+            'price' => 25,
+        ])->assertRedirect('/admin/plans');
+
+        $this->post('/admin/plans', [
+            'name' => 'UK Studio Annual',
+            'price' => 240,
+            'billing_cycle' => 'annual',
+            'max_branches' => 2,
+        ])->assertRedirect('/admin/plans');
+
+        // Landing page renders GBP pricing cleanly.
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('£25')
+            ->assertSee('£240');
+
+        // Tenant billing page shows GBP Stripe checkout and hides unconfigured Razorpay button.
+        $shop = app(ShopOnboardingService::class)->registerShop([
+            'owner_name' => 'London Tailor',
+            'shop_name' => 'Mayfair Bespoke',
+            'email' => 'owner@mayfair.co.uk',
+            'phone' => '02079460111',
+            'country_code' => 'GB',
+            'password' => 'Password123',
+        ]);
+
+        $this->actingAs($shop['user']);
+        $this->get('/billing')
+            ->assertOk()
+            ->assertSee('Pay £25 with Stripe')
+            ->assertDontSee('with Razorpay');
+
+        Http::fake([
+            'https://api.stripe.com/v1/checkout/sessions' => Http::response([
+                'id' => 'cs_uk_123',
+                'url' => 'https://checkout.stripe.com/c/pay/cs_uk_123',
+            ], 200),
+            'https://api.stripe.com/v1/checkout/sessions/cs_uk_123' => Http::response([
+                'id' => 'cs_uk_123',
+                'currency' => 'gbp',
+                'payment_status' => 'paid',
+                'payment_intent' => 'pi_uk_123',
+                'metadata' => [
+                    'company_id' => (string) $shop['company']->id,
+                    'plan_slug' => 'growth-monthly',
+                    'saas_currency' => 'GBP',
+                ],
+            ], 200),
+        ]);
+
+        $this->post('/billing/checkout/stripe', [
+            'plan_id' => $growthPlan->id,
+        ])->assertRedirect('https://checkout.stripe.com/c/pay/cs_uk_123');
+
+        Http::assertSent(fn ($request) => str_contains($request->url(), 'api.stripe.com/v1/checkout/sessions')
+            && ($request['line_items[0][price_data][currency]'] ?? null) === 'gbp'
+            && (int) ($request['line_items[0][price_data][unit_amount]'] ?? 0) === 2500);
+
+        $this->get('/billing/success/stripe?session_id=cs_uk_123')
+            ->assertRedirect('/billing');
+
+        $this->assertDatabaseHas('saas_payments', [
+            'company_id' => $shop['company']->id,
+            'gateway' => 'stripe',
+            'transaction_id' => 'pi_uk_123',
+            'currency' => 'GBP',
+            'amount' => 25.00,
+            'status' => 'captured',
+        ]);
+
+        // Super Admin dashboard displays GBP revenue in the configured SaaS currency.
+        $this->actingAs($superAdmin)
+            ->get('/admin/dashboard')
+            ->assertOk()
+            ->assertSee('SaaS Revenue (GBP)')
+            ->assertSee('£25');
+    }
 }

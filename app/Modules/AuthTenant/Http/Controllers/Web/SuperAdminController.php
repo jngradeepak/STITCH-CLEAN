@@ -24,7 +24,7 @@ use Illuminate\View\View;
  */
 class SuperAdminController extends Controller
 {
-    public function dashboard(): View
+    public function dashboard(PlatformSettingsService $settingsService): View
     {
         $totalShops = Company::query()->count();
         $activeShops = Company::query()->where('status', 'active')->count();
@@ -32,15 +32,19 @@ class SuperAdminController extends Controller
         $totalOrders = Order::withoutGlobalScopes()->count();
         $activeSubscriptions = Subscription::query()->whereIn('status', ['active', 'trial'])->count();
 
-        $revenueInr = (float) SaasPayment::query()
+        $revenueByCurrency = SaasPayment::query()
             ->where('status', 'captured')
-            ->where('currency', 'INR')
-            ->sum('amount');
+            ->selectRaw('UPPER(currency) as currency_code, SUM(amount) as total_amount')
+            ->groupByRaw('UPPER(currency)')
+            ->pluck('total_amount', 'currency_code')
+            ->map(fn ($amount) => (float) $amount)
+            ->all();
 
-        $revenueUsd = (float) SaasPayment::query()
-            ->where('status', 'captured')
-            ->where('currency', 'USD')
-            ->sum('amount');
+        $saasCurrency = $settingsService->saasCurrency();
+        $primaryRevenue = $revenueByCurrency[$saasCurrency] ?? 0.0;
+        $otherRevenues = collect($revenueByCurrency)
+            ->reject(fn ($amount, $code) => $code === $saasCurrency || $amount <= 0)
+            ->all();
 
         return view('admin.dashboard', [
             'totalShops' => $totalShops,
@@ -48,8 +52,10 @@ class SuperAdminController extends Controller
             'suspendedShops' => $suspendedShops,
             'totalOrders' => $totalOrders,
             'activeSubscriptions' => $activeSubscriptions,
-            'revenueInr' => $revenueInr,
-            'revenueUsd' => $revenueUsd,
+            'saasCurrency' => $saasCurrency,
+            'primaryRevenueFormatted' => $settingsService->formatSaasPrice($primaryRevenue, $saasCurrency),
+            'otherRevenues' => $otherRevenues,
+            'settingsService' => $settingsService,
             'recentShops' => Company::query()
                 ->with('activeSubscription.plan')
                 ->withCount(['branches', 'orders'])
@@ -64,7 +70,7 @@ class SuperAdminController extends Controller
         ]);
     }
 
-    public function tenants(Request $request): View
+    public function tenants(Request $request, PlatformSettingsService $settingsService): View
     {
         $search = trim($request->string('q')->toString());
         $statusFilter = $request->string('status')->toString();
@@ -87,7 +93,8 @@ class SuperAdminController extends Controller
 
         return view('admin.tenants', [
             'companies' => $companies,
-            'plans' => Plan::query()->where('is_active', true)->orderBy('price_inr')->get(),
+            'plans' => Plan::query()->where('is_active', true)->orderedByPrice()->get(),
+            'saasCurrency' => $settingsService->saasCurrency(),
             'search' => $search,
             'statusFilter' => $statusFilter,
             'perPage' => $perPage,
@@ -105,45 +112,70 @@ class SuperAdminController extends Controller
     public function assignTenantPlan(
         Request $request,
         Company $company,
-        SubscriptionService $subscriptionService
+        SubscriptionService $subscriptionService,
+        PlatformSettingsService $settingsService
     ): RedirectResponse {
+        $supportedCurrencies = array_keys((array) config('stitch_clean.currencies', ['USD' => 'USD', 'INR' => 'INR']));
+
         $validated = $request->validate([
             'plan_id' => ['required', 'integer', 'exists:plans,id'],
-            'currency' => ['required', Rule::in(['INR', 'USD'])],
+            'currency' => ['nullable', 'string', Rule::in($supportedCurrencies)],
             'transaction_id' => ['nullable', 'string', 'max:120'],
         ]);
 
         $plan = Plan::query()->findOrFail($validated['plan_id']);
+        $currency = strtoupper((string) ($validated['currency'] ?? $settingsService->saasCurrency()));
         $subscriptionService->activatePlan(
             $company,
             $plan,
             'manual',
             ($validated['transaction_id'] ?? null) ?: null,
-            $validated['currency']
+            $currency
         );
 
         return back()->with('status', "Assigned {$plan->name} to {$company->name}.");
     }
 
-    public function plans(): View
+    public function plans(PlatformSettingsService $settingsService): View
     {
+        $saasCurrency = $settingsService->saasCurrency();
+
         return view('admin.plans', [
-            'plans' => Plan::query()->withCount('subscriptions')->orderBy('price_inr')->get(),
+            'plans' => Plan::query()->withCount('subscriptions')->orderedByPrice($saasCurrency)->get(),
+            'saasCurrency' => $saasCurrency,
+            'saasCurrencySymbol' => $settingsService->currencySymbol($saasCurrency),
+            'settingsService' => $settingsService,
         ]);
     }
 
-    public function storePlan(Request $request): RedirectResponse
+    public function storePlan(Request $request, PlatformSettingsService $settingsService): RedirectResponse
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:120'],
             'slug' => ['nullable', 'string', 'max:120', 'unique:plans,slug'],
-            'price_inr' => ['required', 'numeric', 'min:0'],
-            'price_usd' => ['required', 'numeric', 'min:0'],
+            'price' => ['required_without_all:price_inr,price_usd', 'nullable', 'numeric', 'min:0'],
+            'price_inr' => ['required_without:price', 'nullable', 'numeric', 'min:0'],
+            'price_usd' => ['required_without:price', 'nullable', 'numeric', 'min:0'],
             'billing_cycle' => ['required', Rule::in(['monthly', 'annual'])],
             'max_branches' => ['required', 'integer', 'min:1', 'max:500'],
             'max_monthly_orders' => ['nullable', 'integer', 'min:1'],
             'whatsapp_api_enabled' => ['nullable', 'boolean'],
         ]);
+
+        $saasCurrency = $settingsService->saasCurrency();
+        $primaryPrice = array_key_exists('price', $validated) && $validated['price'] !== null
+            ? (float) $validated['price']
+            : (float) ($saasCurrency === 'INR'
+                ? ($validated['price_inr'] ?? 0)
+                : ($validated['price_usd'] ?? $validated['price_inr'] ?? 0));
+
+        $priceInr = array_key_exists('price_inr', $validated) && $validated['price_inr'] !== null
+            ? (float) $validated['price_inr']
+            : ($saasCurrency === 'INR' ? $primaryPrice : 0.0);
+
+        $priceUsd = array_key_exists('price_usd', $validated) && $validated['price_usd'] !== null
+            ? (float) $validated['price_usd']
+            : ($saasCurrency === 'USD' ? $primaryPrice : 0.0);
 
         $slug = ! empty($validated['slug'])
             ? Str::slug($validated['slug'])
@@ -156,8 +188,9 @@ class SuperAdminController extends Controller
         Plan::query()->create([
             'name' => $validated['name'],
             'slug' => $slug,
-            'price_inr' => $validated['price_inr'],
-            'price_usd' => $validated['price_usd'],
+            'price' => $primaryPrice,
+            'price_inr' => $priceInr,
+            'price_usd' => $priceUsd,
             'billing_cycle' => $validated['billing_cycle'],
             'max_branches' => $validated['max_branches'],
             'max_monthly_orders' => $validated['max_monthly_orders'] ?? null,
@@ -167,6 +200,37 @@ class SuperAdminController extends Controller
 
         return redirect()->route('admin.plans.index')
             ->with('status', 'Subscription plan created.');
+    }
+
+    public function updatePlan(
+        Request $request,
+        Plan $plan,
+        PlatformSettingsService $settingsService
+    ): RedirectResponse {
+        $validated = $request->validate([
+            'price' => ['required', 'numeric', 'min:0'],
+            'price_inr' => ['nullable', 'numeric', 'min:0'],
+        ]);
+
+        $saasCurrency = $settingsService->saasCurrency();
+        $updates = [
+            'price' => (float) $validated['price'],
+        ];
+
+        if ($saasCurrency === 'INR') {
+            $updates['price_inr'] = (float) $validated['price'];
+        } elseif ($saasCurrency === 'USD') {
+            $updates['price_usd'] = (float) $validated['price'];
+        }
+
+        if (array_key_exists('price_inr', $validated) && $validated['price_inr'] !== null) {
+            $updates['price_inr'] = (float) $validated['price_inr'];
+        }
+
+        $plan->update($updates);
+
+        return redirect()->route('admin.plans.index')
+            ->with('status', "{$plan->name} pricing updated.");
     }
 
     public function togglePlan(Plan $plan): RedirectResponse
@@ -195,6 +259,8 @@ class SuperAdminController extends Controller
         return view('admin.settings', [
             'configured' => $settingsService->configuredStatus(),
             'deploymentMode' => config('stitch_clean.deployment_mode', 'saas'),
+            'saasCurrency' => $settingsService->saasCurrency(),
+            'currencies' => config('stitch_clean.currencies', []),
             'selfHostedLicenseKey' => config('stitch_clean.self_hosted_license_key'),
             'razorpayKey' => config('stitch_clean.gateways.razorpay.key'),
             'stripeKey' => config('stitch_clean.gateways.stripe.key'),
@@ -209,8 +275,11 @@ class SuperAdminController extends Controller
                 ->withErrors(['settings' => 'Database table platform_settings not found. Run php artisan migrate first.']);
         }
 
+        $supportedCurrencies = array_keys((array) config('stitch_clean.currencies', ['USD' => 'USD']));
+
         $validated = $request->validate([
             'deployment_mode' => ['required', Rule::in(['saas', 'self_hosted'])],
+            'saas_currency' => ['nullable', 'string', Rule::in($supportedCurrencies)],
             'self_hosted_license_key' => ['nullable', 'string', 'max:255'],
             'razorpay_key' => ['nullable', 'string', 'max:255'],
             'razorpay_secret' => ['nullable', 'string', 'max:255'],

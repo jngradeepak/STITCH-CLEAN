@@ -45,6 +45,7 @@ Route::middleware(['auth', 'super_admin'])->prefix('admin')->name('admin.')->gro
     Route::post('/tenants/{company}/assign-plan', [SuperAdminController::class, 'assignTenantPlan'])->name('tenants.assign-plan');
     Route::get('/plans', [SuperAdminController::class, 'plans'])->name('plans.index');
     Route::post('/plans', [SuperAdminController::class, 'storePlan'])->name('plans.store');
+    Route::patch('/plans/{plan}', [SuperAdminController::class, 'updatePlan'])->name('plans.update');
     Route::patch('/plans/{plan}/toggle', [SuperAdminController::class, 'togglePlan'])->name('plans.toggle');
     Route::get('/payments', [SuperAdminController::class, 'payments'])->name('payments.index');
     Route::get('/settings', [SuperAdminController::class, 'settings'])->name('settings.edit');

@@ -1,12 +1,12 @@
 @extends('layouts.app')
 
-@section('title', __('Karigar Wage Ledger'))
+@section('title', __('Worker Wage Ledger'))
 
 @section('content')
     <div class="flex flex-wrap items-center justify-between gap-4">
         <div>
             <a href="{{ route('workshop.index') }}" class="text-sm text-slate-500 hover:text-slate-900">&larr; {{ __('Back to Workshop') }}</a>
-            <h1 class="mt-1 text-2xl font-bold text-slate-900">{{ __('Karigar Wage Ledger & Payouts') }}</h1>
+            <h1 class="mt-1 text-2xl font-bold text-slate-900">{{ __('Worker Wage Ledger & Payouts') }}</h1>
         </div>
         @can('reports.view')
             <a href="{{ route('reports.export.karigars') }}" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100">

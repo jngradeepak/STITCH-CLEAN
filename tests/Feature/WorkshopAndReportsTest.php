@@ -204,7 +204,7 @@ class WorkshopAndReportsTest extends TestCase
             ->assertOk()
             ->assertSee('In-Progress Jobs (0)')
             ->assertSee('Completed Jobs (1)')
-            ->assertSee('Karigar work completed')
+            ->assertSee('Worker task completed')
             ->assertSee('Mark Ready for Delivery');
 
         $this->post('/workshop/scan-stage', [
@@ -480,7 +480,7 @@ class WorkshopAndReportsTest extends TestCase
             ->assertSee('Workshop Garments &amp; Assigned Jobs', false)
             ->assertSee('Karigar Imran')
             ->assertSee('Completed by Worker')
-            ->assertSee('Karigar completed stitching.')
+            ->assertSee('Worker completed stitching.')
             ->assertSee('Karigar Bilal')
             ->assertSee('In Progress');
 

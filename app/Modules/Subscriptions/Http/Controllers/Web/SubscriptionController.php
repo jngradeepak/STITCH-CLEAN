@@ -4,6 +4,7 @@ namespace App\Modules\Subscriptions\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
 use App\Modules\AuthTenant\Models\Company;
+use App\Modules\AuthTenant\Services\PlatformSettingsService;
 use App\Modules\Subscriptions\Models\Plan;
 use App\Modules\Subscriptions\Models\SaasPayment;
 use App\Modules\Subscriptions\Services\SubscriptionService;
@@ -19,7 +20,8 @@ class SubscriptionController extends Controller
     public function index(
         Request $request,
         TenantContext $tenantContext,
-        SubscriptionService $subscriptionService
+        SubscriptionService $subscriptionService,
+        PlatformSettingsService $settingsService
     ): View {
         abort_unless($request->user()?->can('shop.manage'), 403);
 
@@ -28,10 +30,13 @@ class SubscriptionController extends Controller
             ->findOrFail($tenantContext->companyId());
 
         $perPage = PaginatorHelper::resolvePerPage($request, 10);
+        $saasCurrency = $settingsService->saasCurrency();
 
         return view('billing.index', [
             'company' => $company,
-            'plans' => Plan::query()->where('is_active', true)->orderBy('price_inr')->get(),
+            'plans' => Plan::query()->where('is_active', true)->orderedByPrice($saasCurrency)->get(),
+            'saasCurrency' => $saasCurrency,
+            'settingsService' => $settingsService,
             'isSelfHosted' => $subscriptionService->isSelfHosted(),
             'monthlyOrderCount' => $subscriptionService->monthlyOrderCount($company),
             'razorpayConfigured' => ! empty(config('stitch_clean.gateways.razorpay.key')) && ! empty(config('stitch_clean.gateways.razorpay.secret')),

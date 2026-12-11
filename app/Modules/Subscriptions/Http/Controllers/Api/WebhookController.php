@@ -4,6 +4,7 @@ namespace App\Modules\Subscriptions\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Modules\AuthTenant\Models\Company;
+use App\Modules\AuthTenant\Services\PlatformSettingsService;
 use App\Modules\Subscriptions\Models\Plan;
 use App\Modules\Subscriptions\Services\SubscriptionService;
 use Illuminate\Http\JsonResponse;
@@ -70,7 +71,9 @@ class WebhookController extends Controller
             $plan = Plan::query()->where('slug', $planSlug)->first();
 
             if ($company && $plan) {
-                $subscriptionService->activatePlan($company, $plan, 'stripe', $txId, 'USD');
+                $currency = strtoupper((string) ($request->input('data.object.currency')
+                    ?: ($metadata['saas_currency'] ?? app(PlatformSettingsService::class)->saasCurrency())));
+                $subscriptionService->activatePlan($company, $plan, 'stripe', $txId, $currency);
             }
         }
 

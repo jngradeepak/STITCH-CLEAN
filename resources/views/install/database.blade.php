@@ -34,10 +34,20 @@
             </div>
         </div>
 
-        <div>
-            <label for="app_url" class="block text-xs font-medium text-slate-600">Application URL</label>
-            <input id="app_url" name="app_url" type="url" value="{{ old('app_url', $appUrl) }}" required
-                   class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900">
+        <div class="grid gap-3 sm:grid-cols-2">
+            <div>
+                <label for="app_url" class="block text-xs font-medium text-slate-600">Application URL</label>
+                <input id="app_url" name="app_url" type="url" value="{{ old('app_url', $appUrl) }}" required
+                       class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900">
+            </div>
+            <div>
+                <label for="saas_currency" class="block text-xs font-medium text-slate-600">SaaS Pricing Currency</label>
+                <select id="saas_currency" name="saas_currency" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900">
+                    @foreach ($currencies as $code => $label)
+                        <option value="{{ $code }}" @selected(old('saas_currency', $saasCurrency) === $code)>{{ $label }}</option>
+                    @endforeach
+                </select>
+            </div>
         </div>
 
         <div>

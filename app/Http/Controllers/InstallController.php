@@ -68,6 +68,8 @@ class InstallController extends Controller
             'appName' => config('app.name', 'Stitch & Clean'),
             'appUrl' => request()->getSchemeAndHttpHost(),
             'dbConnection' => config('database.default', 'mysql'),
+            'saasCurrency' => config('stitch_clean.saas_currency', 'USD'),
+            'currencies' => config('stitch_clean.currencies', ['USD' => 'USD — US Dollar ($)']),
         ]);
     }
 
@@ -75,10 +77,13 @@ class InstallController extends Controller
     {
         abort_if($this->isInstalled(), 404);
 
+        $supportedCurrencies = array_keys((array) config('stitch_clean.currencies', ['USD' => 'USD']));
+
         $validated = $request->validate([
             'app_name' => ['required', 'string', 'max:100'],
             'app_url' => ['required', 'url', 'max:255'],
             'deployment_mode' => ['required', 'in:saas,self_hosted'],
+            'saas_currency' => ['nullable', 'string', 'in:'.implode(',', $supportedCurrencies)],
             'db_connection' => ['required', 'in:mysql,sqlite'],
             'db_host' => ['required_if:db_connection,mysql', 'nullable', 'string', 'max:120'],
             'db_port' => ['required_if:db_connection,mysql', 'nullable', 'integer', 'min:1', 'max:65535'],
@@ -123,6 +128,7 @@ class InstallController extends Controller
             'APP_ENV' => 'production',
             'APP_DEBUG' => 'false',
             'APP_DEPLOYMENT_MODE' => $validated['deployment_mode'],
+            'SAAS_CURRENCY' => strtoupper((string) ($validated['saas_currency'] ?? 'USD')),
             'SESSION_DRIVER' => 'file',
             'CACHE_STORE' => 'file',
             'DB_CONNECTION' => $validated['db_connection'],
